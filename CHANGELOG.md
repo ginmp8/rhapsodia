@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.18.1] - 2026-12-26
+
+### Added
+- Byte-pinned native Codex metadata projection for the Deep Research Suite, with six offline projector tests in the Linux release workflow.
+
+### Changed
+- Prepared package metadata and generated host manifests for 0.18.1 while retaining the 77-skill, eight-agent inventory and independent semantic versions.
+
+### Scope
+- Source preparation only; this change creates no tag or published release.
+
 ## [0.18.0] - 2026-11-14
 
 ### Added

@@ -1,5 +1,9 @@
 # RhapsodIA
 
+## 0.18.1 — Native Deep Research metadata projection
+
+RhapsodIA **0.18.1** retains 77 independently versioned Agent Skills and eight native agent profiles. This preparation adds a byte-pinned metadata projector for the documented native Codex CLI host and six offline projector tests in Linux release CI; the canonical skill manifest remains unchanged. The projector fails closed when the platform lacks `O_NOFOLLOW`. See [0.18.1 release notes](docs/releases/0.18.1.md) and [changelog](CHANGELOG.md).
+
 ## 0.18.0 — Deterministic PR audits and reproducible scoring
 
 RhapsodIA **0.18.0** prepares **77 independently versioned Agent Skills** and retains eight native agent profiles. The new [Deterministic PR Audit](skills/deterministic-pr-audit/SKILL.md) v0.2.0 adds a Python standard-library CLI to capture GitHub PR/issue snapshots, map acceptance criteria to explicit checks, validate pinned Git objects and test receipts, and produce repeatable evidence-backed completion scores. A repository-level entrypoint is available at `python scripts/deterministic_pr_audit.py --help`.

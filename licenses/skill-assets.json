@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 77 canonical skills in release 0.18.0",
+  "scope": "All 77 canonical skills in release 0.18.1",
   "root_default_license": "LICENSE",
   "skills": [
     {
