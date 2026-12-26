@@ -1,7 +1,7 @@
 import importlib.util,json,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE="0.18.0"
+RELEASE="0.18.1"
 NEW_SKILLS=("local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit")
 class Tests(unittest.TestCase):
  def test_catalog_release_matches_current(self):
