@@ -8,13 +8,25 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 
 CONTRACT_VERSION = "code-review-orchestration/v1"
+SHARED_VALIDATOR_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "adaptive-workflow-orchestration"
+    / "scripts"
+    / "validate_orchestration_evidence.py"
+)
+SHARED_AXIS_SPECIALISTS = {
+    "standards": "code-standards-review",
+    "spec": "pr-spec-delta-review",
+}
 AXES = (
     {
         "axis": "standards",
@@ -446,6 +458,8 @@ def assemble_report(
     direct_fallback = capability_result["direct_fallback"]
     return {
         "contract_version": CONTRACT_VERSION,
+        "legacy_compatibility": True,
+        "satisfies_shared_required_coverage": False,
         "input_digest": plan.get("input_digest"),
         "scope": plan.get("scope"),
         "logical_plan": plan,
@@ -472,6 +486,119 @@ def assemble_report(
     }
 
 
+def _load_shared_validator() -> object:
+    if not SHARED_VALIDATOR_PATH.is_file():
+        raise ValueError("shared orchestration evidence validator is unavailable")
+    spec = importlib.util.spec_from_file_location(
+        "code_review_shared_validate_orchestration_evidence", SHARED_VALIDATOR_PATH
+    )
+    if spec is None or spec.loader is None:
+        raise ValueError("shared orchestration evidence validator cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not callable(getattr(module, "validate_document", None)):
+        raise ValueError("shared orchestration evidence validator lacks validate_document")
+    return module
+
+
+def _shared_axis_errors(sidecar: object) -> list[dict[str, str]]:
+    if not isinstance(sidecar, dict):
+        return []
+    axes = sidecar.get("axes")
+    if not isinstance(axes, list):
+        return []
+    errors: list[dict[str, str]] = []
+
+    def add(code: str, path: str, message: str) -> None:
+        errors.append({"code": code, "path": path, "message": message})
+
+    by_id: dict[str, dict] = {}
+    for index, axis in enumerate(axes):
+        path = f"$.axes[{index}]"
+        if not isinstance(axis, dict):
+            continue
+        axis_id = axis.get("axis_id")
+        expected_skill = SHARED_AXIS_SPECIALISTS.get(axis_id)
+        if expected_skill is None:
+            add(
+                "AXIS_UNEXPECTED",
+                path + ".axis_id",
+                "code-review requires only standards and spec axes",
+            )
+            continue
+        if axis_id in by_id:
+            add("AXIS_DUPLICATE", path + ".axis_id", "code-review axes must be unique")
+        by_id[axis_id] = axis
+        if axis.get("skill") != expected_skill:
+            add(
+                "AXIS_SKILL_MISMATCH",
+                path + ".skill",
+                f"axis {axis_id} requires specialist {expected_skill}",
+            )
+        if axis.get("applicability") != "applicable":
+            add(
+                "AXIS_APPLICABILITY",
+                path + ".applicability",
+                "code-review axes must be applicable",
+            )
+        if axis.get("mode") != "REQUIRED":
+            add("AXIS_MODE", path + ".mode", "code-review axes must be REQUIRED")
+        if axis.get("executor_separation") != "distinct-native-executor":
+            add(
+                "AXIS_EXECUTOR_SEPARATION",
+                path + ".executor_separation",
+                "code-review axes require distinct-native-executor",
+            )
+        if axis.get("fallback_policy") != "none":
+            add(
+                "AXIS_FALLBACK",
+                path + ".fallback_policy",
+                "code-review REQUIRED axes cannot allow fallback",
+            )
+    for axis_id in sorted(set(SHARED_AXIS_SPECIALISTS) - set(by_id)):
+        add("AXIS_MISSING", "$.axes", f"code-review requires axis {axis_id}")
+    if len(axes) != len(SHARED_AXIS_SPECIALISTS):
+        add("AXIS_COUNT", "$.axes", "code-review requires exactly two axes")
+    if set(by_id) == set(SHARED_AXIS_SPECIALISTS):
+        standards = by_id["standards"]
+        spec = by_id["spec"]
+        standards_scope = standards.get("scope")
+        spec_scope = spec.get("scope")
+        if (
+            not isinstance(standards_scope, dict)
+            or not standards_scope
+            or not isinstance(spec_scope, dict)
+            or canonical_json(standards_scope) != canonical_json(spec_scope)
+        ):
+            add("SCOPE_MISMATCH", "$.axes", "standards and spec must share the same frozen scope")
+        standards_input = standards.get("input_sha256")
+        if (
+            not isinstance(standards_input, str)
+            or not standards_input
+            or standards_input != spec.get("input_sha256")
+        ):
+            add(
+                "INPUT_MISMATCH",
+                "$.axes",
+                "standards and spec must share the same frozen input digest",
+            )
+    return errors
+
+
+def assemble_shared(sidecar: object) -> dict:
+    validator = _load_shared_validator()
+    result = validator.validate_document(sidecar)
+    guard_errors = _shared_axis_errors(sidecar)
+    if guard_errors:
+        result = dict(result)
+        result["errors"] = list(result.get("errors", [])) + guard_errors
+        result["validation_status"] = "fail"
+        result["structural_outcome"] = "invalid"
+        result["complete_eligible"] = False
+    result["host_execution_verified"] = False
+    return result
+
+
 def load_json_arg(raw: str, label: str) -> object:
     try:
         return json.loads(raw)
@@ -490,11 +617,26 @@ def main(argv: list[str] | None = None) -> int:
     capability_parser.add_argument("--plan-json", required=True)
     capability_parser.add_argument("--capability-json", required=True)
 
-    assemble_parser = commands.add_parser("assemble")
+    assemble_parser = commands.add_parser(
+        "assemble",
+        help=(
+            "Legacy code-review-orchestration/v1 receipt assembly; output remains "
+            "legacy compatibility and does not satisfy shared required coverage."
+        ),
+    )
     assemble_parser.add_argument("--plan-json", required=True)
     assemble_parser.add_argument("--capability-json", required=True)
     assemble_parser.add_argument("--receipts-json", default="[]")
     assemble_parser.add_argument("--legacy-json", default="[]")
+
+    shared_parser = commands.add_parser(
+        "assemble-shared",
+        help=(
+            "Canonical composed-review structural assembly from a shared "
+            "orchestration-evidence/v1 sidecar; never establishes host execution."
+        ),
+    )
+    shared_parser.add_argument("--sidecar-json", required=True)
 
     args = parser.parse_args(argv)
     try:
@@ -505,6 +647,8 @@ def main(argv: list[str] | None = None) -> int:
                 load_json_arg(args.plan_json, "plan"),
                 load_json_arg(args.capability_json, "capability"),
             )
+        elif args.command == "assemble-shared":
+            output = assemble_shared(load_json_arg(args.sidecar_json, "sidecar"))
         else:
             output = assemble_report(
                 load_json_arg(args.plan_json, "plan"),

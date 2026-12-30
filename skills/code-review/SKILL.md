@@ -30,6 +30,16 @@ or approval/merge decisions.
    [orchestration contract](references/orchestration-contract.md) and
    [contract helper](scripts/orchestrator_contract.py). The plan is identical on
    every host and contains no capability or vendor fields.
+   For composed review, prefer the canonical shared command
+   `scripts/orchestrator_contract.py assemble-shared --sidecar-json <JSON>`: it loads
+   the shared `adaptive-workflow-orchestration` validator from its skill-relative path
+   and structurally validates a frozen `orchestration-evidence/v1` sidecar whose axes
+   are exactly applicable REQUIRED `standards`→`code-standards-review` and
+   `spec`→`pr-spec-delta-review`, each `distinct-native-executor`, sharing one frozen
+   scope and input digest. It rejects mismatched axes/skills, propagates
+   `invalid`/`partial`/`blocked`/`complete-eligible`, always reports
+   `host_execution_verified=false`, and synthesizes no evidence. Standalone
+   specialists require no orchestrator, sidecar, or shared contract import.
 2. In this orchestrator only, query the host's actual native context facility
    for independent worker contexts. Record identified host and adapter ids,
    capability, observed evidence, and session/trace identity with digest. Static
@@ -60,7 +70,10 @@ or approval/merge decisions.
 Report `contract_version`, pinned scope, `input_digest`, logical plan, capability
 observation, required/missing axes, per-axis receipt validation, and separate
 Standards and Spec findings with locations, consequence, corrective direction,
-and unrun checks. Never average axes. Preserve legacy `code-review` reports and
+and unrun checks. Never average axes. Prefer `assemble-shared` for composed
+review; the older `assemble` subcommand remains explicitly legacy compatibility,
+and neither its legacy/direct output nor standalone specialist calls satisfy
+shared required coverage. Preserve legacy `code-review` reports and
 v0 receipts as readable `legacy_non_independent` inputs, not required coverage.
 Reuse `deterministic-pr-audit` for deterministic history/dedup and keep existing
 receipts owned by other packages by reference; do not create a parallel history

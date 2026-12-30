@@ -3,6 +3,20 @@
 Contract id: `code-review-orchestration/v1`. This reference defines the host-neutral
 plan, capability gate, receipt, and legacy compatibility used by `code-review`.
 
+## Summary
+
+**Purpose:** Define the host-neutral code-review orchestration contract for composed reviews.
+**Load when:** Orchestrating a composed code review, validating receipts, or assembling a shared sidecar.
+**Decision impact:** Determines whether required Standards and Spec coverage is structurally valid.
+
+## Contents
+
+- Predeclared axes
+- Capability discovery (orchestrator only)
+- Receipt v1
+- Assembly and legacy compatibility
+- Canonical shared sidecar assembly
+
 ## Predeclared axes
 
 | Axis | Specialist | Required | Report section | Owned result |
@@ -88,3 +102,25 @@ receipts containing skill/scope/result remain
 readable as `legacy_non_independent`; they never satisfy required coverage. Keep
 receipts owned by `bug-security-hunter` and deterministic history/dedup bundles
 owned by `deterministic-pr-audit` unchanged and link them by reference.
+
+## Canonical shared sidecar assembly
+
+Composed reviews use the canonical shared command:
+
+`python3 scripts/orchestrator_contract.py assemble-shared --sidecar-json <JSON>`
+
+It loads `../adaptive-workflow-orchestration/scripts/validate_orchestration_evidence.py`
+by skill-relative path via stdlib import and calls its public `validate_document`.
+It then enforces the code-review axis contract: exactly the applicable REQUIRED
+`standards`→`code-standards-review` and `spec`→`pr-spec-delta-review` axes with
+`distinct-native-executor` and `fallback_policy=none`, sharing one frozen scope
+and input digest. Wrong axis/skill pairs or drifting scope/input are rejected as
+invalid. The command propagates the shared structural outcome (`invalid`,
+`partial`, `blocked`, or `complete-eligible`) and always reports
+`host_execution_verified=false`; validation is structural only and synthesizes no
+receipt or trace evidence. Standalone specialists require no orchestrator,
+sidecar, or shared contract import. The older `assemble` subcommand remains
+explicitly legacy `code-review-orchestration/v1` compatibility; its reports and
+direct/standalone output never satisfy shared required coverage. A composed
+package imports `workflow-orchestration.orchestration-evidence` v1 in
+`contracts/integration-manifest.json`.

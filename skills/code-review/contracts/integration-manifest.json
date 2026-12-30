@@ -1,0 +1,12 @@
+{
+  "manifest_version": 1,
+  "skill": "code-review",
+  "exports": [],
+  "imports": [
+    {
+      "contract_id": "workflow-orchestration.orchestration-evidence",
+      "accepted_versions": [1],
+      "required_for": ["combined-review"]
+    }
+  ]
+}
