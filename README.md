@@ -1,5 +1,9 @@
 # RhapsodIA
 
+## 0.19.0 — Contribution audit and delivery lineage
+
+RhapsodIA **0.19.0** prepares **78 independently versioned Agent Skills** and retains eight native agent profiles. [Contribution Audit](skills/contribution-audit/SKILL.md) v0.1.0 reconstructs evidence-backed Git contribution timelines from a commit, day or period, including manual merges, rebases, squashes, PRs, CI and optional deployment lineage. Reports default to English and support any requested language. Use Deterministic PR Audit for specification grading. See [0.19.0 release notes](docs/releases/0.19.0.md).
+
 ## 0.18.1 — Native Deep Research metadata projection
 
 RhapsodIA **0.18.1** retains 77 independently versioned Agent Skills and eight native agent profiles. This preparation adds a byte-pinned metadata projector for the documented native Codex CLI host and six offline projector tests in Linux release CI; the canonical skill manifest remains unchanged. The projector fails closed when the platform lacks `O_NOFOLLOW`. See [0.18.1 release notes](docs/releases/0.18.1.md) and [changelog](CHANGELOG.md).

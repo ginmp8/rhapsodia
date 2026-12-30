@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 77 canonical skills in release 0.18.1",
+  "scope": "All 78 canonical skills in the source tree",
   "root_default_license": "LICENSE",
   "skills": [
     {
@@ -139,6 +139,10 @@
     },
     {
       "name": "context-architect",
+      "notices": []
+    },
+    {
+      "name": "contribution-audit",
       "notices": []
     },
     {

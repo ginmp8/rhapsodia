@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0] - 2026-12-30
+
+### Added
+- Contribution Audit v0.1.0: a first-party portable skill for commit, day and period contribution audits, with deterministic Git collection, traceable integration and evidence-based classification.
+- Optional GitHub and Azure deployment lineage, GitHub Actions and pipeline evidence, and multilingual reports with English defaults.
+
+### Changed
+- Prepared package metadata, CI validation, generated manifests and source inventory for 0.19.0 with 78 skills and eight native profiles.
+
+### Scope
+- Source preparation only; no release tag, publication or host installation.
+
 ## [0.18.1] - 2026-12-26
 
 ### Added
