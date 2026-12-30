@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 78 canonical skills in the source tree",
+  "scope": "All 87 canonical skills in the source tree",
   "root_default_license": "LICENSE",
   "skills": [
     {
@@ -9,6 +9,14 @@
     },
     {
       "name": "agent-design",
+      "notices": []
+    },
+    {
+      "name": "api-resource-security",
+      "notices": []
+    },
+    {
+      "name": "application-security-audit",
       "notices": []
     },
     {
@@ -103,7 +111,19 @@
       "notices": []
     },
     {
+      "name": "authentication-session-security",
+      "notices": []
+    },
+    {
+      "name": "authorization-tenant-security",
+      "notices": []
+    },
+    {
       "name": "branch-reconciliation",
+      "notices": []
+    },
+    {
+      "name": "browser-boundary-security",
       "notices": []
     },
     {
@@ -146,6 +166,10 @@
       "notices": []
     },
     {
+      "name": "database-credential-security",
+      "notices": []
+    },
+    {
       "name": "decision-engine",
       "notices": []
     },
@@ -159,6 +183,14 @@
           "size": 1066
         }
       ]
+    },
+    {
+      "name": "dependency-supply-chain-security",
+      "notices": []
+    },
+    {
+      "name": "deployment-exposure-security",
+      "notices": []
     },
     {
       "name": "deterministic-pr-audit",
@@ -506,6 +538,10 @@
           "size": 1068
         }
       ]
+    },
+    {
+      "name": "web-input-output-security",
+      "notices": []
     }
   ]
 }

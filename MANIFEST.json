@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "10c852e2b3adb6591eb68826f27b91d2310adac377f2bdaea7a66fcdd400e583",
-      "size": 61265
+      "sha256": "488712c255d5f896bdbd5ad23f8451bed5b4ffcb2f828b90a149aa94a010e5c2",
+      "size": 61603
     },
     {
       "path": "agents/magia.agent.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "tests/test_validate_agents.py",
-      "sha256": "302b68703e71c57e16fa50a0a29e8a72da5cdd6406b019eae5c87f157125f21b",
-      "size": 15184
+      "sha256": "8ea40f542b1f120679226b6538935c0f0c25d0b6c884b8b11c8db3db6a4ca2ab",
+      "size": 15190
     },
     {
       "path": "skills/capability-discovery/CHANGELOG.md",

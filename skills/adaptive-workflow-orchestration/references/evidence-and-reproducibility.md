@@ -26,7 +26,7 @@ Keep these separate when material:
 5. `evaluator_identity` - completion/quality criteria;
 6. final result/artifact identity.
 
-Do not collapse them into one generic run id.
+Do not collapse them into one generic run id. For composed axes, use the versioned [orchestration-evidence/v1](orchestration-evidence-v1.md) sidecar to keep the accepted plan and axis declaration separate from execution attempts, native traces, and the domain ledger.
 
 ## Planning vs execution variance
 

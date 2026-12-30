@@ -3,6 +3,29 @@
   "skill": "adaptive-workflow-orchestration",
   "exports": [
     {
+      "contract_id": "workflow-orchestration.dynamic-workflow-plan",
+      "version": 1,
+      "role": "owner-producer",
+      "surface_paths": [
+        "references/dynamic-workflow-runtime.md",
+        "references/dynamic-workflow-plan-contract.md",
+        "schemas/dynamic-workflow-plan.schema.json",
+        "assets/templates/dynamic-workflow-plan.json.template",
+        "scripts/validate_dynamic_workflow.py"
+      ]
+    },
+    {
+      "contract_id": "workflow-orchestration.orchestration-evidence",
+      "version": 1,
+      "role": "owner-producer",
+      "surface_paths": [
+        "references/orchestration-evidence-v1.md",
+        "references/native-executor-adapters.md",
+        "schemas/orchestration-evidence-v1.schema.json",
+        "scripts/validate_orchestration_evidence.py"
+      ]
+    },
+    {
       "contract_id": "workflow-orchestration.workflow-plan",
       "version": 4,
       "role": "owner-producer",
@@ -15,18 +38,6 @@
         "assets/templates/workflow-plan-v2.json.template",
         "scripts/validate_workflow_plan.py",
         "references/reference-grounded-convergence.md"
-      ]
-    },
-    {
-      "contract_id": "workflow-orchestration.dynamic-workflow-plan",
-      "version": 1,
-      "role": "owner-producer",
-      "surface_paths": [
-        "references/dynamic-workflow-runtime.md",
-        "references/dynamic-workflow-plan-contract.md",
-        "schemas/dynamic-workflow-plan.schema.json",
-        "assets/templates/dynamic-workflow-plan.json.template",
-        "scripts/validate_dynamic_workflow.py"
       ]
     }
   ],

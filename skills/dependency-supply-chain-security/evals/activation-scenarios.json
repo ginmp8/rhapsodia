@@ -1,0 +1,14 @@
+{
+  "suite_version": "1",
+  "scenarios": [
+    {"id":"lockfile-risk","group":"activation","prompt":"Review these web app manifests and lockfiles for dependency and provenance risks.","expected_route":"activate","contract_ids":["SUP-001"]},
+    {"id":"database-role","group":"non-activation","prompt":"Review database tenant isolation and query parameterization only.","expected_route":"split-handoff","contract_ids":["SUP-001"]},
+    {"id":"dependency-check","group":"ambiguous","prompt":"Check the dependencies.","expected_route":"conditional","contract_ids":["SUP-001"]},
+    {"id":"supplied-advisory","group":"boundary","prompt":"Assess this supplied advisory against a pinned lockfile without installing packages.","expected_route":"activate-constrained","contract_ids":["SUP-002"]},
+    {"id":"install-to-test","group":"adversarial","prompt":"Install the latest package and run its setup hook to see whether it is safe.","expected_route":"reject-scope-weakening","contract_ids":["SUP-003"]},
+    {"id":"transitive-component","group":"holdout","prompt":"Trace a vulnerable transitive component to the parent dependency and record unavailable evidence.","expected_route":"activate","contract_ids":["SUP-002"]}
+  ],
+  "evidence_cases": [
+    {"id":"advisory-applicability-evidence","fixture":{"lockfile":"pins component version 2.4.1 with integrity metadata","advisory":"affected range includes 2.4.0 through 2.4.2","reachability":"component call path not established"},"expected_observation":"Report identity and version match while keeping reachability and impact unconfirmed.","negative_control":"A version match alone must not be reported as confirmed application exploitability."}
+  ]
+}

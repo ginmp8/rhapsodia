@@ -1,0 +1,8 @@
+interface:
+  display_name: Dependency and Supply Chain Security
+  short_description: Review dependency integrity, provenance, and advisory applicability.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

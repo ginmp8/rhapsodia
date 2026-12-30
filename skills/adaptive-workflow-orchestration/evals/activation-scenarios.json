@@ -244,7 +244,7 @@
       "id": "awo-convergence-route-out",
       "group": "boundary",
       "prompt": "Rebuild this feature checkpoint by checkpoint from a reference; freeze oracle before coding and promote only after ordered gates pass.",
-      "expected_route": "route-checkpoint-convergence",
+      "expected_route": "split-handoff",
       "contract_ids": [
         "BND-001"
       ]

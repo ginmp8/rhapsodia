@@ -1,0 +1,14 @@
+{
+  "suite_version": "1",
+  "evidence_class": "frozen-structural-cases",
+  "scenarios": [
+    {"id":"receipt-complete-eligible","case":"all applicable domains have distinct pinned worker receipts, N/A has evidence, independent review covers receipts and traces, findings form a unique partition","expected":"complete-eligible"},
+    {"id":"receipt-missing-worker","case":"an applicable scenario has no worker result","expected":"partial-or-blocked"},
+    {"id":"receipt-duplicate-worker","case":"two scenarios reuse a worker or session identity","expected":"invalid"},
+    {"id":"receipt-source-mismatch","case":"worker source identity differs from the audit pin","expected":"invalid"},
+    {"id":"receipt-false-complete","case":"plan-only or checklist-only declares complete","expected":"invalid"},
+    {"id":"receipt-no-cross-review","case":"workers finish but independent cross-domain review is absent","expected":"partial"},
+    {"id":"receipt-unsupported-na","case":"scenario is N/A without hashed evidence","expected":"invalid"},
+    {"id":"receipt-duplicate-finding","case":"synthesis repeats a finding identity or dedupe key","expected":"invalid"}
+  ]
+}

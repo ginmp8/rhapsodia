@@ -1,8 +1,8 @@
 # RhapsodIA
 
-## 0.19.0 — Contribution audit and delivery lineage
+## 0.19.0 — Contribution audit, delivery lineage, and web application security
 
-RhapsodIA **0.19.0** prepares **78 independently versioned Agent Skills** and retains eight native agent profiles. [Contribution Audit](skills/contribution-audit/SKILL.md) v0.1.0 reconstructs evidence-backed Git contribution timelines from a commit, day or period, including manual merges, rebases, squashes, PRs, CI and optional deployment lineage. Reports default to English and support any requested language. Use Deterministic PR Audit for specification grading. See [0.19.0 release notes](docs/releases/0.19.0.md).
+RhapsodIA **0.19.0** prepares **87 independently versioned Agent Skills** and retains eight native agent profiles. [Contribution Audit](skills/contribution-audit/SKILL.md) v0.1.0 reconstructs evidence-backed Git contribution timelines from a commit, day or period, including manual merges, rebases, squashes, PRs, CI and optional deployment lineage. The [web application security suite](skills/application-security-audit/SKILL.md) v0.1.0 routes nine scenarios across eight new domain specialists and the existing secret-review owner; broad audits require real bounded worker sessions and independent cross-domain review. See its [scenario and source map](skills/application-security-audit/references/scenario-ownership.md), [0.19.0 release notes](docs/releases/0.19.0.md), and use Deterministic PR Audit for specification grading.
 
 ## 0.18.1 — Native Deep Research metadata projection
 

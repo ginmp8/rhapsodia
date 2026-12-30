@@ -1,0 +1,14 @@
+{
+  "schema": "application-security-scenario-owners/v1",
+  "scenarios": [
+    {"id": "SEC-01", "name": "secrets-and-repository-exposure", "owner_skill": "secure-code-review"},
+    {"id": "SEC-02", "name": "authentication-and-session", "owner_skill": "authentication-session-security"},
+    {"id": "SEC-03", "name": "authorization-and-tenant-isolation", "owner_skill": "authorization-tenant-security"},
+    {"id": "SEC-04", "name": "web-input-and-output", "owner_skill": "web-input-output-security"},
+    {"id": "SEC-05", "name": "api-resource-controls", "owner_skill": "api-resource-security"},
+    {"id": "SEC-06", "name": "browser-boundaries", "owner_skill": "browser-boundary-security"},
+    {"id": "SEC-07", "name": "deployment-exposure", "owner_skill": "deployment-exposure-security"},
+    {"id": "SEC-08", "name": "dependency-and-supply-chain", "owner_skill": "dependency-supply-chain-security"},
+    {"id": "SEC-09", "name": "database-and-credential-protection", "owner_skill": "database-credential-security"}
+  ]
+}

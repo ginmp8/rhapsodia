@@ -1,0 +1,8 @@
+interface:
+  display_name: Deployment Exposure Security
+  short_description: Review exposed files, debug settings, runtime config, and service access.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

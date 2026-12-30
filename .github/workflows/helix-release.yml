@@ -31,6 +31,14 @@ jobs:
         run: |
           python -B -m unittest discover -s skills/contribution-audit/tests -p 'test_*.py' -v
           python -B skills/skill-creator-juiced/scripts/juiced_quality_gate.py skills/contribution-audit --profile portable --hosts portable-core,openai,codex,claude,copilot,cursor --surfaces chatgpt,openai-api,codex,claude-code,copilot-vscode,copilot-visual-studio,cursor
+      - name: Validate defensive web application security suite
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python -I -S -B -m unittest discover -s skills/application-security-audit/tests -p 'test_*.py' -v
+          for skill in application-security-audit authentication-session-security authorization-tenant-security web-input-output-security api-resource-security browser-boundary-security deployment-exposure-security dependency-supply-chain-security database-credential-security adaptive-workflow-orchestration; do
+            python -B skills/skill-creator-juiced/scripts/juiced_quality_gate.py "skills/$skill" --profile portable --hosts portable-core,openai,codex,claude,copilot,cursor --surfaces chatgpt,openai-api,codex,claude-code,copilot-vscode,copilot-visual-studio,cursor
+          done
       - name: Validate workflow control planes
         run: |
           python -m unittest discover -s skills/adaptive-workflow-orchestration/tests -p 'test_*.py' -v

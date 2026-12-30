@@ -1,0 +1,8 @@
+interface:
+  display_name: Authorization and Tenant Security
+  short_description: Review object, function, administrator, and tenant access controls.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

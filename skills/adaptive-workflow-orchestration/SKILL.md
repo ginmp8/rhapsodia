@@ -72,6 +72,7 @@ Do not dispatch if owner/authority or a high-impact side effect is unresolved; t
 - **Mandatory when more than one stage may run concurrently** -> [parallelization and state](references/parallelization-and-state.md) for conflict, state, retry, cancellation, and merge rules.
 - Existing `workflow-plan/v1` only -> [workflow-plan/v1](references/workflow-plan-contract.md); historical v2 validation only -> [workflow-plan/v2](references/workflow-plan-v2-contract.md).
 - Repeatability, evaluator freeze, verification independence, or comparison claims -> [evidence and reproducibility](references/evidence-and-reproducibility.md).
+- Composed axis applicability, mode, task identity, attempts, executor traces, and ledger references -> [orchestration-evidence/v1](references/orchestration-evidence-v1.md) and [native executor adapters](references/native-executor-adapters.md). Direct tasks do not need the sidecar.
 - Cross-host execution or degradation decisions -> [host portability](references/host-portability.md).
 - Historical checkpoint-convergence compatibility pointer only -> [reference-grounded convergence](references/reference-grounded-convergence.md).
 

@@ -73,12 +73,12 @@ class CentralLicenseTests(unittest.TestCase):
                         self.assertIn(f"{name}/agents/openai.yaml", archive.namelist())
                         self.assertIn(f"{name}/assets/icon.svg", archive.namelist())
 
-    def test_all_78_skills_use_only_central_legal_notices(self):
+    def test_all_87_skills_use_only_central_legal_notices(self):
         import hashlib
         doc = json.loads((ROOT / "licenses/skill-assets.json").read_text(encoding="utf-8"))
         self.assertEqual(doc["schema"], "rhapsodia-skill-legal-assets/v1")
         registered = {entry["name"]: entry["notices"] for entry in doc["skills"]}
-        self.assertEqual(len(registered), 78)
+        self.assertEqual(len(registered), 87)
         self.assertEqual(sorted(registered), sorted(
             path.name for path in (ROOT / "skills").iterdir()
             if path.is_dir() and (path / "SKILL.md").is_file()
@@ -131,6 +131,11 @@ class CentralLicenseTests(unittest.TestCase):
             "deep-research-suite", "premortem-analysis",
             "runtime-harness", "operational-context",
             "skill-creator", "visual-code-intelligence",
+            "application-security-audit", "authentication-session-security",
+            "authorization-tenant-security", "web-input-output-security",
+            "api-resource-security", "browser-boundary-security",
+            "deployment-exposure-security", "dependency-supply-chain-security",
+            "database-credential-security",
         )
         indexed = {entry["name"]: entry["notices"] for entry in doc["skills"]}
         with tempfile.TemporaryDirectory() as td:

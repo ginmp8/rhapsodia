@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "80968b62a4270200a87a1c9ce7165d6d8cb1a28e722965da1f1dcbb8cf33a90e",
+  "sha256": "2e1def7a7c6e12f7ad6c5b220622324f65f78363ea57685c15cee1e030c3500c",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": ".github/workflows/helix-release.yml",
-      "sha256": "3f122e5c1699a117af0fab2988095d8fb2de13e0832eab62f03fc65e56f42585"
+      "sha256": "962d547080f526e9dfc1095e8bab20a4f2b63fa362f0daf2a0b0d035d32a40b7"
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
@@ -66,7 +66,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "c4a9854ce487564efaf57c233b792e8670af38a33f837ba46fad12742a7b620f"
+      "sha256": "ca751be0edcd38cc3c9821af194695054ded1111389da1933adf6ff14ec0487f"
     },
     {
       "path": "LICENSE",
@@ -74,7 +74,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "10c852e2b3adb6591eb68826f27b91d2310adac377f2bdaea7a66fcdd400e583"
+      "sha256": "488712c255d5f896bdbd5ad23f8451bed5b4ffcb2f828b90a149aa94a010e5c2"
     },
     {
       "path": "agents/magia.agent.md",
@@ -138,7 +138,7 @@
     },
     {
       "path": "docs/marketplace.md",
-      "sha256": "31ca15842313000e018c44c464255e19540689ba5f47658f22d228627311141d"
+      "sha256": "d61d775f0818df02e30abcc738c652effc92464c49663e732702198e917a69f1"
     },
     {
       "path": "docs/public-source-attribution-audit.md",
@@ -182,7 +182,7 @@
     },
     {
       "path": "licenses/README.md",
-      "sha256": "1f7c9b3d07dda99191e29a31a09de8ec8f8f6601d213cb7d514a15fa14dbd74b"
+      "sha256": "6f5e48066fa39a49e2c19c9b3f69c6a398f286f62a136edbf54e8723b3caaeee"
     },
     {
       "path": "licenses/cleanup-plan-0.17.0.json",
@@ -218,7 +218,7 @@
     },
     {
       "path": "licenses/skill-assets.json",
-      "sha256": "9d63a28480d25cdaa0fd8b45b5db01cd820b1fd2f819208129f156c693006f61"
+      "sha256": "537c485cf0b6ad456c33daf4f3c8c5859ece3f095278547cf18ada3c0f32154c"
     },
     {
       "path": "licenses/third-party/JetBrainsMono-OFL.txt",
@@ -298,7 +298,7 @@
     },
     {
       "path": "scripts/package_attributed_skill.py",
-      "sha256": "cba4b3fa065cda6ecdd5bfcd09eb81c75e0dc6041a28c4ba480ca8e71c0237cd"
+      "sha256": "5a77ff31f99f60eb88411706b02f07c09fa5315343d3b9f93f10d16b95ff2e12"
     },
     {
       "path": "scripts/package_policy.py",
@@ -326,7 +326,7 @@
     },
     {
       "path": "scripts/skill_licenses.py",
-      "sha256": "20f1698ebe2dee6ddcb21874a68df94c4c7597ae05e610f651e8a7fbd8c3a436"
+      "sha256": "5ea44755a2c878e198db1ec984a96e0db827c01d9f62adbed6a73d310acda9dc"
     },
     {
       "path": "scripts/upload_zip_files.py",
@@ -357,8 +357,16 @@
       "sha256": "1463da36c5f934d2668de05afe3471592dbed5c965bf80899d2319b4b859901f"
     },
     {
+      "path": "skills/adaptive-workflow-orchestration/CHANGELOG.md",
+      "sha256": "a61af9ea5e4ed954d2f250b24be90993e2d96066091553dd76effdeada57911c"
+    },
+    {
       "path": "skills/adaptive-workflow-orchestration/SKILL.md",
-      "sha256": "5a4413ba353b7dce20f6d51a228fabd93edc37549d39f64cb1c580ac5f7bcfea"
+      "sha256": "98d5a579e65e6bb5ad5aafd8ed1fcd6f880f68ff223067463d159b48f6c44911"
+    },
+    {
+      "path": "skills/adaptive-workflow-orchestration/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/agents/openai.yaml",
@@ -382,11 +390,11 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/contracts/integration-manifest.json",
-      "sha256": "6ca3454e6fa26ad6ea96d1d613777011b789dfdbf23987a77597e52799893ce6"
+      "sha256": "5c6cb1a145ff67a971fe7ece6d0e364f76040aab5c5d455223199c5481c89fb8"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/evals/activation-scenarios.json",
-      "sha256": "5082f7bbd3e147f48b734c95257c1ad67691ede45fe7501e471d879a13479e22"
+      "sha256": "4c2f0da825087b694cea19967aa4ee7be8b5e0eaa8c0906dd4f269e9d9b12f75"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/dynamic-workflow-plan-contract.md",
@@ -398,11 +406,19 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/evidence-and-reproducibility.md",
-      "sha256": "aac4fcd158aac7744dfd5099534bb1522b895e368ab7e87f8f5d1735648fef8e"
+      "sha256": "73dc4608d7b0ee0e8269d6d4a6155a90438a0f95c56434d91ca6aa9ffb69db55"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/host-portability.md",
       "sha256": "d3ff02dd69e171c997813460e617c3654970cf551b07d6ecc33286d31180f89a"
+    },
+    {
+      "path": "skills/adaptive-workflow-orchestration/references/native-executor-adapters.md",
+      "sha256": "58122ebfe3c602384df5e9085a0a949b092eab3eae3cc9fb63c25d7eba3c97b7"
+    },
+    {
+      "path": "skills/adaptive-workflow-orchestration/references/orchestration-evidence-v1.md",
+      "sha256": "063ab697aefb2f8032e3266d609570488bd1371da1991602ab223f8a86ebaec9"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/orchestration-patterns.md",
@@ -429,6 +445,10 @@
       "sha256": "8bd0098294d3d681503cac614235dad7911e0c1844bf914ce3198d2d02c8568e"
     },
     {
+      "path": "skills/adaptive-workflow-orchestration/schemas/orchestration-evidence-v1.schema.json",
+      "sha256": "3867a7059263fd73f3454b5edee5f68ea83af31d4992ddad2f23e2fe83b78afd"
+    },
+    {
       "path": "skills/adaptive-workflow-orchestration/schemas/workflow-plan-v2.schema.json",
       "sha256": "a8d8f1e582d40fa6d6095613728b5aa28efc3fd579298c5cea7a3daa3d27743d"
     },
@@ -441,8 +461,16 @@
       "sha256": "02f976d1a5632626b1147c4e3f43356ba33712d240b6f01382ba3de215bb41f5"
     },
     {
+      "path": "skills/adaptive-workflow-orchestration/scripts/validate_orchestration_evidence.py",
+      "sha256": "af79674e84fdb3fae4cb7534c829b8629ddcf52f2aa251070c6caf7acf510f0b"
+    },
+    {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_workflow_plan.py",
       "sha256": "0763b6c61050c507e5efc6ce75de90a00812a5a98d1186a02f3f43b26f582ea2"
+    },
+    {
+      "path": "skills/adaptive-workflow-orchestration/tests/test_orchestration_evidence.py",
+      "sha256": "e2b634d53304ea059d72a9935ff6fba9996c46688c62b41fb08862897731051d"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/tests/test_validate_dynamic_workflow.py",
@@ -511,6 +539,82 @@
     {
       "path": "skills/agent-design/scripts/validate_agent_design_package.py",
       "sha256": "ffb3ff5aba74d24a90d3af2fa2cdcf5de7cd420a1339178a53db740e39287526"
+    },
+    {
+      "path": "skills/api-resource-security/CHANGELOG.md",
+      "sha256": "7d2fd78f484a5389b38443b45f1b66726e400676d9079e70c978fa8da7fcc062"
+    },
+    {
+      "path": "skills/api-resource-security/SKILL.md",
+      "sha256": "6b4a6b332ead1dd9c6b6a5328046079d5e257e34c0019799e29c19202c816784"
+    },
+    {
+      "path": "skills/api-resource-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/api-resource-security/agents/openai.yaml",
+      "sha256": "faa7d41cbbb323596786ac16ac6abdd08c41649123acd50bbee9fdb139b2250a"
+    },
+    {
+      "path": "skills/api-resource-security/evals/activation-scenarios.json",
+      "sha256": "f02f2301bb59e32a31b27014cbd5e1381688255388746b8f02baf566a8702c3e"
+    },
+    {
+      "path": "skills/application-security-audit/CHANGELOG.md",
+      "sha256": "1ac758b942f7aa461f400da92453fcba55c5d697b4e2e85632941af4b3751d5f"
+    },
+    {
+      "path": "skills/application-security-audit/SKILL.md",
+      "sha256": "3962e5a686e88cfd030fba171dd018f29d3683b48e57986938b5cdf799624058"
+    },
+    {
+      "path": "skills/application-security-audit/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/application-security-audit/agents/openai.yaml",
+      "sha256": "5c35e84351711936dbe39be45866a13432fe0954122fef78ea6b1b8953ee7cbc"
+    },
+    {
+      "path": "skills/application-security-audit/contracts/integration-manifest.json",
+      "sha256": "f47acbd81d32ae8e857ba1c33fa2e985c71a7c560a64b9d900da4ef48e0eb91a"
+    },
+    {
+      "path": "skills/application-security-audit/contracts/scenario-owners.json",
+      "sha256": "89f2264bab9216be0ebf2f6914f6bbd3e66b55bdea5df34c85e697a32db36116"
+    },
+    {
+      "path": "skills/application-security-audit/evals/activation-scenarios.json",
+      "sha256": "f457cd907b62aff7542807cf9d991c6f8f8741fe61df7665ac96567906e7487b"
+    },
+    {
+      "path": "skills/application-security-audit/evals/receipt-scenarios.json",
+      "sha256": "fdec23a1e2a221a8cb76a6d7b3f67a4b309d340c702c70fded056a896cd8c69f"
+    },
+    {
+      "path": "skills/application-security-audit/evals/routing-cases.json",
+      "sha256": "aaba05af7b143a480b5c494579415212e064172859b9897ec03defce1dfa6e60"
+    },
+    {
+      "path": "skills/application-security-audit/evals/source-evidence-cases.json",
+      "sha256": "0e96c9055cbff85075cb3496f681dc93608b5f948ef7bc2abfc293462180bc6f"
+    },
+    {
+      "path": "skills/application-security-audit/references/receipt-contract.md",
+      "sha256": "00f24f7d6e5b1fea66f3d79659189d1b099a24cc0cc8ff4112be4321f8a5df1f"
+    },
+    {
+      "path": "skills/application-security-audit/references/scenario-ownership.md",
+      "sha256": "c9d33f318d15b52ef35d2a79f1199a21b5eead05f697d95efe47090373ea3803"
+    },
+    {
+      "path": "skills/application-security-audit/scripts/validate_audit_receipt.py",
+      "sha256": "1f6d6abcfc5fc1245941702179bb9b82ba9d85ef10c27eded170a924263f960e"
+    },
+    {
+      "path": "skills/application-security-audit/tests/test_validate_audit_receipt.py",
+      "sha256": "6a993a3dfaa97dce9ef4eae0151ebb02e50b9c42203b7f444d365737b315fa11"
     },
     {
       "path": "skills/archify-review/CHANGELOG.md",
@@ -1433,6 +1537,46 @@
       "sha256": "d9fd38d3cd31ef52ff8f7464fabf0143a977a1497ee394f73f805caa51710349"
     },
     {
+      "path": "skills/authentication-session-security/CHANGELOG.md",
+      "sha256": "67c0f58b501cffe9c6b9c3578d6055ba130bfe5dbf72231f0ec30fec05fcb049"
+    },
+    {
+      "path": "skills/authentication-session-security/SKILL.md",
+      "sha256": "ac0e35ebff845bf4f46522f89d88f69512cb1147f6ba62d3f060bfda9ce8e754"
+    },
+    {
+      "path": "skills/authentication-session-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/authentication-session-security/agents/openai.yaml",
+      "sha256": "1b90c04d04e8a8ab4338b842d872c6e18f60f069642948547b4c9d074c18409d"
+    },
+    {
+      "path": "skills/authentication-session-security/evals/activation-scenarios.json",
+      "sha256": "b4dbd67f1ca60fe047ca167734418c027b33980562bceed05947afffeb06c0ae"
+    },
+    {
+      "path": "skills/authorization-tenant-security/CHANGELOG.md",
+      "sha256": "a29ee6942c2774f13183f87bf6644a11555bb897cd3417e31d685c79290655dd"
+    },
+    {
+      "path": "skills/authorization-tenant-security/SKILL.md",
+      "sha256": "ba6f6f36acf6223ced6a62a1e3650a3e675d84de1e8ac1c8a377dd5d25a2eb85"
+    },
+    {
+      "path": "skills/authorization-tenant-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/authorization-tenant-security/agents/openai.yaml",
+      "sha256": "603df579095e4e3545242939ec515ceda426e3320f7ee7e885c302b15fbf7bb4"
+    },
+    {
+      "path": "skills/authorization-tenant-security/evals/activation-scenarios.json",
+      "sha256": "2028af2c3ff662cc0d2f380cb310b97ef51193eecb6afa3ca5f874394f4cc1f2"
+    },
+    {
       "path": "skills/branch-reconciliation/CHANGELOG.md",
       "sha256": "4de379445ac1d986bcc475acf2941148f440500ad0728351e9a6a7dfcad17d49"
     },
@@ -1471,6 +1615,26 @@
     {
       "path": "skills/branch-reconciliation/tests/test_reconcile.py",
       "sha256": "040964537c8281da5c51654781b409a544037f065edcecaad258e3b8ca7c4b97"
+    },
+    {
+      "path": "skills/browser-boundary-security/CHANGELOG.md",
+      "sha256": "0fdf1ee919d4d40bf02dc30d4a0bc4ea69b89dc877aba20db76470a6c985aa9e"
+    },
+    {
+      "path": "skills/browser-boundary-security/SKILL.md",
+      "sha256": "4d4e6e82659d8dfc8ddf675b9a58007be18eb0e251f89b527f787b508219cb28"
+    },
+    {
+      "path": "skills/browser-boundary-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/browser-boundary-security/agents/openai.yaml",
+      "sha256": "d7c498cb9370aed76ae38feba6ce680f703f42b05635855b4de0853831372b76"
+    },
+    {
+      "path": "skills/browser-boundary-security/evals/activation-scenarios.json",
+      "sha256": "e2b41441a78feec1497c8b8969dab4aade0a84b1d6b42e03e85cfe42475355a0"
     },
     {
       "path": "skills/bug-security-hunter/SKILL.md",
@@ -1981,6 +2145,26 @@
       "sha256": "c8bdfaa5a4fe846b609851f0a515133b1f3d6625fb5bf3c494796decb9d26d14"
     },
     {
+      "path": "skills/database-credential-security/CHANGELOG.md",
+      "sha256": "f942c64d5481ce42ffc7df045568b205040c955e328c21ecd74161c6d1fedafd"
+    },
+    {
+      "path": "skills/database-credential-security/SKILL.md",
+      "sha256": "cb1bbf3c72860017e6972a39dc7f93a944f1fb2a8df5dfb300190051ef360153"
+    },
+    {
+      "path": "skills/database-credential-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/database-credential-security/agents/openai.yaml",
+      "sha256": "61df1b3d071b8b37e6ee55ca7738ef10d49d4ad17da0c38053e0bf5d48288495"
+    },
+    {
+      "path": "skills/database-credential-security/evals/activation-scenarios.json",
+      "sha256": "e6ac0e79e051662bc6e1deb6bc81fad576cded91caf6e360c96921a6ad9e0461"
+    },
+    {
       "path": "skills/decision-engine/CHANGELOG.md",
       "sha256": "8bd6ce0d0f69964a55b69c1e171c351b3bcd6496fe1a811711c5a53568daafaf"
     },
@@ -2259,6 +2443,46 @@
     {
       "path": "skills/deep-research-suite/tests/test_suite.py",
       "sha256": "57469a5c55179c498948f272c81dc689e5ec674b0f1423846107e07ebf7db20d"
+    },
+    {
+      "path": "skills/dependency-supply-chain-security/CHANGELOG.md",
+      "sha256": "7c6220919e5242416a6c38436bae4c36923eb2199f3f78b377f3d641b881e30e"
+    },
+    {
+      "path": "skills/dependency-supply-chain-security/SKILL.md",
+      "sha256": "89201e45a2a660d9644234e977f1b0f458ddfadfce336b16462fae7321c755ab"
+    },
+    {
+      "path": "skills/dependency-supply-chain-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/dependency-supply-chain-security/agents/openai.yaml",
+      "sha256": "de3cb0675b7c82cf773f6c33c8251bb38680d8235516eadbcc51e27d720ec0f0"
+    },
+    {
+      "path": "skills/dependency-supply-chain-security/evals/activation-scenarios.json",
+      "sha256": "51c3b6f975838ab4b2402cda9605e3cf74bb2216d8ba52a724f8fb28babb8091"
+    },
+    {
+      "path": "skills/deployment-exposure-security/CHANGELOG.md",
+      "sha256": "089459ab1ad4f717af9cf8517afb49fce67d96a414b73a67106b2c07018c5e33"
+    },
+    {
+      "path": "skills/deployment-exposure-security/SKILL.md",
+      "sha256": "05a5efdfe01ddf0928ccbdb3409a872fdff3a37c1758498c1c2d19db1a1c2aa3"
+    },
+    {
+      "path": "skills/deployment-exposure-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/deployment-exposure-security/agents/openai.yaml",
+      "sha256": "82276577fe1a8ad4ad4438182d265f6608f4bc1e840a01ce597c163541521e39"
+    },
+    {
+      "path": "skills/deployment-exposure-security/evals/activation-scenarios.json",
+      "sha256": "c83ea560410e80e07fa42d00a2c6b607bb2bb2c3b03bba2d910f2a2dd7aa1d9a"
     },
     {
       "path": "skills/deterministic-pr-audit/CHANGELOG.md",
@@ -11253,6 +11477,26 @@
       "sha256": "eea6426b39f087cba6d6bd031afb79eece741fccaff0ed1b269a9c4a4b1f4849"
     },
     {
+      "path": "skills/web-input-output-security/CHANGELOG.md",
+      "sha256": "f102659934540fddaf49429f4b03d31e59282f1101da49b32eee32a350f03a7f"
+    },
+    {
+      "path": "skills/web-input-output-security/SKILL.md",
+      "sha256": "812ed20b6afbd8223e779f5b47732ddf7fb0d7bafa67196193e299b9ce53d14b"
+    },
+    {
+      "path": "skills/web-input-output-security/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/web-input-output-security/agents/openai.yaml",
+      "sha256": "d3e872aa69cc1ac5b800a54699fa728908331b415a33eac000464b68059ac0cc"
+    },
+    {
+      "path": "skills/web-input-output-security/evals/activation-scenarios.json",
+      "sha256": "6241926997e1f7bb491901c525b14f825d0378ad322b54f3504e972ce326a2eb"
+    },
+    {
       "path": "tests/agent-scenarios.json",
       "sha256": "870ee486a79deb03ca112b42cbedfee08a88a80e38f3824943e85909686167d1"
     },
@@ -11306,11 +11550,11 @@
     },
     {
       "path": "tests/test_release_legal_notices.py",
-      "sha256": "04c13d92de0f8d16c28405cb5723b3054edda3d0ce6deb9d8ff8e26d69adfebe"
+      "sha256": "ba2a111950da0b5a6cc0f0e40a988d83396e0bb634d13a85bd26507aff5e9a74"
     },
     {
       "path": "tests/test_release_versions.py",
-      "sha256": "5a819862306855639a5cb6807c97d74921cef95026ea9fd07e7750c4faac4de8"
+      "sha256": "2552e02a4bae3c5599d09141c3c07a27dcbcf19cae816c9683c23f85977c21ef"
     },
     {
       "path": "tests/test_required_session.py",
@@ -11322,7 +11566,7 @@
     },
     {
       "path": "tests/test_runtime_integration.py",
-      "sha256": "b2fff710e630e95581d422241f7432ec7968e52ecb6b1cae88322f5fb69bfd14"
+      "sha256": "cf187999e749dc58d0dccc06846984309e372fb8f66c58a887aafef2013f0d78"
     },
     {
       "path": "tests/test_skill_descriptions.py",
@@ -11334,7 +11578,7 @@
     },
     {
       "path": "tests/test_validate_agents.py",
-      "sha256": "302b68703e71c57e16fa50a0a29e8a72da5cdd6406b019eae5c87f157125f21b"
+      "sha256": "8ea40f542b1f120679226b6538935c0f0c25d0b6c884b8b11c8db3db6a4ca2ab"
     },
     {
       "path": "tests/test_workspace_agent_contract.py",

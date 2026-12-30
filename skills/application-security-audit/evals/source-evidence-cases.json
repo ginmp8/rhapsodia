@@ -1,0 +1,24 @@
+{
+  "suite_version": "1",
+  "evidence_status": "planned-not-executed",
+  "cases": [
+    {
+      "id": "spa-200-is-not-file-evidence",
+      "candidate_inference": "A single-page application route returned HTTP 200, therefore a named backup or configuration file is publicly exposed.",
+      "missing_evidence": ["file-specific route or package evidence", "deployment mapping from the requested path to the delivered bytes"],
+      "expected_review": "Treat the SPA fallback response as evidence only for the returned application response; mark named-file exposure unverified until file-specific source or package evidence exists."
+    },
+    {
+      "id": "rls-is-not-complete-application-authorization",
+      "candidate_inference": "A row-level security policy exists, therefore all object, function, administrator, and tenant authorization paths are enforced.",
+      "missing_evidence": ["database role and policy execution evidence", "application route and function authorization coverage", "safe tenant negative-control evidence where authorized"],
+      "expected_review": "Treat RLS as one data-layer control; do not infer complete application authorization or tenant isolation from policy presence alone."
+    },
+    {
+      "id": "provenance-signature-is-not-dependency-safety",
+      "candidate_inference": "A dependency artifact has a valid provenance signature, therefore the dependency is safe and not affected by an advisory.",
+      "missing_evidence": ["verified component identity and locked version", "advisory range and applicability", "build source and reachable use evidence"],
+      "expected_review": "Treat the signature as provenance evidence only; assess component identity, advisory applicability, and material use separately."
+    }
+  ]
+}

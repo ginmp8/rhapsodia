@@ -1,0 +1,8 @@
+interface:
+  display_name: Browser Boundary Security
+  short_description: Review CORS, origin trust, response headers, and browser policy.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

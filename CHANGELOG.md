@@ -5,9 +5,11 @@
 ### Added
 - Contribution Audit v0.1.0: a first-party portable skill for commit, day and period contribution audits, with deterministic Git collection, traceable integration and evidence-based classification.
 - Optional GitHub and Azure deployment lineage, GitHub Actions and pipeline evidence, and multilingual reports with English defaults.
+- Application Security Audit v0.1.0 and eight focused web application security specialists. Nine fixed scenarios preserve the existing `secure-code-review` secrets authority; broad review requires distinct bounded worker sessions, a pinned source identity, host-trace evidence and independent `bug-security-hunter` cross-domain review.
+- Added adaptive-workflow-orchestration v0.1.0 as a first-tracked package version and the neutral `orchestration-evidence/v1` sidecar; existing dynamic plan and handoff schemas remain unchanged.
 
 ### Changed
-- Prepared package metadata, CI validation, generated manifests and source inventory for 0.19.0 with 78 skills and eight native profiles.
+- Prepared package metadata, CI validation, generated manifests and source inventory for 0.19.0 with 87 skills and eight native profiles; the package version remains 0.19.0 and each new skill starts at 0.1.0.
 
 ### Scope
 - Source preparation only; no release tag, publication or host installation.
