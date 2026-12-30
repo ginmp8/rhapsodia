@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "a0f374c44edd35abf3d0cf7cfc42770cca98702b904eb42481ac51046cf68a2a",
+  "sha256": "d8f33b97c4085c64b88ec538cbcbca05d617673f40e19bfa32e6fad0af913ddc",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -414,11 +414,11 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/native-executor-adapters.md",
-      "sha256": "58122ebfe3c602384df5e9085a0a949b092eab3eae3cc9fb63c25d7eba3c97b7"
+      "sha256": "4d4228eacf8a2b5ad0dad08875bf48b64736a64b9526a14e10fbdbd3db681d2c"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/orchestration-evidence-v1.md",
-      "sha256": "063ab697aefb2f8032e3266d609570488bd1371da1991602ab223f8a86ebaec9"
+      "sha256": "c442b7f0fae0023c8a37722f7183c4105708ab71571780e629260af5cd3ba381"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/orchestration-patterns.md",
@@ -446,7 +446,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/schemas/orchestration-evidence-v1.schema.json",
-      "sha256": "3867a7059263fd73f3454b5edee5f68ea83af31d4992ddad2f23e2fe83b78afd"
+      "sha256": "11a7dd42ca1c62b4b6e233a9dc0c5b44a5c94e19e92cc1fbbe2f0c4174c4f22c"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/schemas/workflow-plan-v2.schema.json",
@@ -466,7 +466,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_orchestration_evidence.py",
-      "sha256": "af79674e84fdb3fae4cb7534c829b8629ddcf52f2aa251070c6caf7acf510f0b"
+      "sha256": "0b4c9cae0bf37ec62ad883671a75bb173191abe4b37e63d0300912be9845c24d"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_workflow_plan.py",
@@ -474,7 +474,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/tests/test_orchestration_evidence.py",
-      "sha256": "e2b634d53304ea059d72a9935ff6fba9996c46688c62b41fb08862897731051d"
+      "sha256": "a6b7fc4a82fd0ccc7b25fd25c8d249c4d0ac6d98e8d28e8a6a2949e1b48b9ba6"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/tests/test_validate_dynamic_workflow.py",
@@ -1974,7 +1974,7 @@
     },
     {
       "path": "skills/code-review/SKILL.md",
-      "sha256": "991d71d9be2915c2f4277dfba177a4099ea8fd19e23ad5b91229b82f95013d1f"
+      "sha256": "2b99ed167636c452d10371dfd9ef1eea24bad21343f922cefe8f94d8adf39110"
     },
     {
       "path": "skills/code-review/SOURCE.md",
@@ -1993,12 +1993,16 @@
       "sha256": "12bb83917c438369002c68229e5415a26f0900035903ee476c9ed60d5132aa4d"
     },
     {
+      "path": "skills/code-review/contracts/integration-manifest.json",
+      "sha256": "6b14fe519a34e4c08d75cd4ba877cde6067708e3b897a9d45f9243e6bc7eb002"
+    },
+    {
       "path": "skills/code-review/evals/activation-scenarios.json",
       "sha256": "3fccafc9514bb4eae5b0686ff2f07534ec05ef41dcbda988b791a8af0ffd22af"
     },
     {
       "path": "skills/code-review/references/orchestration-contract.md",
-      "sha256": "fe9bc6de2e6f7918b412bb9e0cf9cbe4bd7cb5dfe569721bf747c52d04b40511"
+      "sha256": "e67874aff6a230cf24ce556eed614b3a72b18c7e29066296b29ca4cfbfa3c267"
     },
     {
       "path": "skills/code-review/references/smell-baseline.md",
@@ -2006,11 +2010,15 @@
     },
     {
       "path": "skills/code-review/scripts/orchestrator_contract.py",
-      "sha256": "eddd149e2e8306971439d54c4087b2a05cb346b104b1830e8f5a6ba30ed57e73"
+      "sha256": "c881e76fb4366475954c1986187e066ac7380f97aa829b5a69be5bc91ed2022a"
     },
     {
       "path": "skills/code-review/tests/test_orchestrator_contract.py",
       "sha256": "46b68bd04554a0dedf8195cb1a192a950916edb234d4f65d6d3c3813423b085f"
+    },
+    {
+      "path": "skills/code-review/tests/test_shared_assemble.py",
+      "sha256": "e72c70b0b96dee168355358f9bc50f15b98a83893f326e868f8d44c484cd2944"
     },
     {
       "path": "skills/code-standards-review/CHANGELOG.md",
@@ -2226,15 +2234,15 @@
     },
     {
       "path": "skills/contribution-audit/CHANGELOG.md",
-      "sha256": "3eccb7135e0959d71af13cd1996218d7a6fd2f5fcaddf09525adce630b09bc16"
+      "sha256": "9d7f219d5077e1a72906a75b0e1325f3bb930b4a67ae2ee14702eb9e18ffad96"
     },
     {
       "path": "skills/contribution-audit/SKILL.md",
-      "sha256": "c0bfe0a1b20cd0e30d8962f92661d1e2e8ff9ffa73befd80ae18a12d6eef9577"
+      "sha256": "98eb510dccc021eb28bdac0eed57f7d935b374e5cca72856f9eed3795312fe5a"
     },
     {
       "path": "skills/contribution-audit/VERSION",
-      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
     },
     {
       "path": "skills/contribution-audit/agents/openai.yaml",
@@ -2243,6 +2251,10 @@
     {
       "path": "skills/contribution-audit/evals/activation-scenarios.json",
       "sha256": "5df9857edf8d12f29f8ad6374be982fc9730c9165df45804f70be34c0b5baaed"
+    },
+    {
+      "path": "skills/contribution-audit/evals/parent-semantics.md",
+      "sha256": "19553c32f40e6ced1c16145e314f4c82d42b32d7655d77fd23dcae7c68ebb482"
     },
     {
       "path": "skills/contribution-audit/references/acceptance-cases.md",
@@ -2255,6 +2267,10 @@
     {
       "path": "skills/contribution-audit/references/ledger.schema.json",
       "sha256": "b95c9753a7de5e9f3798e37291e33c943a9962433aa447736005799b9e5f0238"
+    },
+    {
+      "path": "skills/contribution-audit/references/orchestration-sidecar.md",
+      "sha256": "69af3bd3f49699c87393fdac88b166ec7532f858ac15eb7ea07295a3908ec3e3"
     },
     {
       "path": "skills/contribution-audit/references/provider-evidence.md",
@@ -2271,6 +2287,14 @@
     {
       "path": "skills/contribution-audit/tests/test_collect.py",
       "sha256": "c8bdfaa5a4fe846b609851f0a515133b1f3d6625fb5bf3c494796decb9d26d14"
+    },
+    {
+      "path": "skills/contribution-audit/tests/test_orchestration_sidecar.py",
+      "sha256": "4f20b8b7646f59b09fdbfc3e628caa7150615454fb64ab0ff33f00f97fa1afa8"
+    },
+    {
+      "path": "skills/contribution-audit/tests/test_parent_semantics.py",
+      "sha256": "2aa2e0eea307007289dad09cb4e0e5986b3f2ddcd6dbca7636f80cb075004160"
     },
     {
       "path": "skills/database-credential-security/CHANGELOG.md",
@@ -8062,11 +8086,11 @@
     },
     {
       "path": "skills/runtime-harness/CHANGELOG.md",
-      "sha256": "13388047bd4dca73eb52b2c339130ed2aaf3811265002f01a42d33c73de3b7fa"
+      "sha256": "bbfc6369a62d2444904dd1702247150d071c4c61113393f2291d7ad9f95d5e3a"
     },
     {
       "path": "skills/runtime-harness/README.md",
-      "sha256": "a2dc52541ff7cd90e5a299181310a4cd2468a5a763085cf7cd0a12c950fd1e80"
+      "sha256": "63c2c1be6bf7c532e6a8431f15084f59e454fdada68ffb2f5f616e7ea77b7d3b"
     },
     {
       "path": "skills/runtime-harness/SKILL.md",
@@ -8074,7 +8098,7 @@
     },
     {
       "path": "skills/runtime-harness/VERSION",
-      "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+      "sha256": "10e2e117b01523891ca271a615ae36e9d5e52348fd7d642f66727602c1b8dcbe"
     },
     {
       "path": "skills/runtime-harness/agents/openai.yaml",
@@ -8182,7 +8206,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/__init__.py",
-      "sha256": "472c338651b3d837063dc90eb3c19e919966e86ae8ac87335c208c832198adb6"
+      "sha256": "2261239d46500cac1d9f1b3aec69e160a066402a239c1138d3eeaec009dd8d65"
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/benchmark.py",
@@ -8206,7 +8230,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/environment.py",
-      "sha256": "4e6e604cf48faa12e8ac0a879b7baca595db5549c95297b7046d83d901cd85af"
+      "sha256": "6f4a4c7f68138d6fa436895307f4e1e9f6fc66417c0e55b39693ee36a0c0aa5f"
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/graph.py",
@@ -8242,7 +8266,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/store.py",
-      "sha256": "ef5350367e1a08068890300f11c952d9e16dbdf477d0472f3767a857668e0c27"
+      "sha256": "221ee044692a8d91fb913a52225726ce7cbd174447734ce7493b5f16b03dec7a"
     },
     {
       "path": "skills/runtime-harness/tests/test_contracts.py",
@@ -8274,7 +8298,7 @@
     },
     {
       "path": "skills/runtime-harness/tests/test_safety_performance.py",
-      "sha256": "17a669e4452da21106b7a4c8d90b92a97c0f1c9bc702be9294b056ff811fa632"
+      "sha256": "1fe602fa0b57bde8bef861a66e4231fb002e7d8168b00dd7d76606132aef533d"
     },
     {
       "path": "skills/secure-code-review/SKILL.md",
@@ -11730,7 +11754,7 @@
     },
     {
       "path": "tests/test_required_session_guards.py",
-      "sha256": "d00f15c913fa189256492a1f347497a5a12a741c20a0ad190375d51056f10327"
+      "sha256": "433eeb59968e20f2c02840bc7301d6969d14fe21c7b221956c0c6a060cd1fbed"
     },
     {
       "path": "tests/test_runtime_integration.py",
