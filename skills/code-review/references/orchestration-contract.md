@@ -67,11 +67,14 @@ only), `context.observed=true`, valid result status (`complete`, `partial`, `blo
 receipt must match the pinned observed capability `host` and `adapter`; replay across
 hosts never satisfies coverage. Context identity must be distinct across receipts:
 sharing any session id, trace id, or trace digest invalidates independence. Only
-`result.status=complete` covers an axis. Semantic outcome identity (axis, specialist,
-plan scope/digest, result) is tracked separately from execution-attempt identity
-(context trace/session). Retries are distinct attempts and remain valid; a repeated
-semantic outcome is marked `semantic_duplicate_of` without being conflated with
-context replay.
+`result.status=complete` covers an axis. Logical scenario identity (axis, specialist
+skill, pinned scope and input digest) is tracked separately from execution-attempt
+identity (context trace/session) and excludes result status and report wording.
+Retries of the same pinned scenario are distinct attempts and remain valid even when
+their report wording or status differs; a repeated scenario key is marked
+`semantic_duplicate_of` without being conflated with context replay or dropping
+contradictory evidence. Coverage remains status-dependent per actual host, and finding
+collection stays with the owning collector rather than this semantic key.
 
 ## Assembly and legacy compatibility
 

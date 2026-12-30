@@ -197,16 +197,12 @@ def semantic_identity(receipt: object, plan: object) -> str:
     validate_plan(plan)
     if not isinstance(receipt, dict):
         return sha256_digest({"invalid": receipt})
-    result = receipt.get("result")
-    result = result if isinstance(result, dict) else {}
     return sha256_digest(
         {
             "axis": receipt.get("axis"),
             "specialist_skill": receipt.get("specialist_skill"),
             "scope": plan.get("scope"),
             "input_digest": plan.get("input_digest"),
-            "result_status": result.get("status"),
-            "result_report": result.get("report"),
         }
     )
 

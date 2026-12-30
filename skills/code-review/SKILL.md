@@ -46,8 +46,9 @@ or approval/merge decisions.
    observed host/adapter context identity/trace digest, and observed result
    evidence. Match every receipt to the pinned capability host/adapter; validate
    receipts with the helper; never infer traces or turn structural fixtures into
-   host-support evidence. Track semantic outcome identity separately from execution
-   attempt identity so retries stay distinct attempts.
+   host-support evidence. Track logical scenario identity (axis/skill/scope/input
+   digest) separately from execution attempt identity so retries with different
+   wording or status stay distinct attempts while coverage stays status-dependent.
 6. Assemble separate **Standards** and **Spec** reports. `complete` requires valid
    receipts from two distinct observed contexts, one per required axis. Emit
    `partial` if only some required axes have valid coverage. Emit `blocked` when

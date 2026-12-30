@@ -352,6 +352,43 @@ class ReceiptAndAssemblyTests(unittest.TestCase):
         self.assertFalse(replayed_report["receipts"][2]["valid"])
         self.assertIn("not distinct", " ".join(replayed_report["receipts"][2]["errors"]))
 
+    def test_semantic_scenario_key_ignores_result_wording_and_status(self) -> None:
+        partial = make_receipt(self.plan, "standards", "session-a", "trace-a", "partial")
+        partial["result"]["report"] = "first wording with partial evidence"
+        retry = make_receipt(self.plan, "standards", "session-b", "trace-b", "complete")
+        retry["result"]["report"] = "different wording and status"
+        spec = make_receipt(self.plan, "spec", "session-c", "trace-c")
+        self.assertEqual(
+            oc.semantic_identity(partial, self.plan),
+            oc.semantic_identity(retry, self.plan),
+        )
+        self.assertNotEqual(oc.attempt_identity(partial), oc.attempt_identity(retry))
+        report = oc.assemble_report(self.plan, self.capability, [partial, retry, spec])
+        self.assertEqual(report["status"], "complete")
+        self.assertTrue(all(entry["valid"] for entry in report["receipts"]))
+        self.assertEqual(report["receipts"][1]["semantic_duplicate_of"], 0)
+        self.assertEqual(report["semantic_units"]["standards"], 1)
+        standards_checks = [
+            check for check in report["receipt_checks"] if check["axis"] == "standards"
+        ]
+        self.assertEqual([check["status"] for check in standards_checks], ["partial", "complete"])
+        self.assertNotEqual(
+            standards_checks[0]["attempt_identity"],
+            standards_checks[1]["attempt_identity"],
+        )
+        partial_retry = make_receipt(self.plan, "standards", "session-b", "trace-b", "partial")
+        partial_retry["result"]["report"] = "another wording, still partial"
+        partial_report = oc.assemble_report(
+            self.plan, self.capability, [partial, partial_retry, spec]
+        )
+        self.assertEqual(partial_report["status"], "partial")
+        self.assertEqual(partial_report["covered_axes"], ["spec"])
+        self.assertFalse(
+            partial_report["host_coverage"]["host-a"]["required_coverage"]["standards"]
+        )
+        self.assertEqual(partial_report["semantic_units"]["standards"], 1)
+        self.assertEqual(partial_report["receipts"][1]["semantic_duplicate_of"], 0)
+
     def test_two_distinct_observed_receipts_complete(self) -> None:
         standards = make_receipt(self.plan, "standards", "session-a", "trace-a")
         spec = make_receipt(self.plan, "spec", "session-b", "trace-b")
