@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "d8f33b97c4085c64b88ec538cbcbca05d617673f40e19bfa32e6fad0af913ddc",
+  "sha256": "6b29de17a831917d787fd0cf0e9a7420b0b434d85b1ab21b24b79424d39ad43d",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": ".github/workflows/helix-release.yml",
-      "sha256": "4ce79a9c3b0182eca895d574cd52cd602fa0ee29fa752c2b44de43739538f900"
+      "sha256": "2fd28fcfcab1e801b43d16882af2c07c7a309898108ce48b72eae3836e076843"
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
@@ -66,7 +66,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "c0e0bf3a86d978a3bc980ce3f9b1d5ee5848bfb4a6f5f4ae94b69c13d71774af"
+      "sha256": "5e5549e63926afa2e43a8090a9dbf124b6f7da071fc5ab3b333c73feca94041d"
     },
     {
       "path": "LICENSE",
@@ -74,7 +74,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e1731978452b0edebafce6d562ee6dcf8ce851715778110ba4e316828b07393e"
+      "sha256": "88749ba0a06a572ceabe0ca63f0e3f57573d9557d3628fb39caa5100c908f119"
     },
     {
       "path": "agents/magia.agent.md",
@@ -114,7 +114,7 @@
     },
     {
       "path": "docs/VERSIONING.md",
-      "sha256": "4e8cba45aa5685a7564e9501d01dfdee4aea2fef36a12b54711229ecedf4479c"
+      "sha256": "1fb3dae7f616578e779f811de3d7b0fce536897a1e81a3e004a806cb7a16d387"
     },
     {
       "path": "docs/agents/ARCHITECTURE.md",
@@ -138,7 +138,7 @@
     },
     {
       "path": "docs/marketplace.md",
-      "sha256": "0a73068afedb40092eabafc4ec51c93251b3d600a26798c54cb88e7e53ec8c84"
+      "sha256": "f20887da40f451e6230bcad28e0f8f1a854dddbe91a4f769641b87442f6f565b"
     },
     {
       "path": "docs/public-source-attribution-audit.md",
@@ -182,7 +182,7 @@
     },
     {
       "path": "licenses/README.md",
-      "sha256": "07a649b265917aa18548e6f22a21f46ace12328215d606e00e2013a5122e1cec"
+      "sha256": "85f7bda79c5b5bf22a798905bbd648e9652e70f640978d0ea557acb5e514dc7a"
     },
     {
       "path": "licenses/cleanup-plan-0.17.0.json",
@@ -218,7 +218,7 @@
     },
     {
       "path": "licenses/skill-assets.json",
-      "sha256": "c4b780017cd6052035b68ed68ef90bff49347e9b66b97d7c39b08f11540a8d38"
+      "sha256": "c35333f5db67e87cf1ee192e041a8f60d4d085d15968aea42ab699bdaa0c4c4a"
     },
     {
       "path": "licenses/third-party/JetBrainsMono-OFL.txt",
@@ -298,7 +298,7 @@
     },
     {
       "path": "scripts/package_attributed_skill.py",
-      "sha256": "a6a9130e2ea4ecf0bb5b98c875b7c45e9235f31f31ae68f31391aefbd25d14dc"
+      "sha256": "245d299c33b21907b8e591aee1eba5ae53831b7764abc6b008637e1f3f506f0c"
     },
     {
       "path": "scripts/package_policy.py",
@@ -326,7 +326,7 @@
     },
     {
       "path": "scripts/skill_licenses.py",
-      "sha256": "9e92a013fffafd6d09c0bef36861f6658ae8f3f36f0a66c8b582bbbab6f0e460"
+      "sha256": "14b9c15a4a7904db91978c818135f2ac4d2ed03bd23412d83a4d65fb4a3a23a7"
     },
     {
       "path": "scripts/upload_zip_files.py",
@@ -10525,6 +10525,42 @@
       "sha256": "df8ab37b30606a1c6487b6f2fbfeaed03efa43723771a29ab471a6b75dd19b03"
     },
     {
+      "path": "skills/skill-orchestration-design/CHANGELOG.md",
+      "sha256": "51b07177d30ece915ea70cf83fffd767f4366e68bb6a2c40964d53ba9808cbc8"
+    },
+    {
+      "path": "skills/skill-orchestration-design/SKILL.md",
+      "sha256": "79354a1327122ef73181edb5965ccbb6bcf00070bac01a07973a7f38ae9f1ada"
+    },
+    {
+      "path": "skills/skill-orchestration-design/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/skill-orchestration-design/evals/activation-scenarios.json",
+      "sha256": "e34a7a90627e96392c57ce8933ed5dc98cb16b79ea54e7b8e516dd027aa55c9f"
+    },
+    {
+      "path": "skills/skill-orchestration-design/evals/hr-characterization.json",
+      "sha256": "959f3dde02a539f3fad34e06972c01f1d7de4141a476d28b337133f237566fb4"
+    },
+    {
+      "path": "skills/skill-orchestration-design/evals/semantic-scenarios.json",
+      "sha256": "15ff69f7e4e4bee2ec5acecf433077f3e0273cce129c7a20ee80f2bf11e76029"
+    },
+    {
+      "path": "skills/skill-orchestration-design/references/composition-evidence.md",
+      "sha256": "b67f6eed8b8eeafb6f02ef1087fc8158e392e54eaa4e0d512f24dee0e611eeae"
+    },
+    {
+      "path": "skills/skill-orchestration-design/references/design-workflow.md",
+      "sha256": "f9780970fd1c2a126ee9ad5e97188d9760900d62fdea67047c58096492f3ad26"
+    },
+    {
+      "path": "skills/skill-orchestration-design/tests/test_scenario_inventory.py",
+      "sha256": "0a37e016897df7fb47955aea1474cfe136cb3c4a1d182b812b28c6a1fb2d6e2c"
+    },
+    {
       "path": "skills/skill-package-architecture-review/SKILL.md",
       "sha256": "12a793173550713203f8dc30ceadf70146a96f378d9d22f0b450c8f3762589f7"
     },
@@ -11718,7 +11754,7 @@
     },
     {
       "path": "tests/test_marketplace_manifests.py",
-      "sha256": "cd224e0b826142b8bc5770624a7732e3daedcaabfe8c2878d612e1653587d1b9"
+      "sha256": "f1e5b182acdee38fff7262172ce6b35fb2474719ea43a7d13398401d9fda3726"
     },
     {
       "path": "tests/test_mattpocock_adaptations.py",
@@ -11742,11 +11778,11 @@
     },
     {
       "path": "tests/test_release_legal_notices.py",
-      "sha256": "93ddbc0c1e0c829683c9204cec4000b3b9336850866203d49f01f2f7c850e598"
+      "sha256": "8784ccffc119fc35a1f486dc2e04c3c9a95e4ce813d3790b1988b7b4a74ef808"
     },
     {
       "path": "tests/test_release_versions.py",
-      "sha256": "224bbd267aa9cc4732f96f6f6488a7d9fde322b2358265f7223f304409210968"
+      "sha256": "d5b5add6a7e630c5b2ef4c4cf43b33c3aa71433510002efd7ac109fa70010114"
     },
     {
       "path": "tests/test_required_session.py",
@@ -11758,7 +11794,7 @@
     },
     {
       "path": "tests/test_runtime_integration.py",
-      "sha256": "01a73ea92eb0893aac56a0c2b7e412a54622cf6bc6316e37b4d673a709195fa4"
+      "sha256": "b632aa459b7b10c98e32df09444f304e501ece6c9130329fc232218a5fc43f5b"
     },
     {
       "path": "tests/test_skill_descriptions.py",

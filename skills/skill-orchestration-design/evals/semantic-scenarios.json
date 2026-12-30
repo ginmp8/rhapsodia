@@ -1,0 +1,114 @@
+{
+  "suite_version": "1.0",
+  "skill": "skill-orchestration-design",
+  "evidence_status": "planned-not-executed",
+  "baseline": "without-skill for the net-new package; no behavioral harness was available during authoring",
+  "evaluation_rule": "Check each expected decision and required evidence against the prompt and supplied package. Do not treat planned fixtures, structural validation, or a valid shared sidecar as executed host behavior.",
+  "scenarios": [
+    {
+      "id": "cohesive-skill-keeps-single",
+      "expected": {"decision": "keep-single", "authoring_owner": "skill-creator-juiced", "direct_callable": true, "composed": false},
+      "assertions": ["One responsibility, activation boundary, evidence lifecycle, and owner explain the package.", "Several files or many lines do not justify a split."]
+    },
+    {
+      "id": "split-without-standalone-value-rejected",
+      "expected": {"decision": "reject-split", "authoring_owner": "skill-creator-juiced", "status": "design-rejected"},
+      "assertions": ["Every proposed specialist must own a bounded output that is useful on direct call.", "A structural-only worker or thin duplicate wrapper does not establish specialist value."]
+    },
+    {
+      "id": "net-new-package-routes-to-creator-juiced",
+      "expected": {"decision": "create", "authoring_owner": "skill-creator-juiced"},
+      "assertions": ["Use the Creator Juiced net-new creation workflow.", "Use the skill package first-tracked release identity and creation gates."]
+    },
+    {
+      "id": "architecture-redesign-routes-to-creator-juiced",
+      "expected": {"decision": "redesign", "authoring_owner": "skill-creator-juiced", "followup_owner": "skill-booster-if-justified"},
+      "assertions": ["A topology, activation ownership, or responsibility-boundary change is a Creator Juiced redesign.", "A later Booster pass is optional, bounded, and uses a frozen redesign baseline."]
+    },
+    {
+      "id": "responsibility-preserving-optimization-routes-to-booster",
+      "expected": {"decision": "optimize", "authoring_owner": "skill-booster", "architecture_change": false},
+      "assertions": ["Keep ownership, routes, direct use, inputs/outputs, and lifecycle responsibility stable.", "Do not invoke Creator Juiced as an architecture owner or claim both owners ran."]
+    },
+    {
+      "id": "split-requires-direct-and-composed-modes",
+      "expected": {"decision": "orchestrator-plus-specialists", "direct_callable": true, "composed": true},
+      "assertions": ["Each specialist has a direct route without a worker or sidecar dependency.", "The parent has a real composed path when composition is applicable.", "Every specialist has explicit scope, inputs, outputs, ownership, and write policy."]
+    },
+    {
+      "id": "existing-router-reuse-preserves-direct-routes",
+      "expected": {"decision": "reuse-existing-router", "direct_callable": true, "preserve_existing_routes": true},
+      "assertions": ["Reuse a coherent existing router when it already owns the composition.", "No specialist name, activation route, capability, or direct path is silently removed or renamed."]
+    },
+    {
+      "id": "legacy-plan-contract-is-not-silently-upgraded",
+      "expected": {"decision": "preserve-existing-contract", "plan_contract": "workflow-plan/v1"},
+      "assertions": ["An existing router using workflow-plan/v1 keeps that compatibility contract unless migration is explicitly authorized.", "New adaptive work may use dynamic-workflow-plan/v1."]
+    },
+    {
+      "id": "required-workers-dispatch-before-wait",
+      "expected": {"decision": "dispatch-required-native-workers", "status": "required", "route": "native-worker"},
+      "assertions": ["After safe pre-dispatch gates, dispatch each applicable REQUIRED scenario to a distinct actual native worker before waiting for results.", "Freeze source, plan, ordered axes, and assignments before dispatch."]
+    },
+    {
+      "id": "required-direct-fallback-is-rejected",
+      "expected": {"decision": "reject-required-fallback", "evidence_verdict": "invalid", "status": "not-complete"},
+      "assertions": ["A direct specialist or inline call cannot satisfy REQUIRED native-worker coverage.", "Do not convert missing native execution into success."]
+    },
+    {
+      "id": "optional-fallback-needs-prior-authorization-and-degraded-label",
+      "expected": {"decision": "optional-fallback-only", "domain_report_label": "degraded", "sidecar_status": "canonical-enum"},
+      "assertions": ["Only a pre-authorized OPTIONAL axis may use a direct-specialist fallback.", "Record the cause and label both axis and aggregate degraded."]
+    },
+    {
+      "id": "missing-required-worker-blocks",
+      "expected": {"decision": "stop-before-dispatch", "status": "blocked"},
+      "assertions": ["A missing required worker capability blocks execution.", "An already-started failed required attempt leaves the aggregate partial; neither state is complete."]
+    },
+    {
+      "id": "missing-required-trace-is-partial",
+      "expected": {"decision": "withhold-complete", "status": "partial"},
+      "assertions": ["Missing trace or output evidence cannot receive complete credit.", "A schema-valid shape does not authenticate a worker or trace."]
+    },
+    {
+      "id": "trace-replay-invalidates-attempt-evidence",
+      "expected": {"decision": "reject-replayed-evidence", "evidence_verdict": "invalid"},
+      "assertions": ["Bind trace bytes to the actual host, binding, input, attempt, executor, and output.", "Repeated trace hashes across required attempts do not prove distinct execution."]
+    },
+    {
+      "id": "required-executor-reuse-invalidates-composition",
+      "expected": {"decision": "reject-required-executor-reuse", "evidence_verdict": "invalid"},
+      "assertions": ["Applicable REQUIRED axes declare distinct-native-executor.", "Reuse across required axes is invalid even if an axis later retries successfully."]
+    },
+    {
+      "id": "axis-plan-pin-and-host-binding-are-distinct",
+      "expected": {"decision": "keep-identities-separate", "contract": "orchestration-evidence/v1"},
+      "assertions": ["Keep source and accepted-plan identity distinct from the ordered axis-plan digest.", "Keep identical ordered axes across hosts while recording a separate observed host binding and attempt history per host."]
+    },
+    {
+      "id": "shared-contract-terminology-is-preserved",
+      "expected": {"decision": "reuse-shared-terms", "plan_contract": "dynamic-workflow-plan/v1", "evidence_contract": "orchestration-evidence/v1"},
+      "assertions": ["A workflow plan defines bounded work and capabilities; an evidence sidecar records axes, host binding, attempts, traces, and outcomes.", "Do not invent a competing schema, ranking, or validator, and do not call structural eligibility runtime proof."]
+    },
+    {
+      "id": "deterministic-collector-remains-authoritative",
+      "expected": {"decision": "collector-owns-facts", "orchestrator_role": "route-and-synthesize"},
+      "assertions": ["Keep deterministic domain collectors and ledgers authoritative for their declared facts.", "The orchestrator does not replace collection, duplicate specialist analysis, or invent findings."]
+    },
+    {
+      "id": "distinct-agent-authority-routes-to-agent-design",
+      "expected": {"decision": "handoff", "owner": "agent-design"},
+      "assertions": ["When the requested object is a mission-owning agent role with its own permissions, tools, context, state, or control flow, use Agent Design."]
+    },
+    {
+      "id": "task-runtime-routes-to-adaptive-orchestration",
+      "expected": {"decision": "handoff", "owner": "adaptive-workflow-orchestration"},
+      "assertions": ["When the domain owner and authority are already set and the request is to orchestrate this task's runtime, use Adaptive Workflow Orchestration.", "This skill designs reusable package architecture; it is not an alternate execution runtime."]
+    },
+    {
+      "id": "no-silent-capability-or-route-removal",
+      "expected": {"decision": "preserve-or-explicitly-migrate", "preserve_existing_routes": true},
+      "assertions": ["Map existing activation, direct calls, inputs, outputs, and capabilities before edits.", "Do not remove or rename them without explicit authorization and a documented migration."]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ RELEASE="0.19.0"
 REVIEW_SPECIALISTS=("code-standards-review","pr-spec-delta-review")
 CONTRIBUTION_SPECIALISTS=("contribution-audit-integration","contribution-audit-delivery")
 SPECIALISTS=REVIEW_SPECIALISTS+CONTRIBUTION_SPECIALISTS
-NEW_SKILLS=(*SPECIALISTS,"local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security")
+NEW_SKILLS=(*SPECIALISTS,"local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security","skill-orchestration-design")
 class Tests(unittest.TestCase):
  def test_catalog_release_matches_current(self):
   d=json.loads((ROOT/"marketplace/catalog.json").read_text());self.assertEqual(d["plugin"]["version"],RELEASE);self.assertEqual(d["marketplace"]["version"],RELEASE)
@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
   self.assertIn(f"`{RELEASE}`",(ROOT/"docs/VERSIONING.md").read_text(encoding="utf-8"))
   self.assertIn(f"yes: {RELEASE}",(ROOT/"docs/JSON_VERSION_INVENTORY.md").read_text(encoding="utf-8"))
   skills=[path for path in (ROOT/"skills").iterdir() if (path/"SKILL.md").is_file()]
-  self.assertEqual(len(skills),91)
+  self.assertEqual(len(skills),92)
  def test_review_and_contribution_specialist_packages(self):
   for skill in SPECIALISTS:
    with self.subTest(skill=skill):
@@ -26,6 +26,12 @@ class Tests(unittest.TestCase):
     routes={case["expected_route"] for case in cases["scenarios"]}
     self.assertIn("activate",routes)
     self.assertIn("do-not-activate",routes)
+ def test_skill_orchestration_design_version_and_gate(self):
+  base=ROOT/"skills"/"skill-orchestration-design"
+  self.assertEqual((base/"VERSION").read_text(encoding="ascii").strip(),"0.1.0")
+  self.assertEqual((base/"CHANGELOG.md").read_text(encoding="utf-8").count("## [0.1.0]"),1)
+  self.assertIn("skill-creator-juiced",(base/"SKILL.md").read_text(encoding="utf-8"))
+  self.assertIn("skill-booster",(base/"SKILL.md").read_text(encoding="utf-8"))
  def test_readme_declares_current_release(self):
   first=(ROOT/"README.md").read_text(encoding="utf-8").splitlines()[:20];self.assertTrue(any(line.startswith(f"## {RELEASE}") for line in first),first)
  def test_github_release_workflows_use_current_version(self):

@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 91 canonical skills in the source tree",
+  "scope": "All 92 canonical skills in the source tree",
   "root_default_license": "LICENSE",
   "skills": [
     {
@@ -497,6 +497,10 @@
     },
     {
       "name": "skill-improver",
+      "notices": []
+    },
+    {
+      "name": "skill-orchestration-design",
       "notices": []
     },
     {

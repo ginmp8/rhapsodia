@@ -106,7 +106,7 @@ class MarketplaceManifestTests(unittest.TestCase):
             )
             self.assertTrue((output / "skills").is_dir())
             packaged = {p.parent.name for p in (output / "skills").glob("*/SKILL.md")}
-            self.assertEqual(len(packaged), 91)
+            self.assertEqual(len(packaged), 92)
             self.assertEqual(packaged, {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")})
             self.assertTrue((output / "licenses" / "skill-assets.json").is_file())
             self.assertTrue((output / "LICENSE").is_file())

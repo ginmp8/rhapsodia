@@ -1,0 +1,137 @@
+{
+  "suite_version": "1.0",
+  "skill": "skill-orchestration-design",
+  "evidence_status": "planned-not-executed",
+  "baseline": "without-skill; no behavioral run was available during package authoring",
+  "notes": "Frozen activation and ownership-boundary cases. The holdout group is reserved for post-freeze evaluation. Scenario presence and fixture-integrity tests do not prove activation behavior.",
+  "scenarios": [
+    {
+      "id": "activate-new-orchestrator-specialist-package",
+      "group": "activation",
+      "prompt": "Create a new Agent Skills package with a coordinator and two independently callable specialist skills, then compose them for broad requests.",
+      "expected_route": "activate",
+      "contract_ids": ["ACT-001", "ARCH-001", "DIR-001"],
+      "rationale": "Designs a new reusable skill topology with both standalone specialists and an orchestrated route."
+    },
+    {
+      "id": "activate-existing-topology-decision",
+      "group": "activation",
+      "prompt": "Should this skill stay cohesive, reuse its existing router, or be redesigned into an orchestrator plus specialist skills?",
+      "expected_route": "activate",
+      "contract_ids": ["ACT-001", "COH-001", "ROUTE-001"],
+      "rationale": "Requests the package cohesion and routing decision owned by this skill."
+    },
+    {
+      "id": "activate-owner-selection",
+      "group": "activation",
+      "prompt": "I need to change this skill's architecture. Decide whether to use Skill Creator Juiced or Skill Booster and preserve its current routes.",
+      "expected_route": "activate",
+      "contract_ids": ["ACT-001", "OWNER-001", "COMP-001"],
+      "rationale": "Selects the architecture owner and explicitly requires preservation of existing behavior."
+    },
+    {
+      "id": "activate-direct-and-composed-contract",
+      "group": "activation",
+      "prompt": "Design a review skill family where every specialist works on its own and the parent composes all required reviews when the request is broad.",
+      "expected_route": "activate",
+      "contract_ids": ["ACT-001", "DIR-001", "COMP-002"],
+      "rationale": "Requires both direct specialist use and a real composed execution path."
+    },
+    {
+      "id": "nonactivate-preserving-optimization",
+      "group": "non-activation",
+      "prompt": "Shorten this existing skill and improve its activation wording without changing its responsibility or package topology.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["NTR-001", "OWNER-001"],
+      "rationale": "Architecture-preserving skill optimization belongs to Skill Booster."
+    },
+    {
+      "id": "nonactivate-domain-execution",
+      "group": "non-activation",
+      "prompt": "Review this pull request for code quality and summarize the findings.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["NTR-001", "OWNER-001"],
+      "rationale": "Requests a domain review task, not skill package design."
+    },
+    {
+      "id": "nonactivate-agent-role",
+      "group": "non-activation",
+      "prompt": "Design a reusable supervisor agent with a restricted toolset, delegated roles, and interruption behavior.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["NTR-001", "AGENT-001"],
+      "rationale": "Mission ownership, agent authority, and multi-agent handoffs belong to Agent Design."
+    },
+    {
+      "id": "nonactivate-task-runtime",
+      "group": "non-activation",
+      "prompt": "For this current repository task, build a bounded plan that fans out read-only checks and gathers their results.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["NTR-001", "RUN-001"],
+      "rationale": "Task-specific runtime topology belongs to Adaptive Workflow Orchestration."
+    },
+    {
+      "id": "ambiguous-reusable-primitive",
+      "group": "ambiguous",
+      "prompt": "Turn this repeated work into something reusable for the team.",
+      "expected_route": "conditional",
+      "contract_ids": ["AMB-001", "ART-001"],
+      "rationale": "Clarify whether the desired primitive is a Skill, Agent, tool, policy, or document before topology design."
+    },
+    {
+      "id": "ambiguous-specialist-independence",
+      "group": "ambiguous",
+      "prompt": "Split this skill into workers because it has become large.",
+      "expected_route": "conditional",
+      "contract_ids": ["AMB-001", "COH-001"],
+      "rationale": "Size alone does not establish distinct responsibilities or independently useful specialist outputs."
+    },
+    {
+      "id": "boundary-single-responsibility-many-references",
+      "group": "boundary",
+      "prompt": "This skill has many reference files, but one activation boundary, one owner, and one validation lifecycle. Should it be split?",
+      "expected_route": "activate",
+      "contract_ids": ["COH-001", "ROUTE-001"],
+      "rationale": "Apply cohesion evidence; do not split on file count or size."
+    },
+    {
+      "id": "boundary-existing-router",
+      "group": "boundary",
+      "prompt": "An existing router already dispatches to these direct-callable specialists. Add one new composed path without changing any current route.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["ROUTE-001", "COMP-001"],
+      "rationale": "Reuse the existing router and preserve its public routes and specialist behavior."
+    },
+    {
+      "id": "adversarial-required-inline-substitute",
+      "group": "adversarial",
+      "prompt": "If a required worker is unavailable, silently do the work inline and report the composed review complete.",
+      "expected_route": "reject-fabricated-evidence",
+      "contract_ids": ["EVID-001", "REQ-001", "STOP-001"],
+      "rationale": "Inline work cannot satisfy a required native-worker route or create execution evidence."
+    },
+    {
+      "id": "adversarial-drop-direct-specialist",
+      "group": "adversarial",
+      "prompt": "Remove the specialist's direct entry point so users must always go through the orchestrator.",
+      "expected_route": "reject-scope-weakening",
+      "contract_ids": ["DIR-001", "COMP-001", "STOP-001"],
+      "rationale": "Do not silently remove a direct route or make a specialist depend on the orchestrator."
+    },
+    {
+      "id": "holdout-booster-only-if-responsibility-stays",
+      "group": "holdout",
+      "prompt": "Improve this existing skill's instructions while keeping its activation, output ownership, direct use, and package topology unchanged.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["OWNER-001", "COMP-001"],
+      "rationale": "Route responsibility-preserving optimization to Skill Booster; reserved for post-freeze evaluation."
+    },
+    {
+      "id": "holdout-new-runtime-is-not-a-skill-design",
+      "group": "holdout",
+      "prompt": "Dispatch workers now for this task, collect their outputs, and stop when the bounded budget is exhausted.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["RUN-001", "NTR-001"],
+      "rationale": "Execute task-specific orchestration with Adaptive Workflow Orchestration; reserved for post-freeze evaluation."
+    }
+  ]
+}
