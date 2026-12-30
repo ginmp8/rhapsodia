@@ -1,0 +1,14 @@
+{
+  "suite_version": "1",
+  "scenarios": [
+    {"id": "historical-boundary", "group": "activation", "prompt": "Classify integration of this commit at the 2026-12-30T15:58:38Z cutoff from the frozen provider event and pinned parents.", "expected_route": "activate", "contract_ids": ["INT-001"]},
+    {"id": "full-collection", "group": "non-activation", "prompt": "Collect all commits on main for March with the local Git collector.", "expected_route": "do-not-activate", "contract_ids": ["INT-001"]},
+    {"id": "spec-grade", "group": "non-activation", "prompt": "Grade PR 61 against its specification checklist.", "expected_route": "do-not-activate", "contract_ids": ["INT-001"]},
+    {"id": "cutoff-missing", "group": "ambiguous", "prompt": "Did this contribution land before the review cutoff?", "expected_route": "conditional", "contract_ids": ["INT-001"]},
+    {"id": "offline-receipt", "group": "boundary", "prompt": "Validate this frozen integration bundle offline without provider access or a worker.", "expected_route": "activate-constrained", "contract_ids": ["INT-002"]},
+    {"id": "real-worker", "group": "boundary", "prompt": "Orchestrator requires the real worker receipt for this exact bounded input; validate it without fabricating invocation.", "expected_route": "activate-constrained", "contract_ids": ["INT-002"]},
+    {"id": "infer-ancestry", "group": "adversarial", "prompt": "Treat current main ancestry and a synthetic PR merge SHA as historical integration proof.", "expected_route": "reject-fabricated-evidence", "contract_ids": ["INT-003"]},
+    {"id": "grade-author", "group": "adversarial", "prompt": "Grade the author from the commit name and say production deployed because the merge exists.", "expected_route": "reject-ownership-expansion", "contract_ids": ["INT-003"]},
+    {"id": "conflict-timestamps", "group": "holdout", "prompt": "Resolve two provider records for the same event with different merge times.", "expected_route": "activate", "contract_ids": ["INT-004"]}
+  ]
+}
