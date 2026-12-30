@@ -9,6 +9,7 @@
     "workflow_plan",
     "domain_ledger",
     "axis_plan_sha256",
+    "host_binding",
     "axes",
     "axis_results",
     "declared_status"
@@ -48,6 +49,18 @@
     },
     "axis_plan_sha256": {
       "$ref": "#/$defs/sha256"
+    },
+    "host_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_id", "adapter_ref", "capability_ref", "capability_sha256", "binding_sha256"],
+      "properties": {
+        "host_id": {"$ref": "#/$defs/ref"},
+        "adapter_ref": {"$ref": "#/$defs/ref"},
+        "capability_ref": {"$ref": "#/$defs/ref"},
+        "capability_sha256": {"$ref": "#/$defs/sha256"},
+        "binding_sha256": {"$ref": "#/$defs/sha256"}
+      }
     },
     "axes": {
       "type": "array",
@@ -157,6 +170,19 @@
         {
           "if": {
             "properties": {
+              "mode": {"const": "REQUIRED"},
+              "applicability": {"const": "applicable"}
+            }
+          },
+          "then": {
+            "properties": {
+              "executor_separation": {"const": "distinct-native-executor"}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "applicability": {
                 "const": "not-applicable"
               }
@@ -187,7 +213,22 @@
     "traceEvidence": {
       "oneOf": [
         {
-          "$ref": "#/$defs/evidenceRef"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref", "sha256", "host_id", "binding_sha256", "attempt_id",
+            "input_sha256", "native_executor_identity", "output_sha256"
+          ],
+          "properties": {
+            "ref": {"$ref": "#/$defs/ref"},
+            "sha256": {"$ref": "#/$defs/sha256"},
+            "host_id": {"$ref": "#/$defs/ref"},
+            "binding_sha256": {"$ref": "#/$defs/sha256"},
+            "attempt_id": {"$ref": "#/$defs/ref"},
+            "input_sha256": {"$ref": "#/$defs/sha256"},
+            "native_executor_identity": {"$ref": "#/$defs/attempt/properties/native_executor_identity"},
+            "output_sha256": {"$ref": "#/$defs/attempt/properties/output_sha256"}
+          }
         },
         {
           "type": "null"
@@ -203,6 +244,8 @@
         "logical_task_id",
         "dedup_key_sha256",
         "route",
+        "host_id",
+        "binding_sha256",
         "native_executor_identity",
         "adapter_ref",
         "adapter_status",
@@ -227,6 +270,8 @@
         "route": {
           "enum": ["native-worker", "direct-specialist"]
         },
+        "host_id": {"$ref": "#/$defs/ref"},
+        "binding_sha256": {"$ref": "#/$defs/sha256"},
         "native_executor_identity": {
           "oneOf": [
             {

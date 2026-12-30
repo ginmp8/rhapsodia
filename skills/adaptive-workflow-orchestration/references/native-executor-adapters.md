@@ -14,19 +14,17 @@
 
 ## Adapter fields
 
-The core contract is host-neutral. An adapter maps native semantics to these fields:
+Before dispatch, record one `host_binding` per sidecar. Pin `host_id`, the versioned adapter contract in `adapter_ref`, and the capability snapshot in `capability_ref` and `capability_sha256`. Compute `binding_sha256` using the [canonical binding object](orchestration-evidence-v1.md#sidecar-and-plan-binding). Retain this pre-dispatch record for comparison. A second host uses a separate sidecar with the same neutral axis plan.
 
-- native_executor_identity: the host-issued identity for the actual worker/session or execution instance;
-- adapter_ref: an immutable identifier for the adapter contract and version that interprets that identity;
-- adapter_status: recognized, unknown, or unavailable;
-- trace_evidence: a reference to observed host trace bytes plus their SHA-256;
-- output_sha256: a digest of the worker output evidence.
+For each native attempt, copy `host_id`, `binding_sha256` and `adapter_ref` from the pin. Report `adapter_status` as recognized, unknown or unavailable. Preserve the host-issued worker or session ID in `native_executor_identity`, and hash the output evidence in `output_sha256`.
+
+Record the observed trace location in `trace_evidence.ref` and the digest of the observed bytes in `trace_evidence.sha256`. Include `host_id`, `binding_sha256`, `attempt_id`, `input_sha256`, `native_executor_identity` and `output_sha256` in that same object. Check those values against the actual observation and the retained plan. Each REQUIRED retry needs a fresh attempt ID and trace digest, even on the same native session.
 
 A skill name, role label, model name, planned worker slot, or coordinator-generated identifier is not native executor identity. The adapter must preserve the exact native ID and provide a trace that can be checked against it.
 
 ## Unknown or unavailable adapters
 
-When adapter status is unknown or unavailable, a REQUIRED axis is blocked. A missing trace or output digest cannot be promoted to complete. The structural validator checks only shape and digest relationships; it does not authenticate the adapter, executor identity, or trace bytes.
+When adapter status is unknown or unavailable, a REQUIRED axis is blocked. A missing trace or output digest cannot be promoted to complete. The structural validator compares supplied fields and recomputes the plan-related bindings. It never fetches capability or trace bytes, authenticates sessions, or proves when a binding was created.
 
 This candidate has no independently validated host adapter mapping. Product-specific mappings and host examples belong in this adapter document after their source and runtime behavior are verified. Do not infer support from a skill profile, manifest, or structurally valid sidecar.
 

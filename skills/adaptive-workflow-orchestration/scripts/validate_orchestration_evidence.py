@@ -78,11 +78,40 @@ def _shape(value: Any, required: set[str], allowed: set[str], path: str,
     return not (value.keys() - allowed)
 
 
+def _validate_host_binding(document: dict[str, Any], errors: list[dict[str, str]]) -> dict[str, Any]:
+    binding = document.get("host_binding")
+    refs = ("host_id", "adapter_ref", "capability_ref")
+    fields = {*refs, "capability_sha256", "binding_sha256"}
+    if not _shape(binding, fields, fields, "$.host_binding", errors):
+        return {}
+    for field in refs:
+        if not _is_ref(binding.get(field)):
+            _error(errors, "HOST_BINDING_REF", f"$.host_binding.{field}", "non-empty reference required")
+    for field in ("capability_sha256", "binding_sha256"):
+        if not _is_sha(binding.get(field)):
+            _error(errors, "HOST_BINDING_DIGEST", f"$.host_binding.{field}", "lowercase SHA-256 required")
+    plan = document.get("workflow_plan")
+    if (isinstance(plan, dict) and _is_sha(plan.get("sha256")) and _is_sha(document.get("axis_plan_sha256"))
+            and not any(error["path"].startswith("$.host_binding") for error in errors)):
+        expected = digest({
+            "workflow_plan_sha256": plan["sha256"],
+            "axis_plan_sha256": document["axis_plan_sha256"],
+            "host_id": binding["host_id"],
+            "adapter_ref": binding["adapter_ref"],
+            "capability_ref": binding["capability_ref"],
+            "capability_sha256": binding["capability_sha256"],
+        })
+        if binding["binding_sha256"] != expected:
+            _error(errors, "HOST_BINDING_MISMATCH", "$.host_binding.binding_sha256",
+                   "binding digest must match both plans and the host, adapter and capability pin")
+    return binding
+
+
 def validate_document(document: Any) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     reasons: list[dict[str, str]] = []
     top_fields = {"contract", "workflow_plan", "domain_ledger", "axis_plan_sha256", "axes",
-                  "axis_results", "declared_status"}
+                  "host_binding", "axis_results", "declared_status"}
     if not _shape(document, top_fields, top_fields, "$", errors):
         return _result(errors, reasons, "invalid")
     if document.get("contract") != CONTRACT:
@@ -169,6 +198,10 @@ def validate_document(document: Any) -> dict[str, Any]:
             by_task[logical_id] = axis_id if isinstance(axis_id, str) else path
         if not _enum(axis.get("executor_separation"), {"distinct-native-executor", "same-executor-allowed"}):
             _error(errors, "EXECUTOR_SEPARATION", path + ".executor_separation", "unsupported executor separation policy")
+        elif (axis.get("mode") == "REQUIRED" and axis.get("applicability") == "applicable"
+              and axis.get("executor_separation") != "distinct-native-executor"):
+            _error(errors, "REQUIRED_EXECUTOR_SEPARATION", path + ".executor_separation",
+                   "applicable REQUIRED axes must declare distinct-native-executor before dispatch")
         if not _enum(axis.get("fallback_policy"), {"none", "direct-specialist"}):
             _error(errors, "FALLBACK_POLICY", path + ".fallback_policy", "fallback policy must be explicit")
         if axis.get("mode") == "REQUIRED" and axis.get("fallback_policy") != "none":
@@ -197,6 +230,7 @@ def validate_document(document: Any) -> dict[str, Any]:
             _error(errors, "AXIS_PLAN_DIGEST_MISMATCH", "$.axis_plan_sha256",
                    "axis plan digest does not match canonical axis declarations")
 
+    binding = _validate_host_binding(document, errors)
     results = document.get("axis_results")
     if not isinstance(results, list) or len(results) > 128:
         _error(errors, "RESULTS_SHAPE", "$.axis_results", "axis_results must be an array with at most 128 rows")
@@ -207,6 +241,7 @@ def validate_document(document: Any) -> dict[str, Any]:
     result_fields = {"axis_id", "logical_task_id", "status", "attempts", "reason"}
     result_by_axis: dict[str, dict[str, Any]] = {}
     attempt_ids: set[str] = set()
+    required_trace_hashes: set[str] = set()
     executor_ids: dict[str, set[str]] = {}
     for result_index, axis_result in enumerate(results):
         path = f"$.axis_results[{result_index}]"
@@ -240,6 +275,7 @@ def validate_document(document: Any) -> dict[str, Any]:
         for attempt_index, attempt in enumerate(attempts):
             attempt_path = f"{path}.attempts[{attempt_index}]"
             attempt_fields = {"attempt_id", "attempt_number", "logical_task_id", "dedup_key_sha256",
+                              "host_id", "binding_sha256",
                               "route", "native_executor_identity", "adapter_ref", "adapter_status",
                               "trace_evidence", "output_status", "output_sha256"}
             if not _shape(attempt, attempt_fields, attempt_fields, attempt_path, errors):
@@ -271,15 +307,19 @@ def validate_document(document: Any) -> dict[str, Any]:
             executor_id = attempt.get("native_executor_identity")
             adapter_ref = attempt.get("adapter_ref")
             adapter_status = attempt.get("adapter_status")
+            for field in ("host_id", "binding_sha256"):
+                if attempt.get(field) != binding.get(field):
+                    _error(errors, "ATTEMPT_BINDING_MISMATCH", f"{attempt_path}.{field}",
+                           "attempt must cite the pre-dispatch host binding")
             if route == "native-worker":
                 if not _is_ref(executor_id):
                     _reason(reasons, "EXECUTOR_IDENTITY_MISSING", attempt_path + ".native_executor_identity",
                             "native worker identity is unavailable", blocking=True)
-                else:
+                elif axis.get("applicability") == "applicable":
                     executor_ids.setdefault(axis_id, set()).add(executor_id)
-                if not _is_ref(adapter_ref):
-                    _reason(reasons, "ADAPTER_REF_MISSING", attempt_path + ".adapter_ref",
-                            "native executor adapter identity is unavailable", blocking=True)
+                if adapter_ref != binding.get("adapter_ref"):
+                    _error(errors, "ATTEMPT_BINDING_MISMATCH", attempt_path + ".adapter_ref",
+                           "native attempt must use the pinned adapter")
                 if not _enum(adapter_status, {"recognized", "unknown", "unavailable"}):
                     _error(errors, "ADAPTER_STATUS", attempt_path + ".adapter_status",
                            "native route requires recognized, unknown, or unavailable adapter status")
@@ -297,13 +337,29 @@ def validate_document(document: Any) -> dict[str, Any]:
                     _reason(reasons, "FALLBACK_NOT_ALLOWED", attempt_path + ".route",
                             "direct-specialist fallback was not explicitly authorized by the axis plan", blocking=True)
             trace = attempt.get("trace_evidence")
-            trace_valid = (
-                isinstance(trace, dict) and set(trace) == {"ref", "sha256"}
-                and _is_ref(trace.get("ref")) and _is_sha(trace.get("sha256"))
-            )
-            if trace is not None and not trace_valid:
-                _error(errors, "TRACE_SHAPE", attempt_path + ".trace_evidence",
-                       "trace evidence requires a reference and SHA-256")
+            trace_path = attempt_path + ".trace_evidence"
+            if trace is not None:
+                observed = {
+                    "host_id": binding.get("host_id"),
+                    "binding_sha256": binding.get("binding_sha256"),
+                    "attempt_id": attempt_id,
+                    "input_sha256": axis.get("input_sha256"),
+                    "native_executor_identity": executor_id,
+                    "output_sha256": attempt.get("output_sha256"),
+                }
+                if (not isinstance(trace, dict) or set(trace) != {*observed, "ref", "sha256"}
+                        or not _is_ref(trace.get("ref")) or not _is_sha(trace.get("sha256"))):
+                    _error(errors, "TRACE_SHAPE", trace_path, "expected observed trace reference, SHA-256 and bindings")
+                else:
+                    for field, expected in observed.items():
+                        if trace[field] != expected:
+                            _error(errors, "TRACE_BINDING_MISMATCH", f"{trace_path}.{field}",
+                                   "trace must match the host binding, axis input and attempt")
+                    if axis.get("mode") == "REQUIRED":
+                        if trace["sha256"] in required_trace_hashes:
+                            _error(errors, "TRACE_DIGEST_COLLISION", trace_path + ".sha256",
+                                   "each REQUIRED attempt needs a distinct observed trace digest")
+                        required_trace_hashes.add(trace["sha256"])
             output_status = attempt.get("output_status")
             if not _enum(output_status, {"complete", "partial", "failed", "blocked"}):
                 _error(errors, "OUTPUT_STATUS", attempt_path + ".output_status", "unsupported output status")
@@ -313,9 +369,9 @@ def validate_document(document: Any) -> dict[str, Any]:
             if output_status == "complete" and not _is_sha(output_digest):
                 _reason(reasons, "OUTPUT_EVIDENCE_MISSING", attempt_path + ".output_sha256",
                         "complete output needs an evidence digest", blocking=False)
-            if output_status == "complete" and not trace_valid:
-                _reason(reasons, "TRACE_MISSING", attempt_path + ".trace_evidence",
-                        "complete output needs observable trace evidence", blocking=False)
+            if trace is None and (output_status == "complete" or axis.get("mode") == "REQUIRED"):
+                _reason(reasons, "TRACE_MISSING", trace_path,
+                        "complete outputs and REQUIRED attempts need observable trace evidence", blocking=False)
         if status == "complete":
             if not attempts:
                 _reason(reasons, "COMPLETE_WITHOUT_ATTEMPT", path, "complete result has no attempts", blocking=True)
@@ -362,33 +418,22 @@ def validate_document(document: Any) -> dict[str, Any]:
                     f"applicable axis {axis_id} has no result row; record not-run explicitly if skipped",
                     blocking=False)
 
-    native_ids_by_axis: dict[str, set[str]] = {}
-    for axis_id, axis in by_axis.items():
-        if axis.get("applicability") != "applicable":
-            continue
-        result = result_by_axis.get(axis_id)
-        if not result:
-            continue
-        ids = {
-            attempt.get("native_executor_identity")
-            for attempt in result.get("attempts", [])
-            if attempt.get("route") == "native-worker"
-            and _is_ref(attempt.get("native_executor_identity"))
-        }
-        if ids:
-            native_ids_by_axis[axis_id] = ids
     checked_pairs: set[tuple[str, str]] = set()
     for axis_id, axis in by_axis.items():
         if (axis.get("applicability") != "applicable"
                 or axis.get("executor_separation") != "distinct-native-executor"):
             continue
-        for other_id, other_ids in native_ids_by_axis.items():
-            if other_id == axis_id or not (native_ids_by_axis.get(axis_id, set()) & other_ids):
+        for other_id, other_ids in executor_ids.items():
+            if other_id == axis_id or not (executor_ids.get(axis_id, set()) & other_ids):
                 continue
             pair = tuple(sorted((axis_id, other_id)))
             if pair in checked_pairs:
                 continue
             checked_pairs.add(pair)
+            if axis_id in required_axes and other_id in required_axes:
+                _error(errors, "EXECUTOR_IDENTITY_COLLISION", f"$.axis_results.{axis_id}",
+                       "applicable REQUIRED axes cannot share a native executor, including on retries")
+                continue
             _reason(reasons, "EXECUTOR_IDENTITY_COLLISION", f"$.axis_results.{axis_id}",
                     "an axis requiring a distinct native executor shares one with another applicable axis",
                     blocking=True)
