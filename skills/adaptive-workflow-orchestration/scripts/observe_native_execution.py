@@ -43,7 +43,6 @@ NON_CLAIM = (
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 DEFAULT_MAX_LINES = 50_000
 DEFAULT_MAX_LINE_BYTES = 1024 * 1024
-CODEX_AXES = {"/root/standards": "standards", "/root/spec": "spec"}
 UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 AGENT_ID_RE = re.compile(
     r"agent[_-]?id[\"']?\s*[:=]\s*[\"']?([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
@@ -123,6 +122,26 @@ def _normalize_pin(raw: Any) -> tuple[str | None, str | None]:
     return pin, None
 
 
+def _normalize_axis_map(raw: Any) -> tuple[dict[str, str] | None, str | None]:
+    if not isinstance(raw, str) or not raw.strip():
+        return None, "invalid_axis_map"
+    try:
+        value = json.loads(raw)
+    except (ValueError, json.JSONDecodeError):
+        return None, "invalid_axis_map"
+    if not isinstance(value, dict) or not value:
+        return None, "invalid_axis_map"
+    mapping: dict[str, str] = {}
+    for key, axis in value.items():
+        clean_key = _clean_text(key)
+        clean_axis = _clean_text(axis)
+        if (clean_key is None or clean_axis is None
+                or not AXIS_RE.fullmatch(clean_axis) or clean_key in mapping):
+            return None, "invalid_axis_map"
+        mapping[clean_key] = clean_axis
+    return mapping, None
+
+
 def read_bounded_jsonl(path_text: Any, max_bytes: int, max_lines: int,
                        max_line_bytes: int, prefix: str) -> tuple[bytes, list[tuple[int, bytes, dict]]]:
     if not isinstance(path_text, str) or not path_text.strip():
@@ -177,7 +196,7 @@ def _worker(axis: str | None, kind: str, native_id: str | None, trace_ref: str |
 
 def _report(host: str | None, mode: str, parent_id: str | None, pin: str | None,
             workers: list[dict], reasons: list[str], trace: dict,
-            input_matched: int) -> dict:
+            input_matched: int, session_format: str | None = None) -> dict:
     unique_reasons = sorted(set(reasons))
     if unique_reasons:
         status = "partial" if all(code in PARTIAL_REASONS for code in unique_reasons) else "blocked"
@@ -203,6 +222,8 @@ def _report(host: str | None, mode: str, parent_id: str | None, pin: str | None,
     }
     if mode == "direct":
         report["observation"] = "zero native starts observed; no worker fabricated; observation only"
+    if session_format is not None:
+        report["session_format"] = session_format
     return report
 
 
@@ -313,12 +334,16 @@ def _has_copilot_signature(entries: list[tuple[int, bytes, dict]]) -> bool:
         if event_type in {"tool.execution_start", "tool.execution_complete",
                           "subagent.started", "subagent.completed", "subagent.failed"}:
             return True
-        if event_type == "session":
-            result = event.get("result")
-            if isinstance(result, dict) and "sessionId" in result:
-                return True
-            if "sessionId" in _as_dict(_copilot_data(event).get("result")):
-                return True
+        if event_type in {"session.start", "result"} or event_type == "session":
+            if event_type in {"session.start", "result"}:
+                if "sessionId" in _copilot_data(event) or "sessionId" in event:
+                    return True
+            else:
+                result = event.get("result")
+                if isinstance(result, dict) and "sessionId" in result:
+                    return True
+                if "sessionId" in _as_dict(_copilot_data(event).get("result")):
+                    return True
     return False
 
 
@@ -400,7 +425,7 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
                 spawns.append((idx, thread_id))
         elif tool == "wait":
             ids = _id_list(item)
-            if not isinstance(ids, list) or not ids:
+            if not isinstance(ids, list):
                 reasons.append("invalid_wait")
                 continue
             wait_ids: list[str] = []
@@ -436,7 +461,7 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if any(idx > first_wait_idx for idx, _ in spawns):
             reasons.append("dispatch_after_wait")
         for spawn_idx, thread_id in spawns:
-            if not any(idx > spawn_idx and thread_id in ids for idx, ids in waits):
+            if not any(idx > spawn_idx and (not ids or thread_id in ids) for idx, ids in waits):
                 reasons.append("missing_wait")
 
     expected = args.expected_workers
@@ -444,6 +469,10 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         reasons.append("missing_workers")
     elif len(spawns) > expected:
         reasons.append("unexpected_workers")
+    if args.axis_map is None:
+        reasons.append("missing_axis_map")
+    elif len(args.axis_map) != expected:
+        reasons.append("axis_map_count_mismatch")
     child_paths = list(args.child)
     if len(child_paths) > expected:
         reasons.append("unexpected_child_trace")
@@ -494,7 +523,9 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if len(set(path_values)) > 1:
             reasons.append("conflicting_agent_path")
         agent_path = path_values[0] if path_values else None
-        axis = CODEX_AXES.get(agent_path) if isinstance(agent_path, str) else None
+        if args.axis_map is None:
+            continue
+        axis = args.axis_map.get(agent_path) if isinstance(agent_path, str) else None
         if axis is None:
             reasons.append("invalid_agent_path")
             continue
@@ -604,8 +635,14 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
         return _report("copilot", "unknown", None, pin, [], ["wrong_host"],
                        _base_trace(ref, parent_trace_sha), 0)
 
+    has_actual = any(event.get("type") in {"session.start", "result"} for _, _, event in entries)
+    has_legacy = any(event.get("type") == "session" for _, _, event in entries)
+    session_format = "actual" if has_actual else ("legacy" if has_legacy else None)
     reasons: list[str] = []
-    session_ids: list[Any] = []
+    start_ids: list[Any] = []
+    result_ids: list[Any] = []
+    exit_codes: list[Any] = []
+    legacy_ids: list[Any] = []
     task_starts: list[tuple[int, str]] = []
     task_start_idx: dict[str, int] = {}
     all_start_ids: set[str] = set()
@@ -614,20 +651,30 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
     read_starts: list[tuple[int, str, str]] = []
     seen_read_agents: set[str] = set()
     completions: list[tuple[int, Any, Any, bool]] = []
-    any_failed = False
+    worker_failed = False
+    failed_tools: list[tuple[str | None, str | None]] = []
 
     for idx, _, event in entries:
         event_type = event.get("type")
-        if isinstance(event_type, str) and (
-            event_type.lower() in {"error", "subagent.failed", "tool.execution_failed", "turn.failed"}
-        ):
-            any_failed = True
-        if event_type == "session":
+        lowered = event_type.lower() if isinstance(event_type, str) else ""
+        if lowered == "tool.execution_failed":
+            failed_tools.append((
+                _clean_text(_copilot_tool_call_id(event)),
+                _clean_text(_copilot_tool_name(event)),
+            ))
+        elif lowered in {"error", "subagent.failed", "turn.failed"}:
+            worker_failed = True
+        if event_type == "session.start":
+            start_ids.append(_copilot_field(event, "sessionId"))
+        elif event_type == "result":
+            result_ids.append(_copilot_field(event, "sessionId"))
+            exit_codes.append(_copilot_field(event, "exitCode"))
+        elif event_type == "session":
             result = event.get("result")
             if not isinstance(result, dict):
                 result = _as_dict(_copilot_data(event).get("result"))
             session_id = result.get("sessionId") if isinstance(result, dict) else None
-            session_ids.append(session_id)
+            legacy_ids.append(session_id)
         elif event_type == "tool.execution_start":
             tool_name = _copilot_tool_name(event)
             tool_call_id = _clean_text(_copilot_tool_call_id(event))
@@ -657,14 +704,13 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
                     read_starts.append((idx, tool_call_id, agent_id))
         elif event_type in {"subagent.started", "subagent.completed"}:
             if _copilot_failed(event):
-                any_failed = True
+                worker_failed = True
             tool_call_id = _clean_text(_copilot_tool_call_id(event))
             raw_axis = _clean_text(_copilot_field(event, "agentDisplayName"))
-            axis = raw_axis.lower() if isinstance(raw_axis, str) and AXIS_RE.fullmatch(raw_axis) else None
             if tool_call_id is None:
                 reasons.append("missing_tool_call_id")
                 continue
-            if axis is None:
+            if raw_axis is None:
                 reasons.append("invalid_axis")
                 continue
             target = sub_starts if event_type == "subagent.started" else sub_completes
@@ -672,28 +718,63 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
                 reasons.append("duplicate_subagent_start" if event_type == "subagent.started"
                                else "duplicate_subagent_completed")
             else:
-                target[tool_call_id] = (idx, axis)
+                target[tool_call_id] = (idx, raw_axis)
         elif event_type == "tool.execution_complete":
             completions.append((idx, _clean_text(_copilot_tool_call_id(event)),
                                 _copilot_content(event), _copilot_failed(event)))
 
-    if any_failed:
-        reasons.append("failed_worker")
-    if not session_ids:
-        reasons.append("missing_parent")
-        return _report("copilot", "unknown", None, pin, [], reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
-    if len(session_ids) > 1:
-        reasons.append("duplicate_parent")
-    parent_id = _clean_text(session_ids[0])
-    if parent_id is None:
-        reasons.append("invalid_parent_id")
-    if reasons:
-        return _report("copilot", "unknown", parent_id, pin, [], reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
-
     task_ids = {tcid for _, tcid in task_starts}
     read_ids = {tcid for _, tcid, _ in read_starts}
+    any_failed = worker_failed
+    for failed_id, failed_name in failed_tools:
+        if (failed_id is not None and (failed_id in task_ids or failed_id in read_ids)) or (
+            failed_id is None and failed_name is not None and failed_name.lower() in {"task", "read_agent"}
+        ):
+            any_failed = True
+    if has_actual and has_legacy:
+        reasons.append("mixed_session_format")
+    if any_failed:
+        reasons.append("failed_worker")
+
+    if session_format == "actual":
+        if not start_ids:
+            reasons.append("missing_parent")
+        elif len(start_ids) > 1:
+            reasons.append("duplicate_parent")
+        start_id = _clean_text(start_ids[0]) if start_ids else None
+        parent_id = start_id if _is_uuid(start_id) else None
+        if start_ids and parent_id is None:
+            reasons.append("invalid_parent_id")
+        if not result_ids:
+            reasons.append("missing_result")
+        elif len(result_ids) > 1:
+            reasons.append("duplicate_result")
+        else:
+            result_id = _clean_text(result_ids[0])
+            if start_id is not None and result_id != start_id:
+                reasons.append("parent_mismatch")
+            elif parent_id is None and not _is_uuid(result_id):
+                reasons.append("invalid_parent_id")
+            exit_code = exit_codes[0] if len(exit_codes) == 1 else None
+            if isinstance(exit_code, bool) or not isinstance(exit_code, int):
+                reasons.append("missing_exit_status")
+            elif exit_code != 0:
+                reasons.append("nonzero_exit")
+    elif session_format == "legacy":
+        if not legacy_ids:
+            reasons.append("missing_parent")
+        elif len(legacy_ids) > 1:
+            reasons.append("duplicate_parent")
+        parent_id = _clean_text(legacy_ids[0]) if legacy_ids else None
+        if legacy_ids and parent_id is None:
+            reasons.append("invalid_parent_id")
+    else:
+        reasons.append("missing_parent")
+        parent_id = None
+    if reasons:
+        return _report("copilot", "unknown", parent_id, pin, [], reasons,
+                       _base_trace(ref, parent_trace_sha), 0, session_format=session_format)
+
     has_task = bool(task_starts)
     has_sub = bool(sub_starts or sub_completes)
     has_read = bool(read_starts)
@@ -703,19 +784,23 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
         if args.child:
             reasons.append("unexpected_child_trace")
         return _report("copilot", "direct", parent_id, pin, [], reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
+                       _base_trace(ref, parent_trace_sha), 0, session_format=session_format)
     if args.mode == "direct" and has_task:
         reasons.append("unexpected_spawn")
     if not has_task:
         reasons.append("missing_dispatch")
         return _report("copilot", "composed", parent_id, pin, [], reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
+                       _base_trace(ref, parent_trace_sha), 0, session_format=session_format)
 
     expected = args.expected_workers
     if len(task_starts) < expected:
         reasons.append("missing_workers")
     elif len(task_starts) > expected:
         reasons.append("unexpected_workers")
+    if args.axis_map is None:
+        reasons.append("missing_axis_map")
+    elif len(args.axis_map) != expected:
+        reasons.append("axis_map_count_mismatch")
 
     for tcid in set(sub_starts) | set(sub_completes):
         if tcid not in task_ids:
@@ -732,7 +817,12 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
             reasons.append("missing_subagent_completed")
         if start_axis is not None and complete_axis is not None and start_axis != complete_axis:
             reasons.append("axis_mismatch")
-        axis = start_axis or complete_axis
+        raw_name = start_axis or complete_axis
+        axis = None
+        if raw_name is not None and args.axis_map is not None:
+            axis = args.axis_map.get(raw_name)
+            if axis is None:
+                reasons.append("invalid_axis")
         if axis is not None:
             if axis in axes_seen:
                 reasons.append("duplicate_axis")
@@ -847,7 +937,7 @@ def _parse_copilot(args: argparse.Namespace, pin: str) -> dict:
     joint_sha = _copilot_trace_sha(entries, selected_ids, outputs_in_order)
     matched_count = sum(1 for worker in workers if worker["input_match"] is True)
     return _report("copilot", "composed", parent_id, pin, workers, reasons,
-                   _base_trace(ref, joint_sha), matched_count)
+                   _base_trace(ref, joint_sha), matched_count, session_format=session_format)
 
 
 def build_report(args: argparse.Namespace) -> dict:
@@ -868,6 +958,14 @@ def build_report(args: argparse.Namespace) -> dict:
     if min(args.max_bytes, args.max_lines, args.max_line_bytes) < 1:
         return _report(host, "unknown", None, pin, [], ["invalid_bound"],
                        _base_trace(args.parent), 0)
+    if args.axis_map_json is not None:
+        axis_map, axis_error = _normalize_axis_map(args.axis_map_json)
+        if axis_error is not None:
+            return _report(host, "unknown", None, pin, [], [axis_error],
+                           _base_trace(args.parent), 0)
+        args.axis_map = axis_map
+    else:
+        args.axis_map = None
     if host == "codex":
         return _parse_codex(args, pin)
     if args.child:
@@ -882,6 +980,10 @@ def parser() -> argparse.ArgumentParser:
     instance.add_argument("--parent")
     instance.add_argument("--child", action="append", default=[], help="explicit Codex child JSONL path; repeat once per worker")
     instance.add_argument("--input-sha256", dest="input_sha256")
+    instance.add_argument(
+        "--axis-map-json", dest="axis_map_json",
+        help="explicit JSON object mapping native agent path/display name to neutral scenario axis",
+    )
     instance.add_argument("--mode", choices=("auto", "direct", "composed"), default="auto")
     instance.add_argument("--expected-workers", type=int, default=2)
     instance.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)

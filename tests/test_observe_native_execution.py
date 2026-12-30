@@ -47,6 +47,13 @@ SYNTHETIC_MARKERS = (
 )
 
 
+CODEX_AXIS_MAP = json.dumps({"/root/standards": "standards", "/root/spec": "spec"})
+COPILOT_AXIS_MAP = json.dumps({"standards": "standards", "spec": "spec"})
+COPILOT_ACTUAL_AXIS_MAP = json.dumps({"standards-worker": "standards", "spec-worker": "spec"})
+ACTUAL_STANDARDS_OUTPUT = INPUT_DIGEST
+ACTUAL_SPEC_OUTPUT = INPUT_DIGEST
+
+
 def codex_parent_records() -> list[dict]:
     return [
         {"type": "thread.started", "thread_id": PARENT_CODEX},
@@ -79,6 +86,20 @@ def codex_parent_records() -> list[dict]:
             },
         },
     ]
+
+
+def codex_parent_wait_all_records() -> list[dict]:
+    records = codex_parent_records()
+    records[-1] = {
+        "type": "item.completed",
+        "item": {
+            "type": "collab_tool_call",
+            "tool": "wait",
+            "receiver_thread_ids": [],
+            "opaque_reason": "SYNTHETIC_OPAQUE_REASON_DO_NOT_EMIT",
+        },
+    }
+    return records
 
 
 def codex_child_records(child_id: str, parent_id: str, agent_path: str,
@@ -187,6 +208,125 @@ def copilot_records() -> list[dict]:
     ]
 
 
+def copilot_actual_records(display_names: tuple[str, str] = ("standards-worker", "spec-worker")) -> list[dict]:
+    standards_name, spec_name = display_names
+    return [
+        {"type": "session.start", "data": {"sessionId": PARENT_COPILOT, "version": 1}},
+        {
+            "type": "tool.execution_start",
+            "data": {
+                "toolName": "task",
+                "toolCallId": TASK_STANDARDS,
+                "arguments": {
+                    "prompt": "SYNTHETIC_PROMPT_DO_NOT_EMIT",
+                    "credentials": "SYNTHETIC_CREDENTIAL_DO_NOT_EMIT",
+                },
+            },
+        },
+        {
+            "type": "tool.execution_start",
+            "data": {
+                "toolName": "task",
+                "toolCallId": TASK_SPEC,
+                "arguments": {"prompt": "SYNTHETIC_PROMPT_DO_NOT_EMIT"},
+            },
+        },
+        {
+            "type": "tool.execution_start",
+            "data": {"toolName": "optional_probe", "toolCallId": "synthetic-optional-tool"},
+        },
+        {
+            "type": "tool.execution_complete",
+            "data": {
+                "toolCallId": "synthetic-optional-tool",
+                "result": {
+                    "isError": True,
+                    "content": "SYNTHETIC_CREDENTIAL_DO_NOT_EMIT denied",
+                },
+            },
+        },
+        {
+            "type": "tool.execution_failed",
+            "data": {
+                "toolCallId": "synthetic-optional-tool",
+                "error": "SYNTHETIC_OPAQUE_REASON_DO_NOT_EMIT",
+            },
+        },
+        {
+            "type": "subagent.started",
+            "data": {"toolCallId": TASK_STANDARDS, "agentDisplayName": standards_name},
+        },
+        {
+            "type": "subagent.started",
+            "data": {"toolCallId": TASK_SPEC, "agentDisplayName": spec_name},
+        },
+        {
+            "type": "subagent.completed",
+            "data": {"toolCallId": TASK_STANDARDS, "agentDisplayName": standards_name},
+        },
+        {
+            "type": "subagent.completed",
+            "data": {"toolCallId": TASK_SPEC, "agentDisplayName": spec_name},
+        },
+        {
+            "type": "tool.execution_complete",
+            "data": {
+                "toolCallId": TASK_STANDARDS,
+                "result": {"content": "Agent started in background with agent_id: " + AGENT_STANDARDS},
+            },
+        },
+        {
+            "type": "tool.execution_complete",
+            "data": {
+                "toolCallId": TASK_SPEC,
+                "result": {"content": "Agent started in background with agent_id: " + AGENT_SPEC},
+            },
+        },
+        {
+            "type": "tool.execution_start",
+            "data": {
+                "toolName": "read_agent",
+                "toolCallId": READ_STANDARDS,
+                "arguments": {"agent_id": AGENT_STANDARDS},
+            },
+        },
+        {
+            "type": "tool.execution_start",
+            "data": {
+                "toolName": "read_agent",
+                "toolCallId": READ_SPEC,
+                "arguments": {"agent_id": AGENT_SPEC},
+            },
+        },
+        {
+            "type": "tool.execution_complete",
+            "data": {
+                "toolCallId": READ_STANDARDS,
+                "result": {"content": ACTUAL_STANDARDS_OUTPUT},
+            },
+        },
+        {
+            "type": "tool.execution_complete",
+            "data": {"toolCallId": READ_SPEC, "result": {"content": ACTUAL_SPEC_OUTPUT}},
+        },
+        {"type": "result", "sessionId": PARENT_COPILOT, "exitCode": 0, "usage": {"input_tokens": 1}},
+    ]
+
+
+def copilot_actual_direct_records() -> list[dict]:
+    return [
+        {"type": "session.start", "data": {"sessionId": PARENT_COPILOT, "version": 1}},
+        {
+            "type": "tool.execution_complete",
+            "data": {
+                "toolCallId": "synthetic-optional-tool",
+                "result": {"isError": True, "content": "SYNTHETIC_CREDENTIAL_DO_NOT_EMIT denied"},
+            },
+        },
+        {"type": "result", "sessionId": PARENT_COPILOT, "exitCode": 0, "usage": {"input_tokens": 1}},
+    ]
+
+
 def recompute_copilot_trace_sha(path: Path, selected_ids: set[str], outputs: list[str]) -> str:
     """Independent replay of the documented Copilot selected-trace digest rule."""
     hasher = hashlib.sha256()
@@ -248,6 +388,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         report, proc = self.run_parser(
             "--host", "codex", "--parent", parent, "--child", standards,
             "--child", spec, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP,
         )
         self.assertEqual(report["host"], "codex")
         self.assertEqual(report["mode"], "composed")
@@ -281,6 +422,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         parent = self.write_jsonl("copilot-parent.jsonl", copilot_records())
         report, proc = self.run_parser(
             "--host", "copilot", "--parent", parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP,
         )
         self.assertEqual(report["host"], "copilot")
         self.assertEqual(report["mode"], "composed")
@@ -374,7 +516,8 @@ class SyntheticObservationParserTests(unittest.TestCase):
     def test_codex_spawn_without_child_trace_is_not_verified(self):
         parent = self.write_jsonl("codex-parent.jsonl", codex_parent_records())
         report, _ = self.run_parser(
-            "--host", "codex", "--parent", parent, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "codex", "--parent", parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "partial")
         self.assertIn("missing_child_trace", report["reasons"])
@@ -391,7 +534,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         wrong_pin = "0" * 64
         report, _ = self.run_parser(
             "--host", "codex", "--parent", parent, "--child", standards, "--child", spec,
-            "--input-sha256", wrong_pin, expect=1,
+            "--input-sha256", wrong_pin, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("input_digest_mismatch", report["reasons"])
@@ -403,7 +546,8 @@ class SyntheticObservationParserTests(unittest.TestCase):
                 event["data"]["result"]["content"] = "no digest here"
         copilot_parent = self.write_jsonl("copilot-wrong-pin.jsonl", copilot_mismatch_records)
         report, _ = self.run_parser(
-            "--host", "copilot", "--parent", copilot_parent, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "copilot", "--parent", copilot_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("input_digest_mismatch", report["reasons"])
@@ -412,7 +556,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         parent, standards, _ = self.write_codex_positive()
         report, _ = self.run_parser(
             "--host", "codex", "--parent", parent, "--child", standards, "--child", standards,
-            "--input-sha256", INPUT_DIGEST, expect=1,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("duplicate_worker", report["reasons"])
@@ -434,7 +578,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         ))
         report, _ = self.run_parser(
             "--host", "codex", "--parent", duplicated_parent, "--child", standards, "--child", spec,
-            "--input-sha256", INPUT_DIGEST, expect=1,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("duplicate_worker", report["reasons"])
@@ -446,7 +590,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         ))
         report, _ = self.run_parser(
             "--host", "codex", "--parent", parent, "--child", standards, "--child", wrong_parent_spec,
-            "--input-sha256", INPUT_DIGEST, expect=1,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("cross_parent", report["reasons"])
@@ -472,7 +616,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         incomplete_standards = self.write_jsonl("codex-standards-incomplete.jsonl", incomplete_records)
         report, _ = self.run_parser(
             "--host", "codex", "--parent", parent, "--child", incomplete_standards, "--child", spec,
-            "--input-sha256", INPUT_DIGEST, expect=1,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "partial")
         self.assertIn("missing_task_complete", report["reasons"])
@@ -486,7 +630,8 @@ class SyntheticObservationParserTests(unittest.TestCase):
                     and event.get("data", {}).get("toolCallId") == READ_SPEC)
         ])
         report, _ = self.run_parser(
-            "--host", "copilot", "--parent", copilot_parent, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "copilot", "--parent", copilot_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "partial")
         self.assertIn("missing_read_completion", report["reasons"])
@@ -500,7 +645,7 @@ class SyntheticObservationParserTests(unittest.TestCase):
         ])
         report, _ = self.run_parser(
             "--host", "copilot", "--parent", missing_subagent_complete,
-            "--input-sha256", INPUT_DIGEST, expect=1,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "partial")
         self.assertIn("missing_subagent_completed", report["reasons"])
@@ -511,7 +656,8 @@ class SyntheticObservationParserTests(unittest.TestCase):
             records[0], records[1], records[1], *records[2:]
         ])
         report, _ = self.run_parser(
-            "--host", "copilot", "--parent", duplicate_task, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "copilot", "--parent", duplicate_task, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("duplicate_tool_call", report["reasons"])
@@ -522,7 +668,8 @@ class SyntheticObservationParserTests(unittest.TestCase):
                 event["data"] = {"toolCallId": TASK_SPEC, "agentDisplayName": "spec", "status": "failed"}
         failed = self.write_jsonl("copilot-failed.jsonl", failed_records)
         report, _ = self.run_parser(
-            "--host", "copilot", "--parent", failed, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "copilot", "--parent", failed, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("failed_worker", report["reasons"])
@@ -534,10 +681,177 @@ class SyntheticObservationParserTests(unittest.TestCase):
         reordered_before_dispatch = [reordered[0], read_start, *[e for e in reordered[1:] if e is not read_start]]
         early_read = self.write_jsonl("copilot-early-read.jsonl", reordered_before_dispatch)
         report, _ = self.run_parser(
-            "--host", "copilot", "--parent", early_read, "--input-sha256", INPUT_DIGEST, expect=1,
+            "--host", "copilot", "--parent", early_read, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_AXIS_MAP, expect=1,
         )
         self.assertEqual(report["status"], "blocked")
         self.assertIn("read_before_dispatch", report["reasons"])
+
+    def test_codex_actual_wait_all_marker_verifies_composed_trace(self):
+        parent = self.write_jsonl("codex-parent-wait-all.jsonl", codex_parent_wait_all_records())
+        standards = self.write_jsonl("codex-standards-wait-all.jsonl", codex_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT
+        ))
+        spec = self.write_jsonl("codex-spec-wait-all.jsonl", codex_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT,
+            agent_path_in_spawn=True,
+        ))
+        report, proc = self.run_parser(
+            "--host", "codex", "--parent", parent, "--child", standards, "--child", spec,
+            "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP,
+        )
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["reasons"], [])
+        self.assertEqual(report["axes"], ["standards", "spec"])
+        workers = {worker["axis"]: worker for worker in report["workers"]}
+        self.assertTrue(all(worker["status"] == "complete" for worker in workers.values()))
+        for marker in SYNTHETIC_MARKERS:
+            self.assertNotIn(marker, proc.stdout)
+
+    def test_codex_wait_all_order_and_unknown_targets_are_rejected(self):
+        records = codex_parent_records()
+        wait = records[-1]
+        early_parent = self.write_jsonl(
+            "codex-wait-before-dispatch.jsonl", [records[0], wait, records[1], records[2]]
+        )
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", early_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("dispatch_after_wait", report["reasons"])
+
+        unknown_records = copy.deepcopy(codex_parent_wait_all_records())
+        unknown_records[-1]["item"]["receiver_thread_ids"] = [OTHER_PARENT_CODEX]
+        unknown_parent = self.write_jsonl("codex-wait-unknown.jsonl", unknown_records)
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", unknown_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("unknown_wait_target", report["reasons"])
+
+    def test_copilot_actual_session_start_result_shape_verifies_observation(self):
+        parent = self.write_jsonl("copilot-actual.jsonl", copilot_actual_records())
+        report, proc = self.run_parser(
+            "--host", "copilot", "--parent", parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_ACTUAL_AXIS_MAP,
+        )
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["session_format"], "actual")
+        self.assertEqual(report["reasons"], [])
+        self.assertEqual(report["parent"], {"id": PARENT_COPILOT})
+        self.assertEqual(report["axes"], ["standards", "spec"])
+        workers = {worker["axis"]: worker for worker in report["workers"]}
+        self.assertEqual(workers["standards"]["native_executor"],
+                         {"kind": "agent", "id": AGENT_STANDARDS})
+        self.assertEqual(workers["spec"]["native_executor"],
+                         {"kind": "agent", "id": AGENT_SPEC})
+        self.assertTrue(all(worker["status"] == "complete" for worker in workers.values()))
+        self.assertTrue(all(worker["input_match"] is True for worker in workers.values()))
+        self.assertEqual(workers["standards"]["output"]["sha256"],
+                         hashlib.sha256(ACTUAL_STANDARDS_OUTPUT.encode("utf-8")).hexdigest())
+        joint_ids = {TASK_STANDARDS, TASK_SPEC, READ_STANDARDS, READ_SPEC}
+        expected_joint = recompute_copilot_trace_sha(
+            parent, joint_ids, [ACTUAL_STANDARDS_OUTPUT, ACTUAL_SPEC_OUTPUT]
+        )
+        self.assertEqual(report["trace"], {"ref": str(parent), "sha256": expected_joint})
+        for marker in SYNTHETIC_MARKERS:
+            self.assertNotIn(marker, proc.stdout)
+
+    def test_copilot_actual_direct_session_is_observed_without_axis_map(self):
+        parent = self.write_jsonl("copilot-actual-direct.jsonl", copilot_actual_direct_records())
+        report, proc = self.run_parser(
+            "--host", "copilot", "--parent", parent, "--input-sha256", INPUT_DIGEST,
+        )
+        self.assertEqual(report["mode"], "direct")
+        self.assertEqual(report["status"], "observed")
+        self.assertEqual(report["session_format"], "actual")
+        self.assertEqual(report["parent"], {"id": PARENT_COPILOT})
+        self.assertEqual(report["workers"], [])
+        self.assertEqual(report["axes"], [])
+        for marker in SYNTHETIC_MARKERS:
+            self.assertNotIn(marker, proc.stdout)
+
+    def test_copilot_actual_session_mismatch_and_exit_status_are_rejected(self):
+        mismatch = copilot_actual_records()
+        next(event for event in mismatch if event.get("type") == "result")["sessionId"] = (
+            "99999999-9999-4999-8999-999999999999"
+        )
+        mismatch_parent = self.write_jsonl("copilot-session-mismatch.jsonl", mismatch)
+        report, _ = self.run_parser(
+            "--host", "copilot", "--parent", mismatch_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_ACTUAL_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("parent_mismatch", report["reasons"])
+
+        nonzero = copilot_actual_records()
+        next(event for event in nonzero if event.get("type") == "result")["exitCode"] = 1
+        nonzero_parent = self.write_jsonl("copilot-nonzero-exit.jsonl", nonzero)
+        report, _ = self.run_parser(
+            "--host", "copilot", "--parent", nonzero_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_ACTUAL_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("nonzero_exit", report["reasons"])
+
+        missing_result = [
+            event for event in copilot_actual_records() if event.get("type") != "result"
+        ]
+        missing_result_parent = self.write_jsonl("copilot-missing-result.jsonl", missing_result)
+        report, _ = self.run_parser(
+            "--host", "copilot", "--parent", missing_result_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", COPILOT_ACTUAL_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("missing_result", report["reasons"])
+
+    def test_axis_mapping_is_generic_and_required_for_composed_traces(self):
+        codex_parent = self.write_jsonl("codex-arbitrary-parent.jsonl", codex_parent_wait_all_records())
+        codex_alpha = self.write_jsonl("codex-alpha.jsonl", codex_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/workers/alpha", SYNTHETIC_STANDARDS_OUTPUT
+        ))
+        codex_beta = self.write_jsonl("codex-beta.jsonl", codex_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/workers/beta", SYNTHETIC_SPEC_OUTPUT
+        ))
+        codex_map = json.dumps({"/workers/alpha": "security", "/workers/beta": "performance"})
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", codex_parent, "--child", codex_alpha,
+            "--child", codex_beta, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", codex_map,
+        )
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["axes"], ["security", "performance"])
+        self.assertEqual(report["reasons"], [])
+
+        copilot_parent = self.write_jsonl(
+            "copilot-arbitrary-parent.jsonl",
+            copilot_actual_records(("alpha-worker", "beta-worker")),
+        )
+        copilot_map = json.dumps({"alpha-worker": "security", "beta-worker": "performance"})
+        report, _ = self.run_parser(
+            "--host", "copilot", "--parent", copilot_parent, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", copilot_map,
+        )
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["axes"], ["security", "performance"])
+        self.assertEqual(report["reasons"], [])
+
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", codex_parent, "--child", codex_alpha,
+            "--child", codex_beta, "--input-sha256", INPUT_DIGEST, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("missing_axis_map", report["reasons"])
+
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", codex_parent, "--child", codex_alpha,
+            "--child", codex_beta, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", json.dumps({"/workers/alpha": "security"}), expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("axis_map_count_mismatch", report["reasons"])
 
     def test_bounded_input_and_cli_paths_are_explicit(self):
         parent = self.write_jsonl("codex-bounded.jsonl", codex_parent_records())
