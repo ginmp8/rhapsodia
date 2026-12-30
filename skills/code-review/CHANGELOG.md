@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Redesigned the combined review as a thin, host-neutral orchestrator for the
+  predeclared Standards (`code-standards-review`) and Spec (`pr-spec-delta-review`)
+  axes. Separate observed host-native contexts are required for combined coverage;
+  missing capability or receipts returns `blocked`/`partial`, and direct fallback
+  is explicitly non-independent.
+- Added `code-review-orchestration/v1` with deterministic plan/digest helpers,
+  distinct receipt validation, legacy non-independent input compatibility, and
+  references to existing deterministic history/dedup ownership.
+- Moved canonical smell baseline ownership to `code-standards-review` while keeping
+  the old path as a compatibility pointer. Package version remains `0.1.2` for
+  existing attribution compatibility checks; the orchestration contract is versioned
+  separately.
+
 ## [0.1.2] - 2026-11-08
 
 ### Changed

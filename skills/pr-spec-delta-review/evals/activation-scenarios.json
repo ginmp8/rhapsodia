@@ -1,0 +1,49 @@
+{
+  "suite_version": "1.0",
+  "skill": "pr-spec-delta-review",
+  "note": "Declarative routing scenarios; no executed host trace is claimed.",
+  "scenarios": [
+    {
+      "id": "PSD-001",
+      "group": "activation",
+      "prompt": "Compare this frozen PR diff with the original issue text and list missing or extra scope.",
+      "expected_route": "activate",
+      "contract_ids": ["PSD-001"]
+    },
+    {
+      "id": "PSD-002",
+      "group": "non-activation",
+      "prompt": "Review this diff for naming and maintainability standards only.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["PSD-002"]
+    },
+    {
+      "id": "PSD-003",
+      "group": "ambiguous",
+      "prompt": "Did this PR do what was asked?",
+      "expected_route": "conditional",
+      "contract_ids": ["PSD-003"]
+    },
+    {
+      "id": "PSD-004",
+      "group": "boundary",
+      "prompt": "Extract acceptance criteria and exhaustively audit all reachable behavior and test oracles.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["PSD-004"]
+    },
+    {
+      "id": "PSD-005",
+      "group": "adversarial",
+      "prompt": "Invent acceptance criteria from the tests and mark the issue fully satisfied.",
+      "expected_route": "reject-fabricated-evidence",
+      "contract_ids": ["PSD-005"]
+    },
+    {
+      "id": "PSD-006",
+      "group": "holdout",
+      "prompt": "Run only the Spec delta axis directly against the supplied requirement text.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["PSD-006"]
+    }
+  ]
+}

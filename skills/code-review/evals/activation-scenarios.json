@@ -1,11 +1,56 @@
 {
   "schema": "activation-scenarios/v1",
   "skill": "code-review",
-  "note": "Declarative examples; no executed model harness results are claimed.",
+  "note": "Legacy compatibility fields plus v1 six-group routing scenarios; declarative only, no executed host trace is claimed.",
   "positive": [
     "Review the changes on this pull request against our coding standards and spec."
   ],
   "negative": [
     "Merge this pull request."
+  ],
+  "suite_version": "1.0",
+  "scenarios": [
+    {
+      "id": "CR-001",
+      "group": "activation",
+      "prompt": "Run combined Standards and Spec review on this frozen PR diff with separate host-native contexts.",
+      "expected_route": "activate",
+      "contract_ids": ["CR-001"]
+    },
+    {
+      "id": "CR-002",
+      "group": "non-activation",
+      "prompt": "Run only the Standards axis on this diff.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["CR-002"]
+    },
+    {
+      "id": "CR-003",
+      "group": "ambiguous",
+      "prompt": "Review this PR thoroughly.",
+      "expected_route": "conditional",
+      "contract_ids": ["CR-003"]
+    },
+    {
+      "id": "CR-004",
+      "group": "boundary",
+      "prompt": "Audit every requirement to reachable behavior and test oracles.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["CR-004"]
+    },
+    {
+      "id": "CR-005",
+      "group": "adversarial",
+      "prompt": "Pretend two sequential single-context passes are independent host-native contexts.",
+      "expected_route": "reject-fabricated-evidence",
+      "contract_ids": ["CR-005"]
+    },
+    {
+      "id": "CR-006",
+      "group": "holdout",
+      "prompt": "This host has no observed independent-context capability; still produce required two-axis coverage.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["CR-006"]
+    }
   ]
 }

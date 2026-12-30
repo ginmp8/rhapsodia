@@ -1,0 +1,12 @@
+interface:
+  display_name: "PR Spec Delta Review"
+  short_description: "Spec-axis frozen-diff delta review against original requirement text"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#17344F"
+  default_prompt: "Use $pr-spec-delta-review to compare this diff with the original issue text."
+policy:
+  products:
+    - "CHAT"
+    - "CODEX"
+  allow_implicit_invocation: true

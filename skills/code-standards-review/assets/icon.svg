@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-label="Code Standards Review">
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#17344F"/>
+  <path d="M14 18h36M14 30h24M14 42h30" stroke="#D2F2F0" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="46" cy="30" r="7" fill="none" stroke="#67D9CA" stroke-width="3"/>
+  <path d="m43 40 4 4 8-11" fill="none" stroke="#67D9CA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
