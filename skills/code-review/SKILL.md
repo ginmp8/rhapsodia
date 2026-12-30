@@ -31,20 +31,23 @@ or approval/merge decisions.
    [contract helper](scripts/orchestrator_contract.py). The plan is identical on
    every host and contains no capability or vendor fields.
 2. In this orchestrator only, query the host's actual native context facility
-   for independent worker contexts. Record adapter id, capability, observation
-   flag, and session/trace identity. Static metadata or a declared adapter file
-   is not observed capability.
+   for independent worker contexts. Record identified host and adapter ids,
+   capability, observed evidence, and session/trace identity with digest. Static
+   metadata or a declared adapter file is not observed capability.
 3. If independent contexts are not observed as available, emit `blocked` with the
    missing capability and submit only the logical plan. Optional direct specialist
-   fallback may be offered, but it is one-context standalone work and **cannot
-   satisfy required combined coverage**.
+   fallback requires explicit plan or request permission (default false), is
+   one-context standalone work, and **cannot satisfy required combined coverage**.
 4. When capability is observed, dispatch one actual host-native context per axis,
    using the same logical plan fields. No vendor delegation syntax belongs in a
    specialist; the specialist receives only its pinned scope, digest, normative
    inputs, and host-supplied context identity.
 5. Require a distinct receipt per axis containing skill, scope, input digest,
-   observed context identity/trace, and result. Validate receipts with the helper;
-   never infer traces or turn structural fixtures into host-support evidence.
+   observed host/adapter context identity/trace digest, and observed result
+   evidence. Match every receipt to the pinned capability host/adapter; validate
+   receipts with the helper; never infer traces or turn structural fixtures into
+   host-support evidence. Track semantic outcome identity separately from execution
+   attempt identity so retries stay distinct attempts.
 6. Assemble separate **Standards** and **Spec** reports. `complete` requires valid
    receipts from two distinct observed contexts, one per required axis. Emit
    `partial` if only some required axes have valid coverage. Emit `blocked` when

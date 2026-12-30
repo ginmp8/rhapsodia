@@ -14,15 +14,20 @@ The logical plan is always this order and shape, independent of host:
 `{"contract_version":"code-review-orchestration/v1","scope":{...},"input_digest":"sha256:...","axes":[...]}`.
 `scope` requires non-empty `repository`, `base`, `head`, `diff_identity`; included
 optional keys are preserved in the canonical digest. Capability never enters the plan.
+Before dispatch, receipt validation, or assembly, recompute the canonical digest and
+axes from the pinned scope: reject forged or malformed digests, changed/missing scope
+fields, unpinned scope keys, or altered axis requirements.
 
 ## Capability discovery (orchestrator only)
 
 Query the host's actual native facility. Record a host-neutral object:
-`{"adapter":"<discovered id>","supports_independent_contexts":true|false|"unknown","observed":true|false,"evidence":"<host trace pointer>"}`.
-Dispatch is `ready` only when `observed` is `true` and independent contexts are
-truly supported. Unobserved/static adapter metadata, inference, or filename checks
-are insufficient. Otherwise dispatch is `blocked`; optional direct standalone
-specialist calls are allowed but set `satisfies_required_coverage=false`.
+`{"host":"<host id>","adapter":"<discovered id>","supports_independent_contexts":true|false|"unknown","observed":true|false,"evidence":"<host trace pointer>"}`.
+Dispatch is `ready` only when `host`, `adapter`, and `evidence` are identified and
+non-empty, `observed` is `true`, and independent contexts are truly supported.
+Unobserved/static adapter metadata, inference, or filename checks are insufficient.
+Otherwise dispatch is `blocked`; optional direct standalone specialist calls are
+allowed only with an explicit plan or request permission (default false), and always
+set `satisfies_required_coverage=false`.
 
 ## Receipt v1
 
@@ -38,28 +43,45 @@ Each dispatched axis returns a distinct object:
   "input_digest": "sha256:...",
   "context": {
     "kind": "host-native-independent",
+    "host": "actual-host",
     "adapter": "host-discovered-adapter",
     "observed": true,
     "session_id": "actual-session",
-    "trace_id": "actual-trace"
+    "trace_id": "actual-trace",
+    "trace_digest": "sha256:..."
   },
-  "result": {"status": "complete", "report": "bounded report reference"}
+  "result": {
+    "status": "complete",
+    "report": "bounded report reference",
+    "observed": true,
+    "evidence": "host result trace pointer"
+  }
 }
 ```
 
 Required: exact `receipt_version=1`, orchestrator/axis/specialist match, scope and
-digest equal the plan, `context.kind=host-native-independent`, `context.observed=true`,
-non-empty adapter, at least one non-empty `session_id` or `trace_id`, valid result
-status (`complete`, `partial`, `blocked`, `unverified`), and non-empty result report.
-Context identity must be distinct across receipts: sharing any session id or trace
-id invalidates independence. Only `result.status=complete` covers an axis.
+digest equal the plan, `context.kind=host-native-independent`, non-empty `host`,
+`adapter`, `session_id`, `trace_id`, and canonical `trace_digest` (observed trace
+only), `context.observed=true`, valid result status (`complete`, `partial`, `blocked`,
+`unverified`), non-empty result report/evidence, and `result.observed=true`. Every
+receipt must match the pinned observed capability `host` and `adapter`; replay across
+hosts never satisfies coverage. Context identity must be distinct across receipts:
+sharing any session id, trace id, or trace digest invalidates independence. Only
+`result.status=complete` covers an axis. Semantic outcome identity (axis, specialist,
+plan scope/digest, result) is tracked separately from execution-attempt identity
+(context trace/session). Retries are distinct attempts and remain valid; a repeated
+semantic outcome is marked `semantic_duplicate_of` without being conflated with
+context replay.
 
 ## Assembly and legacy compatibility
 
-`complete` needs two valid receipts with distinct contexts covering both axes and
-complete results; some valid coverage gives `partial`; no coverage or unavailable
-capability gives `blocked`. Invalid or duplicate-context receipts never count.
-Legacy `code-review` reports and v0 receipts containing skill/scope/result remain
+`complete` needs two valid receipts matching the pinned capability host/adapter with
+distinct execution contexts covering both axes and complete results; some valid
+coverage gives `partial`; no coverage or unavailable capability gives `blocked`.
+Invalid, cross-host, or duplicate-context receipts never count. Reports expose
+per-host coverage, per-axis semantic units, and `runtime_authenticity=not-established`
+(structural validation is not runtime proof). Legacy `code-review` reports and v0
+receipts containing skill/scope/result remain
 readable as `legacy_non_independent`; they never satisfy required coverage. Keep
 receipts owned by `bug-security-hunter` and deterministic history/dedup bundles
 owned by `deterministic-pr-audit` unchanged and link them by reference.

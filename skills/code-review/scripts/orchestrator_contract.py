@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -70,19 +71,44 @@ def build_logical_plan(scope: object) -> dict:
     }
 
 
-def evaluate_capability(plan: object, capability: object) -> dict:
-    if not isinstance(plan, dict) or plan.get("contract_version") != CONTRACT_VERSION:
+def validate_plan(plan: object) -> dict:
+    if not isinstance(plan, dict):
+        raise ValueError("plan must be an object")
+    if plan.get("contract_version") != CONTRACT_VERSION:
         raise ValueError("plan must use " + CONTRACT_VERSION)
+    scope = plan.get("scope")
+    try:
+        expected = build_logical_plan(scope)
+    except ValueError as exc:
+        raise ValueError("plan scope is invalid: " + str(exc)) from exc
+    if scope != expected["scope"]:
+        raise ValueError("plan scope must contain only canonical pinned fields")
+    if plan.get("axes") != expected["axes"]:
+        raise ValueError("plan axes do not match predeclared required axes")
+    if plan.get("input_digest") != expected["input_digest"]:
+        raise ValueError("plan input_digest does not match canonical pinned scope")
+    return plan
+
+
+def evaluate_capability(
+    plan: object,
+    capability: object,
+    direct_fallback_requested: bool = False,
+) -> dict:
+    validate_plan(plan)
+    requested = direct_fallback_requested is True
     result = {
         "contract_version": CONTRACT_VERSION,
         "input_digest": plan.get("input_digest"),
+        "host": None,
         "adapter": None,
         "dispatch": "blocked",
         "native_independent_contexts": False,
         "observed": False,
         "reason": "no host-discovered capability record supplied",
         "direct_fallback": {
-            "allowed": True,
+            "allowed": requested,
+            "requested": requested,
             "satisfies_required_coverage": False,
         },
         "axes": [
@@ -98,18 +124,29 @@ def evaluate_capability(plan: object, capability: object) -> dict:
     if not isinstance(capability, dict):
         return result
 
-    adapter = capability.get("adapter")
-    if isinstance(adapter, str) and adapter.strip():
-        result["adapter"] = adapter.strip()
+    for field in ("host", "adapter"):
+        value = capability.get(field)
+        if _nonempty_str(value):
+            result[field] = value.strip()
+    evidence = capability.get("evidence")
+    identified = (
+        result["host"] is not None
+        and result["adapter"] is not None
+        and _nonempty_str(evidence)
+    )
     observed = capability.get("observed") is True
     supported = capability.get("supports_independent_contexts") is True
     result["observed"] = observed
-    result["native_independent_contexts"] = observed and supported
-    if observed and supported:
+    result["native_independent_contexts"] = identified and observed and supported
+    if result["native_independent_contexts"]:
         result["dispatch"] = "ready"
         result["reason"] = "observed host-native independent context capability"
         for axis in result["axes"]:
             axis["dispatch"] = "dispatch-required"
+    elif not identified:
+        result["reason"] = (
+            "capability requires identified host, adapter, and observed evidence"
+        )
     elif not observed:
         result["reason"] = (
             "host-native independent context capability was not observed; "
@@ -137,22 +174,70 @@ def _nonempty_str(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+_SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def _valid_sha256_digest(value: object) -> bool:
+    return isinstance(value, str) and bool(_SHA256_RE.match(value))
+
+
 def _context_identity(receipt: dict) -> tuple[str, ...]:
     context = receipt.get("context")
     if not isinstance(context, dict):
         return ()
     ids = []
-    for key in ("session_id", "trace_id"):
+    for key in ("session_id", "trace_id", "trace_digest"):
         value = context.get(key)
         if _nonempty_str(value):
-            ids.append(value.strip())
+            ids.append(key + ":" + value.strip())
     return tuple(ids)
+
+
+def semantic_identity(receipt: object, plan: object) -> str:
+    validate_plan(plan)
+    if not isinstance(receipt, dict):
+        return sha256_digest({"invalid": receipt})
+    result = receipt.get("result")
+    result = result if isinstance(result, dict) else {}
+    return sha256_digest(
+        {
+            "axis": receipt.get("axis"),
+            "specialist_skill": receipt.get("specialist_skill"),
+            "scope": plan.get("scope"),
+            "input_digest": plan.get("input_digest"),
+            "result_status": result.get("status"),
+            "result_report": result.get("report"),
+        }
+    )
+
+
+def attempt_identity(receipt: object) -> str:
+    if not isinstance(receipt, dict):
+        return sha256_digest({"invalid": receipt})
+    context = receipt.get("context")
+    context = context if isinstance(context, dict) else {}
+    return sha256_digest(
+        {
+            "axis": receipt.get("axis"),
+            "context": {
+                key: context.get(key)
+                for key in (
+                    "kind",
+                    "host",
+                    "adapter",
+                    "observed",
+                    "session_id",
+                    "trace_id",
+                    "trace_digest",
+                )
+            },
+        }
+    )
 
 
 def validate_receipt(receipt: object, plan: dict, expected_axis: str) -> list[str]:
     errors: list[str] = []
-    if not isinstance(plan, dict):
-        raise ValueError("plan must be an object")
+    validate_plan(plan)
     axis_spec = AXIS_BY_ID.get(expected_axis)
     if axis_spec is None:
         return ["unknown axis: " + str(expected_axis)]
@@ -179,14 +264,18 @@ def validate_receipt(receipt: object, plan: dict, expected_axis: str) -> list[st
     else:
         if context.get("kind") != "host-native-independent":
             errors.append("context.kind must be host-native-independent")
-        if context.get("observed") is not True:
-            errors.append("context.observed must be true; observed trace only")
+        if not _nonempty_str(context.get("host")):
+            errors.append("context.host must be non-empty")
         if not _nonempty_str(context.get("adapter")):
             errors.append("context.adapter must be non-empty")
-        if not _nonempty_str(context.get("session_id")) and not _nonempty_str(
-            context.get("trace_id")
-        ):
-            errors.append("context requires non-empty session_id or trace_id")
+        if context.get("observed") is not True:
+            errors.append("context.observed must be true; observed trace only")
+        if not _nonempty_str(context.get("session_id")):
+            errors.append("context.session_id must be non-empty")
+        if not _nonempty_str(context.get("trace_id")):
+            errors.append("context.trace_id must be non-empty")
+        if not _valid_sha256_digest(context.get("trace_digest")):
+            errors.append("context.trace_digest must be a canonical sha256 digest")
 
     result = receipt.get("result")
     if not isinstance(result, dict):
@@ -196,6 +285,10 @@ def validate_receipt(receipt: object, plan: dict, expected_axis: str) -> list[st
             errors.append("result.status is invalid")
         if not _nonempty_str(result.get("report")):
             errors.append("result.report must be non-empty")
+        if result.get("observed") is not True:
+            errors.append("result.observed must be true; observed result only")
+        if not _nonempty_str(result.get("evidence")):
+            errors.append("result.evidence must be non-empty")
     return errors
 
 
@@ -204,15 +297,19 @@ def assemble_report(
     capability: object,
     receipts: object = None,
     legacy_inputs: object = None,
+    direct_fallback_requested: bool = False,
 ) -> dict:
-    if not isinstance(plan, dict) or plan.get("contract_version") != CONTRACT_VERSION:
-        raise ValueError("plan must use " + CONTRACT_VERSION)
-    capability_result = evaluate_capability(plan, capability)
+    validate_plan(plan)
+    capability_result = evaluate_capability(
+        plan, capability, direct_fallback_requested=direct_fallback_requested
+    )
     entries: list[dict] = []
     legacy: list[dict] = list(legacy_inputs) if isinstance(legacy_inputs, list) else []
     valid_receipts: list[tuple[int, dict]] = []
     checks: list[dict] = []
     receipt_list = receipts if isinstance(receipts, list) else []
+    semantic_first: dict[str, int] = {}
+    capability_ready = capability_result["dispatch"] == "ready"
 
     for index, receipt in enumerate(receipt_list):
         kind = classify_receipt(receipt)
@@ -237,6 +334,17 @@ def assemble_report(
             )
             continue
         errors = validate_receipt(receipt, plan, axis_id)
+        if not errors and capability_ready:
+            context = receipt.get("context", {})
+            if (
+                not _nonempty_str(context.get("host"))
+                or not _nonempty_str(context.get("adapter"))
+                or context.get("host").strip() != capability_result.get("host")
+                or context.get("adapter").strip() != capability_result.get("adapter")
+            ):
+                errors.append(
+                    "receipt context host/adapter does not match pinned observed capability"
+                )
         if not errors:
             identity = _context_identity(receipt)
             for prior_index, prior in valid_receipts:
@@ -247,6 +355,14 @@ def assemble_report(
                     )
                     break
         valid = not errors
+        semantic_digest = semantic_identity(receipt, plan) if valid else None
+        semantic_duplicate_of = None
+        if valid:
+            assert semantic_digest is not None
+            if semantic_digest in semantic_first:
+                semantic_duplicate_of = semantic_first[semantic_digest]
+            else:
+                semantic_first[semantic_digest] = index
         entries.append(
             {
                 "index": index,
@@ -257,6 +373,9 @@ def assemble_report(
                 ),
                 "valid": valid,
                 "errors": errors,
+                "semantic_identity": semantic_digest,
+                "attempt_identity": attempt_identity(receipt),
+                "semantic_duplicate_of": semantic_duplicate_of,
             }
         )
         if valid:
@@ -266,11 +385,14 @@ def assemble_report(
                     "axis": axis_id,
                     "status": receipt["result"]["status"],
                     "context_identity": list(_context_identity(receipt)),
+                    "attempt_identity": attempt_identity(receipt),
+                    "semantic_identity": semantic_digest,
                 }
             )
 
     covered: list[str] = []
     coverage: dict[str, bool] = {}
+    semantic_units: dict[str, int] = {}
     for axis in AXES:
         axis_id = axis["axis"]
         statuses = [
@@ -281,7 +403,40 @@ def assemble_report(
         coverage[axis_id] = "complete" in statuses
         if coverage[axis_id]:
             covered.append(axis_id)
+        semantic_units[axis_id] = len(
+            {
+                semantic_identity(receipt, plan)
+                for _index, receipt in valid_receipts
+                if receipt.get("axis") == axis_id
+            }
+        )
     missing = [axis["axis"] for axis in AXES if not coverage[axis["axis"]]]
+
+    host_coverage: dict[str, dict] = {}
+    capability_host = capability_result.get("host")
+    if _nonempty_str(capability_host):
+        host_covered: list[str] = []
+        host_missing: list[str] = []
+        host_required: dict[str, bool] = {}
+        for axis in AXES:
+            axis_id = axis["axis"]
+            covered_on_host = any(
+                receipt.get("axis") == axis_id
+                and receipt["result"]["status"] == "complete"
+                and receipt.get("context", {}).get("host") == capability_host
+                for _index, receipt in valid_receipts
+            )
+            host_required[axis_id] = covered_on_host
+            if covered_on_host:
+                host_covered.append(axis_id)
+            else:
+                host_missing.append(axis_id)
+        host_coverage[capability_host] = {
+            "adapter": capability_result.get("adapter"),
+            "covered_axes": host_covered,
+            "missing_axes": host_missing,
+            "required_coverage": host_required,
+        }
 
     if capability_result["dispatch"] != "ready":
         status = "blocked"
@@ -292,6 +447,7 @@ def assemble_report(
     else:
         status = "blocked"
 
+    direct_fallback = capability_result["direct_fallback"]
     return {
         "contract_version": CONTRACT_VERSION,
         "input_digest": plan.get("input_digest"),
@@ -299,14 +455,18 @@ def assemble_report(
         "logical_plan": plan,
         "capability": capability_result,
         "status": status,
+        "runtime_authenticity": "not-established",
         "required_coverage": coverage,
         "covered_axes": covered,
         "missing_axes": missing,
         "receipts": entries,
         "receipt_checks": checks,
+        "semantic_units": semantic_units,
+        "host_coverage": host_coverage,
         "legacy_inputs": legacy,
         "optional_direct_fallback": {
-            "allowed": True,
+            "allowed": direct_fallback["allowed"],
+            "requested": direct_fallback["requested"],
             "satisfies_required_coverage": False,
             "note": (
                 "Direct single-context specialist calls are standalone results; "
