@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contribution evidence row v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["packet", "from", "edge", "to", "status", "source", "observed", "event", "coverage"],
+  "properties": {
+    "packet": {"type": "string", "minLength": 1},
+    "from": {"type": "string", "minLength": 1},
+    "edge": {"type": "string", "minLength": 1},
+    "to": {"type": ["string", "null"], "minLength": 1},
+    "status": {"enum": ["verified", "inferred", "unknown", "conflicting"]},
+    "source": {"type": "string", "minLength": 1},
+    "observed": {"type": "string", "format": "date-time"},
+    "event": {"type": ["string", "null"], "format": "date-time"},
+    "coverage": {"enum": ["complete", "partial", "truncated", "denied", "unavailable", "unknown"]}
+  },
+  "if": {"properties": {"status": {"const": "verified"}}},
+  "then": {"properties": {"to": {"type": "string"}}}
+}
