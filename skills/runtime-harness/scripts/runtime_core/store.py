@@ -183,10 +183,14 @@ class Store:
                     raise RuntimeFault("EXPIRED", "Snapshot age is outside its validity interval; run init.", 3)
                 if snapshot["agent_stamps"] != agent_stamps(self.workspace):
                     raise RuntimeFault("STALE_CATALOG", "An agent root changed; run init.", 3)
+                if any("inventory_sha256" not in stamp for stamp in snapshot["root_stamps"]):
+                    raise RuntimeFault("STALE_CATALOG", "Skill root inventory missing from snapshot; run init.", 3)
                 if snapshot["root_stamps"] != root_stamps([Path(p) for p in snapshot["skill_roots"]]):
                     raise RuntimeFault("STALE_CATALOG", "A skill root changed; run init to refresh its index.", 3)
             return key, snapshot
         except RuntimeFault as exc:
+            if exc.code == "CATALOG_TOO_LARGE":
+                raise RuntimeFault("STALE_CATALOG", "Skill roots exceed the entry limit; reduce entries and run init.", 3) from exc
             if exc.code in {"STALE_ENVIRONMENT", "STALE_CATALOG", "EXPIRED"}:
                 raise
             raise RuntimeFault("CORRUPT_STATE", "Snapshot integrity check failed; inspect the local state and explicitly refresh.", 3) from exc

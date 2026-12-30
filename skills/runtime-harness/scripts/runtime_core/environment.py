@@ -9,6 +9,7 @@ from . import VERSION
 from .common import ID_RE, RuntimeFault, confined, file_hash, sha
 
 KNOWN_SKILL_ROOTS = ("skills", ".github/skills", ".agents/skills", ".claude/skills", ".cursor/skills")
+MAX_SKILL_ROOT_ENTRIES = 4096
 DEFAULT_POSITIVE_TTL = 86400
 DEFAULT_NEGATIVE_TTL = 600
 
@@ -56,11 +57,25 @@ def selected_roots(workspace: Path, supplied: list[Path] | None) -> list[Path]:
 
 def root_stamps(roots: list[Path]) -> list[dict]:
     stamps = []
+    count = 0
     for root in roots:
-        if not root.is_dir() or root.is_symlink():
+        if root.is_symlink() or not root.is_dir():
             raise RuntimeFault("STALE_CATALOG", "A registered root changed; reinitialize explicitly.", 3)
-        st = root.stat()
-        stamps.append({"path": str(root), "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns})
+        # A mkdir can share the previous directory timestamp. Check only immediate entries.
+        inventory = []
+        try:
+            st = root.stat()
+            with os.scandir(root) as entries:
+                for entry in entries:
+                    count += 1
+                    if count > MAX_SKILL_ROOT_ENTRIES:
+                        raise RuntimeFault("CATALOG_TOO_LARGE", "The bounded skill-root entry limit was exceeded.")
+                    inventory.append((os.fsencode(entry.name).hex(), entry.is_dir(follow_symlinks=False),
+                                      entry.is_file(follow_symlinks=False), entry.is_symlink()))
+        except OSError as exc:
+            raise RuntimeFault("STALE_CATALOG", "Cannot inspect a registered skill root; run init.", 3) from exc
+        stamps.append({"path": str(root), "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns,
+                       "inventory_sha256": sha(sorted(inventory))})
     return stamps
 
 
@@ -139,9 +154,9 @@ def discover_skills(roots: list[Path]) -> dict:
     for root in roots:
         for child in sorted(root.iterdir(), key=lambda p: p.name):
             count += 1
-            if count > 4096:
+            if count > MAX_SKILL_ROOT_ENTRIES:
                 raise RuntimeFault("CATALOG_TOO_LARGE", "The bounded skill-root entry limit was exceeded.")
-            if not child.is_dir() or child.is_symlink() or not ID_RE.fullmatch(child.name):
+            if child.is_symlink() or not child.is_dir() or not ID_RE.fullmatch(child.name):
                 continue
             entry = confined(root, child.name + "/SKILL.md")
             if not entry.is_file():
