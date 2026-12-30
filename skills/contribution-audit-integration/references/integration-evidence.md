@@ -11,21 +11,21 @@
 
 - **Source commit time** (`source_time`): exact source commit object timestamp pinned from collection (for example the collector's committer date). Preserve author time separately when needed; do not substitute push or merge time.
 - **Provider integration event time** (`event_time`): provider-recorded time of integration into the base, such as a merged PR or recorded base fast-forward. A fast-forward preserves ancestry but needs the contemporaneous provider event to establish historical movement.
-- **Observation time** (`observed_at`): UTC time when this evidence bundle was observed/frozen. It is recorded separately and is not a substitute for either event time.
+- **Observation time** (`observed_at`): UTC time when this evidence bundle was observed/frozen. It is recorded separately and is not a substitute for either event time. A provider event timestamped after `observed_at` cannot have been observed yet and fails closed as `invalid`.
 - **Cutoff:** explicit UTC instant; inclusion uses the inclusive comparison `time <= cutoff`. Naive or malformed timestamps are invalid and fail closed.
 
 ## Cutoff and evidence outcomes
 
 | Evidence state | Code count | Integration count | Integration status | Event disposition |
 |---|---|---|---|---|
-| Contribution object dated before cutoff; provider integration event after cutoff | 1 | 0 | `excluded-by-cutoff` | `excluded-by-cutoff` |
+| Contribution object dated before cutoff; provider integration event after cutoff with `complete` coverage | 1 | 0 | `excluded-by-cutoff` | `excluded-by-cutoff` |
 | Contribution object before cutoff; genuine provider integration event at or before cutoff | 1 | 1 | `integrated` | `integration-included` |
 | Contribution object dated after cutoff | 0 | 0 | `excluded-by-cutoff` | not included |
 | No provider integration event | 1 | 0 | `unknown` (`no-provider-integration-evidence`) | none |
-| Provider coverage incomplete or pinned integration fields missing | 1 | 0 | `unknown` | `unknown` |
+| Provider coverage incomplete or pinned integration fields missing (including an event after cutoff) | 1 | 0 | `unknown` | `unknown` |
 | Only topic-head publication, synthetic PR merge with `merged=false` or current-ancestry evidence | 1 | 0 | `unknown` (`only-non-integration-evidence`) | `not-integration` |
 
-A known future integration event is deliberately excluded at the cutoff; it is not the same as absent or incomplete provider evidence, which stays `unknown`. A contribution object before the cutoff may still count once in code while its later integration remains excluded.
+A known future integration event is deliberately excluded at the cutoff only when provider coverage is `complete`; it is not the same as absent or incomplete provider evidence, which stays `unknown` regardless of event time. A contribution object before the cutoff may still count once in code while its later integration remains excluded or unknown. Provider events after `observed_at` are `invalid`, never excluded, integrated or counted.
 
 ## Deduplication and conflicts
 

@@ -24,9 +24,9 @@ When the orchestrator requires a worker receipt, add `--require-worker` and incl
 - `worker_id`: non-empty real worker identity string.
 - `invocation_id`: non-empty real invocation identity string.
 - `status`: non-empty receipt status; only `completed` counts as recorded.
-- `input_sha256`: optional 64-character lowercase SHA-256 of the exact bounded input.
+- `input_sha256`: 64-character lowercase SHA-256 of the exact bounded input. Required when `--require-worker` is used and `status` is `completed`; optional for standalone use and non-completed receipts.
 
-The input digest is computed over UTF-8 canonical JSON (sorted keys, compact separators `,` and `:`, ASCII escaping) of the complete bundle after removing the `worker` object. A mismatch fails closed as `conflicting`. A completed receipt whose digest matches is `recorded`; an absent required receipt is `unknown` with `missing-worker-receipt`; a non-completed worker receipt is `unknown` with `worker-receipt-not-completed`.
+The input digest is computed over UTF-8 canonical JSON (sorted keys, compact separators `,` and `:`, ASCII escaping) of the complete bundle after removing the `worker` object. A mismatch fails closed as `conflicting`; a malformed digest is `invalid`. A completed receipt whose digest matches is `recorded`; an absent required receipt is `unknown` with `missing-worker-receipt`; a completed required worker receipt without `input_sha256` is `unknown` with `missing-worker-input-sha256`; a non-completed worker receipt is `unknown` with `worker-receipt-not-completed`. Direct standalone use requires no worker receipt and no digest.
 
 ## Receipt fields
 
@@ -41,4 +41,4 @@ The input digest is computed over UTF-8 canonical JSON (sorted keys, compact sep
 
 ## Stop rules
 
-Stop and report the receipt without claiming integration when status is `unknown`, `conflicting` or `invalid`, when the required worker receipt is missing or not completed, when duplicate records contradict, or when provider coverage is not `complete`. Never patch around a failed digest, weaken cutoff checks, or invent worker evidence.
+Stop and report the receipt without claiming integration when status is `unknown`, `conflicting` or `invalid`, when the required worker receipt is missing, not completed or missing its input digest, when duplicate records contradict, when provider event time is after observation time, or when provider coverage is not `complete`. Never patch around a failed digest, weaken cutoff checks, or invent worker evidence.

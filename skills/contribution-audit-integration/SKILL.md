@@ -22,15 +22,15 @@ Use when a historical audit needs cutoff-aware integration classification, dedup
 ## Core rules and invariants
 
 - `collect.py` remains authoritative for local Git collection and repository+SHA deduplication; never create a parallel collector.
-- Keep timestamps separate: source commit time, provider-recorded integration event time and observation UTC. Cutoff comparison is inclusive (`event_time <= cutoff`).
-- A known future integration event is `excluded-by-cutoff`; absent or incomplete provider evidence is `unknown`. Never collapse those states.
+- Keep timestamps separate: source commit time, provider-recorded integration event time and observation UTC. Cutoff comparison is inclusive (`event_time <= cutoff`). Provider events after `observed_at` are `invalid` because they cannot be observed yet.
+- A known future integration event with `complete` coverage is `excluded-by-cutoff`; absent or incomplete provider evidence is `unknown` regardless of event time. Never collapse those states.
 - A contribution object before the cutoff counts once in code separately from a future integration event. At or after the cutoff, include the integration once and never double-count code.
 - Duplicate identical repository+SHA or event IDs deduplicate; contradictory duplicate timestamps or fields fail closed as `conflicting`.
 - Never infer historical base membership from current ancestry or a synthetic PR merge SHA. Three topic-head publications or a synthetic PR merge SHA with `merged=false` are not integration.
 - Pinned parent/baseline SHAs are exact evidence; do not substitute moving refs or later state.
 - Whitespace normalization from the collector is a candidate only, never semantic proof.
 - Never grade identities or infer claims from a commit name/message; never infer deployment from CI, merge or event presence.
-- Missing evidence, incomplete provider coverage or a required missing worker receipt is explicit `unknown`.
+- Missing evidence, incomplete provider coverage or a required missing worker receipt is explicit `unknown`. With `--require-worker`, a completed worker receipt must include a matching canonical `input_sha256`; standalone use requires no worker or digest.
 
 ## Output contract
 

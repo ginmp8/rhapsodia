@@ -258,6 +258,13 @@ def parse_worker(raw, require_worker):
                 "worker_id": worker["worker_id"],
                 "invocation_id": worker["invocation_id"],
             }
+        if require_worker and digest is None:
+            return {
+                "state": "unknown",
+                "reason": "missing-worker-input-sha256",
+                "worker_id": worker["worker_id"],
+                "invocation_id": worker["invocation_id"],
+            }
         result = {
             "state": "recorded",
             "worker_id": worker["worker_id"],
@@ -284,10 +291,10 @@ def classify_event(event, cutoff):
         else:
             reason = "synthetic-merge-sha"
         return "not-integration", reason
-    if event["_event_time"] > cutoff:
-        return "excluded-by-cutoff", "integration-event-after-cutoff"
     if event["coverage"] != "complete":
         return "unknown", "incomplete-provider-evidence"
+    if event["_event_time"] > cutoff:
+        return "excluded-by-cutoff", "integration-event-after-cutoff"
     missing = []
     if not event["base_ref"]:
         missing.append("base_ref")
@@ -337,6 +344,10 @@ def validate(raw, require_worker=False):
 
     event_rows = []
     for event in events:
+        if event["_event_time"] > observed:
+            raise Invalid(
+                f"event {event['id']}: event_time occurs after observed_at"
+            )
         disposition, reason = classify_event(event, cutoff)
         row = {key: value for key, value in event.items() if not key.startswith("_")}
         row["disposition"] = disposition

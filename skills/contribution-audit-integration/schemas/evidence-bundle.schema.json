@@ -8,7 +8,11 @@
     "schema": {"const": "contribution-audit-integration/evidence-bundle-v1"},
     "repository": {"type": "string", "minLength": 1},
     "cutoff": {"type": "string", "format": "date-time"},
-    "observed_at": {"type": "string", "format": "date-time"},
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Observation time; provider event_time must not be later."
+    },
     "contributions": {
       "type": "array",
       "items": {"$ref": "#/$defs/contribution"}
@@ -73,7 +77,11 @@
         "worker_id": {"type": "string", "minLength": 1},
         "invocation_id": {"type": "string", "minLength": 1},
         "status": {"type": "string", "minLength": 1},
-        "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Required for a completed worker receipt when --require-worker is used; optional standalone and for non-completed receipts."
+        }
       }
     }
   }

@@ -331,6 +331,55 @@ class ValidateEvidenceTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "invalid")
         self.assertIn("cutoff", receipt["error"])
 
+    def test_provider_event_after_observation_is_invalid(self):
+        document = self.bundle(cutoff=CUTOFF_AT)
+        document["observed_at"] = "2026-12-30T15:58:38Z"
+        code, receipt = self.run_bundle(document)
+        self.assertEqual(code, 2)
+        self.assertEqual(receipt["status"], "invalid")
+        self.assertIn("observed_at", receipt["error"])
+
+    def test_required_completed_worker_needs_input_digest(self):
+        document = self.bundle(cutoff=CUTOFF_AT)
+        document["worker"] = {
+            "worker_id": "worker-1",
+            "invocation_id": "invocation-1",
+            "status": "completed",
+        }
+        code, receipt = self.run_bundle(document, "--require-worker")
+        self.assertEqual(code, 2)
+        self.assertEqual(receipt["status"], "unknown")
+        self.assertEqual(receipt["worker_receipt"]["state"], "unknown")
+        self.assertEqual(
+            receipt["worker_receipt"]["reason"], "missing-worker-input-sha256"
+        )
+        code, receipt = self.run_bundle(document)
+        self.assertEqual(code, 0)
+        self.assertEqual(receipt["status"], "ready")
+        self.assertEqual(receipt["worker_receipt"]["state"], "recorded")
+        self.assertNotIn("input_sha256", receipt["worker_receipt"])
+
+    def test_partial_coverage_after_cutoff_is_unknown_not_excluded(self):
+        partial = self.integration_event(coverage="partial")
+        document = self.bundle(cutoff=CUTOFF_BEFORE, events=[partial])
+        code, receipt = self.run_bundle(document)
+        self.assertEqual(code, 2)
+        self.assertEqual(receipt["status"], "unknown")
+        event = receipt["events"][0]
+        self.assertEqual(event["disposition"], "unknown")
+        self.assertEqual(event["reason"], "incomplete-provider-evidence")
+        contribution = receipt["contributions"][0]
+        self.assertEqual(contribution["code"]["count"], 1)
+        self.assertEqual(contribution["code"]["status"], "counted-at-or-before-cutoff")
+        self.assertEqual(contribution["integration"]["status"], "unknown")
+        self.assertEqual(contribution["integration"]["count"], 0)
+        self.assertEqual(contribution["integration"]["excluded_future_event_ids"], [])
+        self.assertEqual(
+            contribution["integration"]["unknown_event_ids"], [partial["id"]]
+        )
+        self.assertEqual(receipt["totals"]["events_excluded_by_cutoff"], 0)
+        self.assertEqual(receipt["totals"]["events_unknown"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
