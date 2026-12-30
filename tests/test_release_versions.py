@@ -2,7 +2,10 @@ import importlib.util,json,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE="0.19.0"
-NEW_SKILLS=("local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security")
+REVIEW_SPECIALISTS=("code-standards-review","pr-spec-delta-review")
+CONTRIBUTION_SPECIALISTS=("contribution-audit-integration","contribution-audit-delivery")
+SPECIALISTS=REVIEW_SPECIALISTS+CONTRIBUTION_SPECIALISTS
+NEW_SKILLS=(*SPECIALISTS,"local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security")
 class Tests(unittest.TestCase):
  def test_catalog_release_matches_current(self):
   d=json.loads((ROOT/"marketplace/catalog.json").read_text());self.assertEqual(d["plugin"]["version"],RELEASE);self.assertEqual(d["marketplace"]["version"],RELEASE)
@@ -11,7 +14,18 @@ class Tests(unittest.TestCase):
   self.assertIn(f"`{RELEASE}`",(ROOT/"docs/VERSIONING.md").read_text(encoding="utf-8"))
   self.assertIn(f"yes: {RELEASE}",(ROOT/"docs/JSON_VERSION_INVENTORY.md").read_text(encoding="utf-8"))
   skills=[path for path in (ROOT/"skills").iterdir() if (path/"SKILL.md").is_file()]
-  self.assertEqual(len(skills),87)
+  self.assertEqual(len(skills),91)
+ def test_review_and_contribution_specialist_packages(self):
+  for skill in SPECIALISTS:
+   with self.subTest(skill=skill):
+    root=ROOT/"skills"/skill
+    self.assertEqual((root/"VERSION").read_text(encoding="ascii").strip(),"0.1.0")
+    self.assertEqual((root/"CHANGELOG.md").read_text(encoding="utf-8").count("## [0.1.0]"),1)
+    self.assertIn(f"name: {skill}\n",(root/"SKILL.md").read_text(encoding="utf-8"))
+    cases=json.loads((root/"evals/activation-scenarios.json").read_text(encoding="utf-8"))
+    routes={case["expected_route"] for case in cases["scenarios"]}
+    self.assertIn("activate",routes)
+    self.assertIn("do-not-activate",routes)
  def test_readme_declares_current_release(self):
   first=(ROOT/"README.md").read_text(encoding="utf-8").splitlines()[:20];self.assertTrue(any(line.startswith(f"## {RELEASE}") for line in first),first)
  def test_github_release_workflows_use_current_version(self):
@@ -76,7 +90,17 @@ class Tests(unittest.TestCase):
    self.assertIn(f"rhapsodia-{RELEASE}/.env.example",names)
    self.assertNotIn(f"rhapsodia-{RELEASE}/.env",names)
    for skill in NEW_SKILLS:self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/SKILL.md",names)
-   for skill in ("grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review"):
+   for skill in SPECIALISTS:
+    for item in ("VERSION","CHANGELOG.md","evals/activation-scenarios.json"):
+     self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/{item}",names)
+   for skill in CONTRIBUTION_SPECIALISTS:
+    for item in ("scripts/validate_evidence.py","schemas/evidence-receipt.schema.json"):
+     self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/{item}",names)
+   for path in ("skills/adaptive-workflow-orchestration/scripts/observe_native_execution.py",
+                "tests/test_observe_native_execution.py"):
+    self.assertIn(f"rhapsodia-{RELEASE}/{path}",names)
+   self.assertFalse(any(".rhapsodia" in Path(name).parts for name in names))
+   for skill in ("grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review",*REVIEW_SPECIALISTS):
     self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/assets/icon.svg",names)
     self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/agents/openai.yaml",names)
 if __name__=="__main__":unittest.main()

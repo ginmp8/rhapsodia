@@ -31,6 +31,16 @@ jobs:
         run: |
           python -B -m unittest discover -s skills/contribution-audit/tests -p 'test_*.py' -v
           python -B skills/skill-creator-juiced/scripts/juiced_quality_gate.py skills/contribution-audit --profile portable --hosts portable-core,openai,codex,claude,copilot,cursor --surfaces chatgpt,openai-api,codex,claude-code,copilot-vscode,copilot-visual-studio,cursor
+      - name: Validate review and contribution packages and offline trace parser
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          for skill in code-review code-standards-review pr-spec-delta-review contribution-audit-integration contribution-audit-delivery; do
+            python -I -S -B -m unittest discover -s "skills/$skill/tests" -p 'test_*.py' -v
+            python -B skills/skill-booster/scripts/validate_portability.py --target "skills/$skill" --hosts all
+            python -B skills/skill-creator-juiced/scripts/juiced_quality_gate.py "skills/$skill" --profile portable --hosts portable-core,openai,codex,claude,copilot,cursor --surfaces chatgpt,openai-api,codex,claude-code,copilot-vscode,copilot-visual-studio,cursor
+          done
+          python -I -S -B -m unittest discover -s tests -p 'test_observe_native_execution.py' -v
       - name: Validate defensive web application security suite
         env:
           PYTHONDONTWRITEBYTECODE: "1"

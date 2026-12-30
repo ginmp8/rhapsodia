@@ -1,8 +1,12 @@
 # RhapsodIA
 
-## 0.19.0 — Contribution audit, delivery lineage, and web application security
+## 0.19.0 — Contribution audits, code review and web application security
 
-RhapsodIA **0.19.0** prepares **87 independently versioned Agent Skills** and retains eight native agent profiles. [Contribution Audit](skills/contribution-audit/SKILL.md) v0.1.0 reconstructs evidence-backed Git contribution timelines from a commit, day or period, including manual merges, rebases, squashes, PRs, CI and optional deployment lineage. The [web application security suite](skills/application-security-audit/SKILL.md) v0.1.0 routes nine scenarios across eight new domain specialists and the existing secret-review owner; broad audits require real bounded worker sessions and independent cross-domain review. See its [scenario and source map](skills/application-security-audit/references/scenario-ownership.md), [0.19.0 release notes](docs/releases/0.19.0.md), and use Deterministic PR Audit for specification grading.
+RhapsodIA **0.19.0** prepares **91 independently versioned Agent Skills** and retains eight native agent profiles. See the [release notes](docs/releases/0.19.0.md) for package versions and migration guidance.
+
+- [Contribution Audit](skills/contribution-audit/SKILL.md) reconstructs Git timelines for a commit, day or period. Use [Integration](skills/contribution-audit-integration/SKILL.md) to check when a change reached a branch and [Delivery](skills/contribution-audit-delivery/SKILL.md) to check a build attempt, deployment or rollback at a cutoff.
+- [Code Review](skills/code-review/SKILL.md) v0.2.0 requires separate observed host contexts for combined review. Call [Code Standards Review](skills/code-standards-review/SKILL.md) or [PR Spec Delta Review](skills/pr-spec-delta-review/SKILL.md) directly for one axis. Use [Deterministic PR Audit](skills/deterministic-pr-audit/SKILL.md) for specification grading.
+- The [web application security suite](skills/application-security-audit/SKILL.md) v0.1.0 routes [nine scenarios](skills/application-security-audit/references/scenario-ownership.md) across eight new specialists and the existing secret-review owner. Broad audits require bounded worker sessions and independent cross-domain review.
 
 ## 0.18.1 — Native Deep Research metadata projection
 

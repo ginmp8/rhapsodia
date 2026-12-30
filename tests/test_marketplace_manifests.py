@@ -105,6 +105,9 @@ class MarketplaceManifestTests(unittest.TestCase):
                 manifest["$schema"],
             )
             self.assertTrue((output / "skills").is_dir())
+            packaged = {p.parent.name for p in (output / "skills").glob("*/SKILL.md")}
+            self.assertEqual(len(packaged), 91)
+            self.assertEqual(packaged, {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")})
             self.assertTrue((output / "licenses" / "skill-assets.json").is_file())
             self.assertTrue((output / "LICENSE").is_file())
             self.assertTrue((output / "licenses/notices/archify.txt").is_file())

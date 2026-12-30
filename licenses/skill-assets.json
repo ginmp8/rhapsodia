@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 87 canonical skills in the source tree",
+  "scope": "All 91 canonical skills in the source tree",
   "root_default_license": "LICENSE",
   "skills": [
     {
@@ -158,11 +158,30 @@
       ]
     },
     {
+      "name": "code-standards-review",
+      "notices": [
+        {
+          "path": "LICENSE-MIT",
+          "canonical": "licenses/third-party/mattpocock-skills-MIT.txt",
+          "blob_sha": "f1dd2c09108dde1a5f56097cee8461b3ea834499",
+          "size": 1068
+        }
+      ]
+    },
+    {
       "name": "context-architect",
       "notices": []
     },
     {
       "name": "contribution-audit",
+      "notices": []
+    },
+    {
+      "name": "contribution-audit-delivery",
+      "notices": []
+    },
+    {
+      "name": "contribution-audit-integration",
       "notices": []
     },
     {
@@ -344,6 +363,17 @@
     {
       "name": "perceptual-validation",
       "notices": []
+    },
+    {
+      "name": "pr-spec-delta-review",
+      "notices": [
+        {
+          "path": "LICENSE-MIT",
+          "canonical": "licenses/third-party/mattpocock-skills-MIT.txt",
+          "blob_sha": "f1dd2c09108dde1a5f56097cee8461b3ea834499",
+          "size": 1068
+        }
+      ]
     },
     {
       "name": "premortem-analysis",

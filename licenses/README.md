@@ -2,15 +2,15 @@
 
 ## Source tree policy
 
-All **87** skills keep their operational instructions, references, icons, scripts, and independent package metadata in `skills/`; original first-party license grants, third-party license grants, copyright notices, historical notices, vendored-component licenses and font OFL notices are centralized under `licenses/` or the repository's root `LICENSE`.
+All **91** skills keep their operational instructions, references, icons, scripts, and independent package metadata in `skills/`; original first-party license grants, third-party license grants, copyright notices, historical notices, vendored-component licenses and font OFL notices are centralized under `licenses/` or the repository's root `LICENSE`.
 
-[skill-assets.json](skill-assets.json) records each skill's exact **original path, canonical file, Git blob identity and byte count**. This includes **22** previously local legal texts/notices in the established skills plus the already-centralized Matt Pocock MIT notice used by seven new skills. Byte-identical grants share one canonical file; unique copyright holders and package-specific notices remain distinct. No legal terms were rewritten by the relocation. An owner-requested follow-up identifies `ginmp8` as the copyright holder for original RhapsodIA work in the root Apache-2.0 `LICENSE` without changing Apache terms. The historical root LICENSE blob is preserved in the cleanup plan.
+[skill-assets.json](skill-assets.json) records each skill's exact **original path, canonical file, Git blob identity and byte count**. This includes **22** previously local legal texts/notices in the established skills plus the already-centralized Matt Pocock MIT notice used by the seven original adaptations and the two review specialists split from Code Review. Byte-identical grants share one canonical file; unique copyright holders and package-specific notices remain distinct. No legal terms were rewritten by the relocation. An owner-requested follow-up identifies `ginmp8` as the copyright holder for original RhapsodIA work in the root Apache-2.0 `LICENSE` without changing Apache terms. The historical root LICENSE blob is preserved in the cleanup plan.
 
 ## Distribution contracts
 
 - **Full-repository release:** `scripts/build_release_archive.py` includes root `LICENSE` and every canonical file under `licenses/`.
 - **Portable Agent Plugins package:** `scripts/build_portable_agent_plugin.py` copies the source `skills/` as-is and includes root `LICENSE` and `licenses/`, keeping license texts outside individual skill folders.
-- **Standalone skill ZIP:** `python scripts/package_skill.py --skill archify --output dist/archify.zip` works for any one of the 87 skills. It restores each original legal filename at its historical location inside the ZIP and includes a root Apache license for packages without their own `LICENSE`. The original exporter `scripts/package_attributed_skill.py` is a backwards-compatible alias.
+- **Standalone skill ZIP:** `python scripts/package_skill.py --skill archify --output dist/archify.zip` works for any one of the 91 skills. It restores each original legal filename at its historical location inside the ZIP and includes a root Apache license for packages without their own `LICENSE`. The original exporter `scripts/package_attributed_skill.py` is a backwards-compatible alias.
 - **Bare directory copy:** copying only `skills/<name>/` from this source tree is **not** a complete standalone redistribution unless the applicable original legal notices are included separately. Do not claim legal completeness for unvalidated host installers or copying workflows.
 
 Archify's `renderers/shared/software-notices.mjs` is live executable code, not a standalone legal text, and continues to embed the exact original notices in generated artifacts by resolving the central files in source/plugin mode or the restored files in standalone mode.
@@ -28,7 +28,7 @@ Archify's `renderers/shared/software-notices.mjs` is live executable code, not a
 | Deep Research Suite MIT | `third-party/deep-research-suite-MIT.txt` |
 | Original ginmp8 Premortem Analysis MIT | `first-party/premortem-analysis-MIT.txt` |
 | Visual Code Intelligence distinct notice | `notices/visual-code-intelligence.txt` |
-| Seven Matt Pocock-derived skills MIT | `third-party/mattpocock-skills-MIT.txt` |
+| Matt Pocock MIT notice shared by nine packages | `third-party/mattpocock-skills-MIT.txt` |
 
 The central registry is the exhaustive per-skill mapping, not this illustrative family table.
 
@@ -42,4 +42,4 @@ The central registry is the exhaustive per-skill mapping, not this illustrative 
 
 ## Verification and rollback
 
-The move is pinned to the Git baseline and original blobs in `licenses/cleanup-plan-0.17.0.json`. The owner-requested LICENSE notice amendment is recorded separately; the Premortem Analysis MIT notice was moved without changing its bytes. Test scripts validate all 87 catalog identities, original notice bytes, restored standalone ZIP notices, portable-plugin legal content, deterministic archives and Archify distribution contracts. Rollback is the previous Git commit from the unchanged release branch, not deleting the central record without restoration.
+The move is pinned to the Git baseline and original blobs in `licenses/cleanup-plan-0.17.0.json`. The owner-requested LICENSE notice amendment is recorded separately; the Premortem Analysis MIT notice was moved without changing its bytes. Test scripts validate all 91 catalog identities, original notice bytes, restored standalone ZIP notices, portable-plugin legal content, deterministic archives and Archify distribution contracts. Rollback is the previous Git commit from the unchanged release branch, not deleting the central record without restoration.

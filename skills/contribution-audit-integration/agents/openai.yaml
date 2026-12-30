@@ -3,7 +3,6 @@ interface:
   short_description: Historical Git and provider integration evidence receipt
 policy:
   products:
-    - chatgpt
-    - codex
-    - api
+    - CHAT
+    - CODEX
   allow_implicit_invocation: true

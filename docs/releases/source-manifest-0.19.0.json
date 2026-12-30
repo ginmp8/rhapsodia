@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "2e1def7a7c6e12f7ad6c5b220622324f65f78363ea57685c15cee1e030c3500c",
+  "sha256": "a0f374c44edd35abf3d0cf7cfc42770cca98702b904eb42481ac51046cf68a2a",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": ".github/workflows/helix-release.yml",
-      "sha256": "962d547080f526e9dfc1095e8bab20a4f2b63fa362f0daf2a0b0d035d32a40b7"
+      "sha256": "4ce79a9c3b0182eca895d574cd52cd602fa0ee29fa752c2b44de43739538f900"
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
@@ -66,7 +66,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "ca751be0edcd38cc3c9821af194695054ded1111389da1933adf6ff14ec0487f"
+      "sha256": "c0e0bf3a86d978a3bc980ce3f9b1d5ee5848bfb4a6f5f4ae94b69c13d71774af"
     },
     {
       "path": "LICENSE",
@@ -74,7 +74,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "488712c255d5f896bdbd5ad23f8451bed5b4ffcb2f828b90a149aa94a010e5c2"
+      "sha256": "e1731978452b0edebafce6d562ee6dcf8ce851715778110ba4e316828b07393e"
     },
     {
       "path": "agents/magia.agent.md",
@@ -110,11 +110,11 @@
     },
     {
       "path": "docs/JSON_VERSION_INVENTORY.md",
-      "sha256": "4b58e1a0add1f01d5dee1951d8b20d5e41e047f1b9914c9f475f4a01fadceecc"
+      "sha256": "b0ccb224c64e688f771d267b476a47cda86223bdfc397031e9e34f1c428a9494"
     },
     {
       "path": "docs/VERSIONING.md",
-      "sha256": "5ec3aaf04c13a6e08647f401b28fde454fc2bcec3940fb180cddb8745a756bb6"
+      "sha256": "4e8cba45aa5685a7564e9501d01dfdee4aea2fef36a12b54711229ecedf4479c"
     },
     {
       "path": "docs/agents/ARCHITECTURE.md",
@@ -134,11 +134,11 @@
     },
     {
       "path": "docs/interview-and-decision-workflows.md",
-      "sha256": "5c5f8cc6421308c9c74efe25657456010a85c84f9ef608c21920169d123ade14"
+      "sha256": "972e3ecc1320c25ba4023a1d656a20e983918595925e1232188fcd521323617f"
     },
     {
       "path": "docs/marketplace.md",
-      "sha256": "d61d775f0818df02e30abcc738c652effc92464c49663e732702198e917a69f1"
+      "sha256": "0a73068afedb40092eabafc4ec51c93251b3d600a26798c54cb88e7e53ec8c84"
     },
     {
       "path": "docs/public-source-attribution-audit.md",
@@ -182,7 +182,7 @@
     },
     {
       "path": "licenses/README.md",
-      "sha256": "6f5e48066fa39a49e2c19c9b3f69c6a398f286f62a136edbf54e8723b3caaeee"
+      "sha256": "07a649b265917aa18548e6f22a21f46ace12328215d606e00e2013a5122e1cec"
     },
     {
       "path": "licenses/cleanup-plan-0.17.0.json",
@@ -218,7 +218,7 @@
     },
     {
       "path": "licenses/skill-assets.json",
-      "sha256": "537c485cf0b6ad456c33daf4f3c8c5859ece3f095278547cf18ada3c0f32154c"
+      "sha256": "c4b780017cd6052035b68ed68ef90bff49347e9b66b97d7c39b08f11540a8d38"
     },
     {
       "path": "licenses/third-party/JetBrainsMono-OFL.txt",
@@ -298,7 +298,7 @@
     },
     {
       "path": "scripts/package_attributed_skill.py",
-      "sha256": "5a77ff31f99f60eb88411706b02f07c09fa5315343d3b9f93f10d16b95ff2e12"
+      "sha256": "a6a9130e2ea4ecf0bb5b98c875b7c45e9235f31f31ae68f31391aefbd25d14dc"
     },
     {
       "path": "scripts/package_policy.py",
@@ -326,7 +326,7 @@
     },
     {
       "path": "scripts/skill_licenses.py",
-      "sha256": "5ea44755a2c878e198db1ec984a96e0db827c01d9f62adbed6a73d310acda9dc"
+      "sha256": "9e92a013fffafd6d09c0bef36861f6658ae8f3f36f0a66c8b582bbbab6f0e460"
     },
     {
       "path": "scripts/upload_zip_files.py",
@@ -455,6 +455,10 @@
     {
       "path": "skills/adaptive-workflow-orchestration/schemas/workflow-plan.schema.json",
       "sha256": "a5ecdeb8fecd7f480e9ae45efa2a76a5bc6796fbd15d42af035979c9b4d32906"
+    },
+    {
+      "path": "skills/adaptive-workflow-orchestration/scripts/observe_native_execution.py",
+      "sha256": "4fd72a84516059df48fe3545d7af2ed767cc7b53aab795cffd6e4577a953f2be"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_dynamic_workflow.py",
@@ -1966,11 +1970,11 @@
     },
     {
       "path": "skills/code-review/CHANGELOG.md",
-      "sha256": "e7a83bc0e4a164afa1bca0a2645a42d360019877900798bccc8087cd877af93c"
+      "sha256": "30633d3e75dd112152bbb7ccbededc5b5252d3fed7198307c021fcc5602b0217"
     },
     {
       "path": "skills/code-review/SKILL.md",
-      "sha256": "f0be2c35e4041d60053d1c9cb2b5d4f560a8d2e42f5fc08a76276a9ca714b248"
+      "sha256": "991d71d9be2915c2f4277dfba177a4099ea8fd19e23ad5b91229b82f95013d1f"
     },
     {
       "path": "skills/code-review/SOURCE.md",
@@ -1978,7 +1982,7 @@
     },
     {
       "path": "skills/code-review/VERSION",
-      "sha256": "297b50f08386d3521f8fdaf2f78eb8d9d0acdf452d2e61596905fba37208c792"
+      "sha256": "1f930dd1f133c1f97a94fe3acb8db34372cf4c01ffdb2b3ff4ca72f9494121e9"
     },
     {
       "path": "skills/code-review/agents/openai.yaml",
@@ -1990,11 +1994,63 @@
     },
     {
       "path": "skills/code-review/evals/activation-scenarios.json",
-      "sha256": "557e070d88c25307e3d55c61d36320a212fed9b2bdfce76a528b6f761659a03c"
+      "sha256": "3fccafc9514bb4eae5b0686ff2f07534ec05ef41dcbda988b791a8af0ffd22af"
+    },
+    {
+      "path": "skills/code-review/references/orchestration-contract.md",
+      "sha256": "fe9bc6de2e6f7918b412bb9e0cf9cbe4bd7cb5dfe569721bf747c52d04b40511"
     },
     {
       "path": "skills/code-review/references/smell-baseline.md",
+      "sha256": "73f59b1f9008e4aa3ef8c7ed62056fc44ec01fca772920c918f575f21c5e2a40"
+    },
+    {
+      "path": "skills/code-review/scripts/orchestrator_contract.py",
+      "sha256": "eddd149e2e8306971439d54c4087b2a05cb346b104b1830e8f5a6ba30ed57e73"
+    },
+    {
+      "path": "skills/code-review/tests/test_orchestrator_contract.py",
+      "sha256": "46b68bd04554a0dedf8195cb1a192a950916edb234d4f65d6d3c3813423b085f"
+    },
+    {
+      "path": "skills/code-standards-review/CHANGELOG.md",
+      "sha256": "ea6f896b68e0289f5b252256699b11ce993938a0e4aa42f9bcae3b7468330d3e"
+    },
+    {
+      "path": "skills/code-standards-review/SKILL.md",
+      "sha256": "8015cd8d0eb72579dca4fbce1e8d257704f31d924f206dd2be3d9be9988d0224"
+    },
+    {
+      "path": "skills/code-standards-review/SOURCE.md",
+      "sha256": "d4d11a2090dfeb647dd9f73e50dfa83aa06ed4ffc24263ec06e245492bfdfe43"
+    },
+    {
+      "path": "skills/code-standards-review/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/code-standards-review/agents/openai.yaml",
+      "sha256": "dffa153bcae18edc744c626058178e1182b715957b0321cb9dfde3072729eb19"
+    },
+    {
+      "path": "skills/code-standards-review/assets/icon.svg",
+      "sha256": "ba65a4d82a9093502ca14be90c9e7a9da6a2d1b91a54455091408fc98835f189"
+    },
+    {
+      "path": "skills/code-standards-review/evals/activation-scenarios.json",
+      "sha256": "512f8dbdf17d423f7e786cbcc10caef72a11e3d8bd6e881207f48d34296add03"
+    },
+    {
+      "path": "skills/code-standards-review/references/smell-baseline.md",
       "sha256": "a63f7bd2613a3ce3f4ea30bd36ae64fece30d2510fbb8dae81f5d7a1b347d776"
+    },
+    {
+      "path": "skills/code-standards-review/references/standards-review-contract.md",
+      "sha256": "ca9e518c151eedf8082450fd226c973c3af9df856909b4e4b5f41d60bd77b912"
+    },
+    {
+      "path": "skills/code-standards-review/tests/test_standards_contract.py",
+      "sha256": "81a64c7b467494e8c20d66e00f5d220129bd14fc3783d41512bf6f87b19c863c"
     },
     {
       "path": "skills/context-architect/CHANGELOG.md",
@@ -2095,6 +2151,78 @@
     {
       "path": "skills/context-architect/scripts/validate_context_architect_skill.py",
       "sha256": "aa92e5517bd92346ccb18f1d2958a57c60640d68d3ca04bcdfb792973c4ba5f5"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/CHANGELOG.md",
+      "sha256": "83e54e7b3ff1e9623ac828ce8402f455534b6a871322bf3cb588e9719f68becb"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/SKILL.md",
+      "sha256": "88193025bb84a811fd66c78ffb70b5d3bb56aa9fa4235082a93104b6fb3c3ef6"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/evals/activation-scenarios.json",
+      "sha256": "56b0fed71b73b6d9bb12264fa5a30717afab1c499683f7317a67b52e28d5c90f"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/schemas/evidence-receipt.schema.json",
+      "sha256": "b09a9def9cef60b8c2ea497766ebeb5f5ad6c27f26773b34ef07bec5e7d29d43"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/scripts/validate_evidence.py",
+      "sha256": "a48c79f19bca7e55f017c6f8889e07a0ee0542b58f6b098e3d698cf4d9b9cbc6"
+    },
+    {
+      "path": "skills/contribution-audit-delivery/tests/test_validate_evidence.py",
+      "sha256": "724dfac19bc7536dfe78b987ec1572e5bcf4a734ddcf6fed6ea27d96e7c1137a"
+    },
+    {
+      "path": "skills/contribution-audit-integration/CHANGELOG.md",
+      "sha256": "67c2623aebe8e32f0fa909912c6b5e0ec447b2619c08a05c69c01cc82dbcd4b0"
+    },
+    {
+      "path": "skills/contribution-audit-integration/SKILL.md",
+      "sha256": "5e20354b73f51a1ec004f88669e096c8141c73c92e64ecb26c708187ddf29b25"
+    },
+    {
+      "path": "skills/contribution-audit-integration/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/contribution-audit-integration/agents/openai.yaml",
+      "sha256": "91b6b102d8ba6590a70b06690c7278f12f3a753092ff78413de80f7edd575bd8"
+    },
+    {
+      "path": "skills/contribution-audit-integration/evals/activation-scenarios.json",
+      "sha256": "d20036cfceb3f12c248d320598004ce30aa492cfedfe6897a87b9201575d7e07"
+    },
+    {
+      "path": "skills/contribution-audit-integration/references/handoff-contract.md",
+      "sha256": "1ed4fab19f996fa336738618e7ffe4b2f4275c32561505e16606be121f6e6cef"
+    },
+    {
+      "path": "skills/contribution-audit-integration/references/integration-evidence.md",
+      "sha256": "f1414f1effedf22e72d52c9412459401bf7d3673451185d8e1a9228d91999575"
+    },
+    {
+      "path": "skills/contribution-audit-integration/schemas/evidence-bundle.schema.json",
+      "sha256": "e5e0ef19c388eaed153406a5ea2c434a1eddb4b9d6b7ba41e605590dfca94d64"
+    },
+    {
+      "path": "skills/contribution-audit-integration/schemas/evidence-receipt.schema.json",
+      "sha256": "64a21d16faaad8495a2db471a21aaa76642033846357a2f23cc6347813def326"
+    },
+    {
+      "path": "skills/contribution-audit-integration/scripts/validate_evidence.py",
+      "sha256": "60b1bccef38dff0d8e80e8fc78b1f7bd383264e61150eaddfe4e036490d39bef"
+    },
+    {
+      "path": "skills/contribution-audit-integration/tests/test_validate_evidence.py",
+      "sha256": "af50380b42903fec25c42629a08181060c6fd9a0c73c970422a468026526978d"
     },
     {
       "path": "skills/contribution-audit/CHANGELOG.md",
@@ -6913,6 +7041,42 @@
       "sha256": "ff6d47f288b35f318436a3e7e7ca0d8d5502c48e2c7789a434eb7b7b1c60d309"
     },
     {
+      "path": "skills/pr-spec-delta-review/CHANGELOG.md",
+      "sha256": "b4d3c0f181d59e3f720d2834dc4d87117b9a741de895583134bb8850801c1e82"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/SKILL.md",
+      "sha256": "48c772929b4a42252519c11f7302c381cf37ef1d1f103dedf991915e1bf1bdc5"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/SOURCE.md",
+      "sha256": "60a751e6d13a97b8ef4aedca7293757c63d36e420ded6586b5772367c3856ab0"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/VERSION",
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/agents/openai.yaml",
+      "sha256": "5d66de2b8d59d12f34ff3558d0deb4144ec87a25dea557ba15dccc859fdbe252"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/assets/icon.svg",
+      "sha256": "b1e959a14814bb9ccb6024797655dfece414fdc47d1ab4424fae25838ea4d44d"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/evals/activation-scenarios.json",
+      "sha256": "11b6fb01d0d39e6641719ee7132afad8bdb6be848105819addd76e6e1b8d7db3"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/references/spec-delta-contract.md",
+      "sha256": "86ad5fa4833598dfe1a8dd67794985aa36dab94631087de666c9022cc8004e3b"
+    },
+    {
+      "path": "skills/pr-spec-delta-review/tests/test_spec_delta_contract.py",
+      "sha256": "353c319b900697d3dddc1b1b8a2c4bd7c18c3e6ca07a4a0e39ffc4c891bbfcce"
+    },
+    {
       "path": "skills/premortem-analysis/CHANGELOG.md",
       "sha256": "fdc9a59832603d0b848e3af13b9434682be368afc9214bf075bb17ae3b5127e2"
     },
@@ -11502,7 +11666,7 @@
     },
     {
       "path": "tests/test_017_skill_portability.py",
-      "sha256": "2d54e445bec10cc825d8f36e5c31731c6fb0211632499d53dd960dbc74cf8956"
+      "sha256": "b0a6dd323f944f809c37e40f0851efabb2851e6ab2eb67a80de5764b6650792f"
     },
     {
       "path": "tests/test_archify_distribution.py",
@@ -11530,11 +11694,11 @@
     },
     {
       "path": "tests/test_marketplace_manifests.py",
-      "sha256": "c2c46a3755e71f85636d0bc44334d44c872118976adaee9c92e6a6f5d92a8009"
+      "sha256": "cd224e0b826142b8bc5770624a7732e3daedcaabfe8c2878d612e1653587d1b9"
     },
     {
       "path": "tests/test_mattpocock_adaptations.py",
-      "sha256": "88d158ce6fc00a166bcb5a169d8cfbbda8cf64c77cb762cebbc1e0539a57dbda"
+      "sha256": "b857db95413b657b7785c279859fb773c44389105ce0107a0fd0b90915329bbc"
     },
     {
       "path": "tests/test_native_artifacts.py",
@@ -11549,12 +11713,16 @@
       "sha256": "e792de470cd3dbb36b2dc6636eb42881cdf6a8a85930306e51b995bf4ee4f477"
     },
     {
+      "path": "tests/test_observe_native_execution.py",
+      "sha256": "50383b67f7acc53393b3804867fddaec14598b22110c972ce329543c6368153a"
+    },
+    {
       "path": "tests/test_release_legal_notices.py",
-      "sha256": "ba2a111950da0b5a6cc0f0e40a988d83396e0bb634d13a85bd26507aff5e9a74"
+      "sha256": "93ddbc0c1e0c829683c9204cec4000b3b9336850866203d49f01f2f7c850e598"
     },
     {
       "path": "tests/test_release_versions.py",
-      "sha256": "2552e02a4bae3c5599d09141c3c07a27dcbcf19cae816c9683c23f85977c21ef"
+      "sha256": "224bbd267aa9cc4732f96f6f6488a7d9fde322b2358265f7223f304409210968"
     },
     {
       "path": "tests/test_required_session.py",
@@ -11566,7 +11734,7 @@
     },
     {
       "path": "tests/test_runtime_integration.py",
-      "sha256": "cf187999e749dc58d0dccc06846984309e372fb8f66c58a887aafef2013f0d78"
+      "sha256": "01a73ea92eb0893aac56a0c2b7e412a54622cf6bc6316e37b4d673a709195fa4"
     },
     {
       "path": "tests/test_skill_descriptions.py",
