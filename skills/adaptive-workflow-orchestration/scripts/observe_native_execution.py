@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import uuid
@@ -43,6 +44,7 @@ NON_CLAIM = (
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
 DEFAULT_MAX_LINES = 50_000
 DEFAULT_MAX_LINE_BYTES = 1024 * 1024
+MAX_JSON_DEPTH = 128
 UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 AGENT_ID_RE = re.compile(
     r"agent[_-]?id[\"']?\s*[:=]\s*[\"']?([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
@@ -73,6 +75,55 @@ class InputError(Exception):
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate_json_key")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(_value: str) -> None:
+    raise ValueError("invalid_json_number")
+
+
+def _finite_json_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError("invalid_json_number")
+    return parsed
+
+
+def _strict_json_loads(value: str) -> Any:
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in value:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise ValueError("json_depth_exceeded")
+        elif char in "]}":
+            depth -= 1
+    return json.loads(
+        value,
+        object_pairs_hook=_reject_duplicate_json_keys,
+        parse_constant=_reject_json_constant,
+        parse_float=_finite_json_float,
+    )
 
 
 def _as_dict(value: Any) -> dict:
@@ -141,8 +192,8 @@ def _normalize_axis_map(raw: Any) -> tuple[dict[str, str] | None, str | None]:
     if not isinstance(raw, str) or not raw.strip():
         return None, "invalid_axis_map"
     try:
-        value = json.loads(raw)
-    except (ValueError, json.JSONDecodeError):
+        value = _strict_json_loads(raw)
+    except (ValueError, RecursionError):
         return None, "invalid_axis_map"
     if not isinstance(value, dict) or not value:
         return None, "invalid_axis_map"
@@ -187,10 +238,12 @@ def read_bounded_jsonl(path_text: Any, max_bytes: int, max_lines: int,
         if not text.strip():
             continue
         try:
-            event = json.loads(text)
-        except (ValueError, json.JSONDecodeError):
+            event = _strict_json_loads(text)
+        except (ValueError, RecursionError):
             raise InputError(prefix + "invalid_jsonl") from None
         if not isinstance(event, dict):
+            raise InputError(prefix + "invalid_jsonl")
+        if "type" in event and not isinstance(event["type"], str):
             raise InputError(prefix + "invalid_jsonl")
         entries.append((idx, raw_line, event))
     return raw, entries
@@ -380,12 +433,48 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
     except InputError as exc:
         return _report("codex", "unknown", None, pin, [], [exc.code], _base_trace(ref), 0)
     parent_trace_sha = _sha256(raw_parent)
+    parent_session_payload = None
+    parent_session_trace = None
+    parent_reasons: list[str] = []
+    if args.parent_session is not None:
+        try:
+            raw_session, session_entries = read_bounded_jsonl(
+                args.parent_session, args.max_bytes, args.max_lines,
+                args.max_line_bytes, "parent_session_"
+            )
+        except InputError as exc:
+            report = _report("codex", "unknown", None, pin, [], [exc.code],
+                             _base_trace(ref, parent_trace_sha), 0)
+            report["parent_session_trace"] = _base_trace(args.parent_session)
+            return report
+        parent_session_trace = _base_trace(args.parent_session, _sha256(raw_session))
+        try:
+            aliases = {Path(args.parent).resolve(), Path(args.parent_session).resolve()}
+        except (OSError, RuntimeError):
+            aliases = {Path(args.parent), Path(args.parent_session)}
+        if len(aliases) != 2:
+            parent_reasons.append("aliased_parent_session_trace")
+        if _has_copilot_signature(session_entries):
+            parent_reasons.append("wrong_host")
+        session_metas = [(idx, event) for idx, _, event in session_entries
+                         if event.get("type") == "session_meta"]
+        if not session_metas:
+            parent_reasons.append("missing_parent_session_meta")
+        elif len(session_metas) != 1:
+            parent_reasons.append("duplicate_parent_session_meta")
+        elif session_metas[0][0] != 0:
+            parent_reasons.append("invalid_parent_session_meta")
+        else:
+            parent_session_payload = session_metas[0][1].get("payload")
     parent_session_metas = [
         (idx, event) for idx, _, event in entries if event.get("type") == "session_meta"
     ]
     if _has_copilot_signature(entries):
-        return _report("codex", "unknown", None, pin, [], ["wrong_host"],
-                       _base_trace(ref, parent_trace_sha), 0)
+        report = _report("codex", "unknown", None, pin, [], ["wrong_host"],
+                         _base_trace(ref, parent_trace_sha), 0)
+        if parent_session_trace is not None:
+            report["parent_session_trace"] = parent_session_trace
+        return report
 
     started: list[tuple[int, Any]] = []
     for idx, _, event in entries:
@@ -393,16 +482,20 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
             continue
         candidates = [v for v in (event.get("thread_id"), _dig(event, "payload", "thread_id")) if v is not None]
         started.append((idx, candidates))
-    parent_reasons: list[str] = []
-    if not started:
+    if args.parent_session is not None and parent_session_metas:
+        parent_reasons.append("conflicting_parent_session_meta")
+    if not started and parent_session_payload is None and args.parent_session is None:
         parent_reasons.append("missing_parent_id")
         return _report("codex", "unknown", None, pin, [], parent_reasons,
                        _base_trace(ref, parent_trace_sha), 0)
     if len(started) > 1:
         parent_reasons.append("duplicate_parent")
-    first_values = started[0][1]
+    first_values = started[0][1] if started else []
     if not first_values:
         parent_reasons.append("missing_parent_id")
+        parent_id = None
+    elif any(not isinstance(value, str) for value in first_values):
+        parent_reasons.append("invalid_parent_id")
         parent_id = None
     elif len(set(first_values)) > 1:
         parent_reasons.append("conflicting_parent_id")
@@ -412,7 +505,17 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if not _is_uuid(parent_id):
             parent_reasons.append("invalid_parent_id")
             parent_id = None
-    if parent_id is not None and parent_session_metas:
+    if args.parent_session is not None:
+        if not isinstance(parent_session_payload, dict):
+            if "missing_parent_session_meta" not in parent_reasons and "duplicate_parent_session_meta" not in parent_reasons:
+                parent_reasons.append("invalid_parent_session_meta")
+        elif not _is_uuid(parent_session_payload.get("id")):
+            parent_reasons.append("invalid_parent_session_meta")
+        elif parent_id is not None and parent_session_payload.get("id") != parent_id:
+            parent_reasons.append("mismatched_parent_session_meta")
+        elif parent_id is None:
+            parent_id = parent_session_payload.get("id")
+    if args.parent_session is None and parent_id is not None and parent_session_metas:
         if len(parent_session_metas) != 1:
             parent_reasons.append("duplicate_parent_session_meta")
         else:
@@ -423,8 +526,11 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
                   or parent_payload.get("id") != parent_id):
                 parent_reasons.append("mismatched_parent_session_meta")
     if parent_reasons:
-        return _report("codex", "unknown", parent_id, pin, [], parent_reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
+        report = _report("codex", "unknown", parent_id, pin, [], parent_reasons,
+                         _base_trace(ref, parent_trace_sha), 0)
+        if parent_session_trace is not None:
+            report["parent_session_trace"] = parent_session_trace
+        return report
 
     reasons: list[str] = []
     spawns: list[tuple[int, str]] = []
@@ -477,8 +583,11 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
             reasons.append("missing_dispatch")
         if args.child:
             reasons.append("unexpected_child_trace")
-        return _report("codex", "direct", parent_id, pin, [], reasons,
-                       _base_trace(ref, parent_trace_sha), 0)
+        report = _report("codex", "direct", parent_id, pin, [], reasons,
+                         _base_trace(ref, parent_trace_sha), 0)
+        if parent_session_trace is not None:
+            report["parent_session_trace"] = parent_session_trace
+        return report
 
     if args.mode == "direct":
         reasons.append("unexpected_spawn")
@@ -510,6 +619,14 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
     children: dict[str, dict] = {}
     child_axes: set[str] = set()
     for child_path in child_paths:
+        if args.parent_session is not None:
+            try:
+                if Path(child_path).resolve() in {Path(args.parent).resolve(), Path(args.parent_session).resolve()}:
+                    reasons.append("aliased_parent_session_trace")
+                    continue
+            except (OSError, RuntimeError):
+                reasons.append("invalid_parent_session_trace")
+                continue
         try:
             raw_child, child_entries = read_bounded_jsonl(
                 child_path, args.max_bytes, args.max_lines, args.max_line_bytes, "child_"
@@ -575,13 +692,14 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if inherited_parent_meta:
             # Compare the inherited payload only; outer record timestamps differ,
             # while the worker trace digest below remains over the full raw JSONL.
-            if not parent_session_metas:
+            if args.parent_session is None and not parent_session_metas:
                 reasons.append("missing_parent_session_meta")
                 continue
-            if len(parent_session_metas) != 1:
+            if args.parent_session is None and len(parent_session_metas) != 1:
                 reasons.append("duplicate_parent_session_meta")
                 continue
-            parent_payload = parent_session_metas[0][1].get("payload")
+            parent_payload = (parent_session_payload if args.parent_session is not None
+                              else parent_session_metas[0][1].get("payload"))
             inherited_payload = metas[1][1].get("payload")
             if not isinstance(parent_payload, dict):
                 reasons.append("invalid_parent_session_meta")
@@ -667,8 +785,11 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
             child["trace_sha"], child["output_sha"], child["input_match"], child["status"]
         ))
     matched = sum(1 for worker in workers if worker["input_match"] is True)
-    return _report("codex", "composed", parent_id, pin, workers, reasons,
-                   _base_trace(ref, parent_trace_sha), matched)
+    report = _report("codex", "composed", parent_id, pin, workers, reasons,
+                     _base_trace(ref, parent_trace_sha), matched)
+    if parent_session_trace is not None:
+        report["parent_session_trace"] = parent_session_trace
+    return report
 
 
 def _selected_lines(entries: list[tuple[int, bytes, dict]], ids: set[str]) -> list[bytes]:
@@ -1037,6 +1158,9 @@ def build_report(args: argparse.Namespace) -> dict:
         args.axis_map = None
     if host == "codex":
         return _parse_codex(args, pin)
+    if args.parent_session is not None:
+        return _report(host, "unknown", None, pin, [], ["unexpected_parent_session_trace"],
+                       _base_trace(args.parent), 0)
     if args.child:
         return _report(host, "unknown", None, pin, [], ["unexpected_child_trace"],
                        _base_trace(args.parent), 0)
@@ -1047,6 +1171,7 @@ def parser() -> argparse.ArgumentParser:
     instance = argparse.ArgumentParser(description="Observe supplied native execution JSONL traces (read-only, bounded).")
     instance.add_argument("--host")
     instance.add_argument("--parent")
+    instance.add_argument("--parent-session", help="optional separate Codex rollout JSONL containing the unique parent session_meta")
     instance.add_argument("--child", action="append", default=[], help="explicit Codex child JSONL path; repeat once per worker")
     instance.add_argument("--input-sha256", dest="input_sha256")
     instance.add_argument(

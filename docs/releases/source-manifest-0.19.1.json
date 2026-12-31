@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "c3275d997b96113db5e2a062c219dba26e3cd4239dc2504c51e44506d98a1c2d",
+  "sha256": "1a12235a5018cba9fcc54c9fa6d15b9059501bb06c4b9501523910587867c6ed",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -414,7 +414,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/native-executor-adapters.md",
-      "sha256": "4d4228eacf8a2b5ad0dad08875bf48b64736a64b9526a14e10fbdbd3db681d2c"
+      "sha256": "67014723c375db89dc5c86434c5ce7b3978fa918f7f0ff6151f2bdc2e59c1d3f"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/references/orchestration-evidence-v1.md",
@@ -458,7 +458,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/observe_native_execution.py",
-      "sha256": "f1bfb19443fc13bf0c390a6810350618051483b23d8ed5ee7b77e232daca3983"
+      "sha256": "c269706390bbff3acdaf81690f7b109172af60451533291ba8daad505ca57ccf"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_dynamic_workflow.py",
@@ -11774,7 +11774,7 @@
     },
     {
       "path": "tests/test_observe_native_execution.py",
-      "sha256": "a919144721a7a435dfa3d92be5f0b8198ba37c15b9b0279b069b1f2904102fd6"
+      "sha256": "7746a46c9c592d165ffd0da337f039a177b0d12ee27133317f9526359a19cb6a"
     },
     {
       "path": "tests/test_release_legal_notices.py",

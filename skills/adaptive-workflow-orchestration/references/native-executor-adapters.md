@@ -62,6 +62,16 @@ worker count. For example, two-axis composed review can supply:
 python scripts/observe_native_execution.py --host codex --mode composed --parent PARENT_JSONL --child CHILD_A_JSONL --child CHILD_B_JSONL --input-sha256 PINNED_SHA256 --expected-workers 2 --axis-map-json '{"/root/standards":"standards","/root/spec":"spec"}'
 ~~~
 
+When a Codex CLI dispatch JSONL has `thread.started` and collaboration dispatch/wait
+events but no `session_meta`, pass the separately captured rollout JSONL with
+`--parent-session PARENT_ROLLOUT_JSONL`. That file must contain exactly one
+`session_meta` as its first record, with `payload.id` exactly matching the CLI
+parent thread ID. Keep `--parent` bound to the dispatch/wait trace and each
+`--child` bound to its own child trace. The report retains the full raw digest
+and reference for each parent file in separate fields; it does not emit rollout
+payloads or claim cryptographic authenticity. The optional argument is Codex
+only; legacy inline parent metadata and prior direct observations remain valid.
+
 A Copilot composed observation accepts an explicit parent JSONL, no child-file
 arguments, and a mapping of the actual observed agent display names to the same
 neutral axis IDs. A direct observation uses `--mode direct`, no axis mapping,
