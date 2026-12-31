@@ -2,6 +2,7 @@
 
 ## [0.20.0] - Unreleased
 
+- Runtime Harness 1.3.2 rejects redirected runtime roots and checks each workspace path component before automatic skill discovery (#76).
 - Git history scans accept a revision or range and reserve `--all` for all history (#74).
 - Bug Security Hunter packaging uses its bundled validator in isolated Python before creating outputs (#75).
 - Local Graph Engine 3.3.0 adds unresolved Python attribute call sites (#66) and streams canonical logical hashing for the same snapshot digest (#67). Storage and schema versions stay unchanged.

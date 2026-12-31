@@ -6,7 +6,7 @@ import platform
 import sys
 import time
 from . import VERSION
-from .common import ID_RE, RuntimeFault, confined, file_hash, sha
+from .common import ID_RE, RuntimeFault, check_root, confined, file_hash, path_info, sha
 
 KNOWN_SKILL_ROOTS = ("skills", ".github/skills", ".agents/skills", ".claude/skills", ".cursor/skills")
 MAX_SKILL_ROOT_ENTRIES = 4096
@@ -42,10 +42,17 @@ def search_fingerprint() -> str:
 
 
 def selected_roots(workspace: Path, supplied: list[Path] | None) -> list[Path]:
-    candidates = supplied if supplied else [workspace / p for p in KNOWN_SKILL_ROOTS if (workspace / p).is_dir()]
+    candidates = supplied
+    if not candidates:
+        # Check every component before even probing for a directory.
+        candidates = [path for rel in KNOWN_SKILL_ROOTS if (path := confined(workspace, rel)).is_dir()]
     roots = []
     for candidate in candidates:
-        if candidate.is_symlink() or not candidate.is_dir():
+        try:
+            path_info(candidate)
+        except RuntimeFault as exc:
+            raise RuntimeFault("INVALID_ROOT", "Cannot verify the selected skill root.") from exc
+        if not candidate.is_dir():
             raise RuntimeFault("INVALID_ROOT", "A selected skill root must be an existing nonsymlink directory.")
         path = candidate.resolve()
         if path not in roots:
@@ -59,7 +66,8 @@ def root_stamps(roots: list[Path]) -> list[dict]:
     stamps = []
     count = 0
     for root in roots:
-        if root.is_symlink() or not root.is_dir():
+        check_root(root)
+        if not root.is_dir():
             raise RuntimeFault("STALE_CATALOG", "A registered root changed; reinitialize explicitly.", 3)
         # A mkdir can share the previous directory timestamp. Check only immediate entries.
         inventory = []
@@ -152,6 +160,7 @@ def discover_tools() -> dict:
 def discover_skills(roots: list[Path]) -> dict:
     skills, count = {}, 0
     for root in roots:
+        check_root(root)
         for child in sorted(root.iterdir(), key=lambda p: p.name):
             count += 1
             if count > MAX_SKILL_ROOT_ENTRIES:

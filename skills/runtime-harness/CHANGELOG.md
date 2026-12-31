@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 - Unreleased
+
+- Check automatic skill paths before probing directories. Recheck registered roots before inventory and resource access, including runtime state after initialization. Preserve 1.3.1 snapshot compatibility.
+
 ## 1.3.1 - 2026-12-30
 
 - Fix stale skill catalogue reuse when immediate child additions share a directory timestamp. Add a bounded, nonrecursive child name/type fingerprint; timestamp-only snapshots require explicit reinitialization. No additional authority or recursive hot-path discovery.

@@ -1,4 +1,10 @@
-# Runtime Harness 1.3.1
+# Runtime Harness 1.3.2
+
+Explicit skill directories may be outside the workspace. The runtime stores canonical
+paths and reuses saved approvals when roots are omitted or empty. Automatic discovery
+rejects links even when they point back inside the workspace. These checks assume
+cooperative filesystem access and cannot prevent concurrent path swaps between
+validation and use.
 
 ## At a Glance
 

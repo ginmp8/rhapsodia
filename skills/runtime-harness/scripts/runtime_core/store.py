@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 import uuid
 from . import VERSION
-from .common import HASH_RE, ID_RE, MAX_STATE, RuntimeFault, atomic_write, canonical, confined, number, read_bytes, relative_parts, sha, strict_json
+from .common import HASH_RE, ID_RE, MAX_STATE, RuntimeFault, atomic_write, canonical, check_root, confined, number, read_bytes, relative_parts, sha, strict_json
 from .environment import agent_stamps, discover, interpreter, root_stamps, scope_id, selected_roots
 
 
@@ -159,7 +159,7 @@ class Store:
             if pointer["snapshot_file"] != rel:
                 raise ValueError("invalid pointer")
             snapshot = strict_json(read_bytes(confined(self.root, rel)), MAX_STATE)
-            if sha(snapshot) != key or snapshot["schema"] != "runtime-snapshot-v1" or snapshot["runtime_version"] not in {"1.1.0", "1.2.0", VERSION}:
+            if sha(snapshot) != key or snapshot["schema"] != "runtime-snapshot-v1" or snapshot["runtime_version"] not in {"1.1.0", "1.2.0", "1.3.1", VERSION}:
                 raise ValueError("invalid snapshot")
             validate_snapshot(snapshot)
             runtime = Path(__file__).resolve().parents[1] / "runtime.py"
@@ -191,7 +191,7 @@ class Store:
         except RuntimeFault as exc:
             if exc.code == "CATALOG_TOO_LARGE":
                 raise RuntimeFault("STALE_CATALOG", "Skill roots exceed the entry limit; reduce entries and run init.", 3) from exc
-            if exc.code in {"STALE_ENVIRONMENT", "STALE_CATALOG", "EXPIRED"}:
+            if exc.code in {"STALE_ENVIRONMENT", "STALE_CATALOG", "EXPIRED", "UNSAFE_PATH"}:
                 raise
             raise RuntimeFault("CORRUPT_STATE", "Snapshot integrity check failed; inspect the local state and explicitly refresh.", 3) from exc
         except (KeyError, TypeError, ValueError) as exc:
@@ -209,15 +209,19 @@ class Store:
                 raise
             if exc.code == "CORRUPT_STATE" and not refresh:
                 raise
-        if supplied is None and previous is not None:
+        if not supplied and previous is not None:
             supplied = [Path(p) for p in previous["skill_roots"]]
-        elif supplied is None and (self.root / "current.json").exists():
+        elif not supplied and confined(self.root, "current.json").exists():
             try:
                 _, unchecked = self.current(validate_scope=False)
                 supplied = [Path(p) for p in unchecked["skill_roots"]]
             except RuntimeFault:
                 if not refresh:
                     raise
+        if unchecked is not None:
+            # Never canonicalize a redirected saved approval into a new approval.
+            for root in supplied:
+                check_root(root)
         if max_age is None:
             max_age = previous["max_age_seconds"] if previous is not None else 86400
             if previous is None and unchecked is not None:
