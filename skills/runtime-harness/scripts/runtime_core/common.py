@@ -87,23 +87,43 @@ def relative_parts(value: str) -> list[str]:
     return parts
 
 
+def path_info(path: Path) -> os.stat_result | None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise RuntimeFault("UNSAFE_PATH", "Cannot verify the selected path.") from exc
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise RuntimeFault("UNSAFE_PATH", "Links and reparse points are not allowed in the selected path.")
+    return info
+
+
+def check_root(root: Path) -> None:
+    """Check the approved spelling before use. Missing state directories can be created."""
+    path = root.absolute()
+    for component in (*reversed(path.parents), path):
+        info = path_info(component)
+        if info is not None and not stat.S_ISDIR(info.st_mode):
+            raise RuntimeFault("UNSAFE_PATH", "Expected a directory in the approved root.")
+
+
 def confined(root: Path, relative: str, *, write: bool = False) -> Path:
-    """The explicitly selected root is canonical; descendants may not redirect."""
+    """Check canonical roots and descendants on a cooperative filesystem."""
     parts = relative_parts(relative)
+    check_root(root)
     current = root
     for part in parts:
         current = current / part
-        if current.is_symlink():
-            raise RuntimeFault("UNSAFE_PATH", "Symbolic links are not allowed in the selected resource path.")
-        if current.exists():
-            info = current.stat()
+        info = path_info(current)
+        if info is not None:
             if not stat.S_ISDIR(info.st_mode) and not stat.S_ISREG(info.st_mode):
                 raise RuntimeFault("UNSAFE_PATH", "Special filesystem objects are not supported.")
             if write and stat.S_ISREG(info.st_mode) and info.st_nlink > 1:
                 raise RuntimeFault("UNSAFE_PATH", "Refusing to replace a hard-linked file.")
     try:
         current.resolve().relative_to(root.resolve())
-    except ValueError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise RuntimeFault("UNSAFE_PATH", "Resource escapes the approved root.") from exc
     return current
 

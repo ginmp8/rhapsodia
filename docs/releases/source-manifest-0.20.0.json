@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "9d8a62ad636328f85ed3616b805754170293533dbf6ed4f491445046292c1359",
+  "sha256": "ee51afc1e2e1d3177095fc5ad8f6633c611d1cd9d77b8f0322cd255cca268a86",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -66,7 +66,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "d8a6916c1c9dbc586bd9361bd8e6ae7cc0df921bc98372a605f657bff95d4c83"
+      "sha256": "245c5743fc9d9dcd3a470047b27ac504bffed7b872f3c80026475e11f53c4c5b"
     },
     {
       "path": "LICENSE",
@@ -114,7 +114,7 @@
     },
     {
       "path": "docs/VERSIONING.md",
-      "sha256": "5313fb2308a9a4df0e906e316571970be9ce377cbcba814ed99d88af3e3c0860"
+      "sha256": "e17f23c3ad53bad340b31f8a14e8f8b647651f2a498402b0bc3a79239b0c341a"
     },
     {
       "path": "docs/agents/ARCHITECTURE.md",
@@ -8094,11 +8094,11 @@
     },
     {
       "path": "skills/runtime-harness/CHANGELOG.md",
-      "sha256": "bbfc6369a62d2444904dd1702247150d071c4c61113393f2291d7ad9f95d5e3a"
+      "sha256": "dfde3ede5e462af3d6b584c1423dd9bc88e373ad4559a48803cea5f1baf2ecbc"
     },
     {
       "path": "skills/runtime-harness/README.md",
-      "sha256": "63c2c1be6bf7c532e6a8431f15084f59e454fdada68ffb2f5f616e7ea77b7d3b"
+      "sha256": "1e85f640f1c95c4c794b8408495cc10de8336b3c7f853b82a2a4cac68475cf49"
     },
     {
       "path": "skills/runtime-harness/SKILL.md",
@@ -8106,7 +8106,7 @@
     },
     {
       "path": "skills/runtime-harness/VERSION",
-      "sha256": "10e2e117b01523891ca271a615ae36e9d5e52348fd7d642f66727602c1b8dcbe"
+      "sha256": "33158972a53877b421cfe2598b8d93cab169963a4964b45ee889e85349979018"
     },
     {
       "path": "skills/runtime-harness/agents/openai.yaml",
@@ -8214,7 +8214,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/__init__.py",
-      "sha256": "2261239d46500cac1d9f1b3aec69e160a066402a239c1138d3eeaec009dd8d65"
+      "sha256": "c69dd193bd703cb39c7f37294dbebfd13e1a0ca8f408fe6f472dc575983d9395"
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/benchmark.py",
@@ -8230,7 +8230,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/common.py",
-      "sha256": "cac23bbbeae370dc76b3e21353e219b6a265fef54a44c15660c14cf84ec9e363"
+      "sha256": "416679da7cbdc7b9070cb50b92f11e27e4ad3c72d2bc2d4e3ce91cf3899c3f81"
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/delta.py",
@@ -8238,7 +8238,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/environment.py",
-      "sha256": "6f4a4c7f68138d6fa436895307f4e1e9f6fc66417c0e55b39693ee36a0c0aa5f"
+      "sha256": "0829a3faa2409c5d15f376a97ccb81bc793342186629c07682cb56a073883ca4"
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/graph.py",
@@ -8274,7 +8274,7 @@
     },
     {
       "path": "skills/runtime-harness/scripts/runtime_core/store.py",
-      "sha256": "221ee044692a8d91fb913a52225726ce7cbd174447734ce7493b5f16b03dec7a"
+      "sha256": "fabb1df12ec6a5c6f96cd5100e87b94bea4e6e937c0034db2763cecd08af57ef"
     },
     {
       "path": "skills/runtime-harness/tests/test_contracts.py",
@@ -8295,6 +8295,10 @@
     {
       "path": "skills/runtime-harness/tests/test_modern_stdio.py",
       "sha256": "9bbcae8fd7bc912deeb829c33ca16ca79263aab70568b59baf3ec8f16df5e112"
+    },
+    {
+      "path": "skills/runtime-harness/tests/test_root_boundaries.py",
+      "sha256": "cce9da7e9ca449eb209a6b295fd97f8e5ec5da38659c1585a0abfc17f577510d"
     },
     {
       "path": "skills/runtime-harness/tests/test_runtime.py",
@@ -11810,7 +11814,7 @@
     },
     {
       "path": "tests/test_required_session_guards.py",
-      "sha256": "6504ee0e8ac3928b6a57b5d7152740489d7648dfa2063c809e01d786743750d1"
+      "sha256": "a78679b37674a530d9bff5eaac32b4bcfd5a6df1db9143aaf478b64f3d9cd83a"
     },
     {
       "path": "tests/test_runtime_integration.py",
