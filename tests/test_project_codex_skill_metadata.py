@@ -131,6 +131,17 @@ class NativePolicyNegativeTests(unittest.TestCase):
                          data.replace(b"  - CHAT\n", b"  - CHATGPT\n"))
 
 class MaterializationTests(unittest.TestCase):
+    def test_generated_skill_artifacts_do_not_relax_catalog_count(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            clone = root / "clone"
+            shutil.copytree(SKILLS, clone / "skills")
+            (clone / "skills/api-resource-security/test-generated.tmp").write_bytes(b"synthetic extra")
+            output = root / "out"
+            with self.assertRaises(projection.ProjectionError):
+                projection.materialize_catalog(str(clone), str(output))
+            self.assertFalse(output.exists())
+
     def test_nonmetadata_drift_rejected_before_output_creation(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

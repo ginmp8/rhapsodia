@@ -47,6 +47,7 @@ class Tests(unittest.TestCase):
    self.assertEqual(set(pinned),{RELEASE},name)
   linux=(ROOT/".github/workflows/helix-release.yml").read_text(encoding="utf-8")
   self.assertIn("test_project_codex_skill_metadata.py",linux)
+  self.assertIn("git archive --format=tar HEAD",linux)
  def test_current_release_source_manifest_is_verified(self):
   result=subprocess.run([sys.executable,str(ROOT/"scripts/validate_release_source_manifest.py"),"--version",RELEASE,"--check"],cwd=ROOT,capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)

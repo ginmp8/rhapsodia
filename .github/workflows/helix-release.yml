@@ -105,8 +105,12 @@ jobs:
       # O_NOFOLLOW projector tests run on Linux only, outside the portability matrix.
       - name: Validate pinned native Deep Research projector offline tests (Linux)
         run: python -S -B -m unittest tests.test_deep_research_native_metadata -v
-      - name: Validate pinned Codex catalog metadata projection (Linux)
-        run: python -I -S -B -m unittest discover -s tests -p test_project_codex_skill_metadata.py -v
+      - name: Validate pinned Codex catalog metadata projection (Linux, exact tracked source)
+        run: |
+          tree="$(mktemp -d "$RUNNER_TEMP/rhapsodia-codex-projection.XXXXXX")"
+          git archive --format=tar HEAD | tar -xf - -C "$tree"
+          cd "$tree"
+          python -I -S -B -m unittest discover -s tests -p test_project_codex_skill_metadata.py -v
       - name: Verify spec-conformance coordinator, adapters and standard-library validators
         run: |
           python -I -S -B -m unittest discover -s tests -p test_spec_conformance_distribution.py -v
