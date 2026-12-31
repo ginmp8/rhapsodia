@@ -24,7 +24,7 @@ IGNORE_DIRS = {
 
 TEXT_EXTENSIONS = {
     ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".cs", ".go", ".rb", ".php",
-    ".rs", ".swift", ".kt", ".kts", ".scala", ".groovy", ".gradle", ".sh", ".bash",
+    ".blood", ".rs", ".swift", ".kt", ".kts", ".scala", ".groovy", ".gradle", ".sh", ".bash",
     ".zsh", ".ps1", ".yaml", ".yml", ".json", ".toml", ".ini", ".cfg", ".conf",
     ".config", ".env", ".properties", ".tf", ".tfvars", ".hcl", ".xml", ".html",
     ".md", ".txt", ".sql", ".dockerfile", ".pem", ".key", ".crt", ".cer", ".lock",
@@ -167,8 +167,7 @@ def scan_line(rel_path: str, line_number: int, line: str) -> list[Finding]:
 
 def iter_candidates(root: Path, root_is_file: bool) -> Iterable[Path]:
     if root_is_file:
-        if is_text_file(root):
-            yield root
+        yield root
         return
 
     for current_root, dirnames, filenames in os.walk(root, followlinks=False):
@@ -196,6 +195,9 @@ def scan_target(root: Path, *, max_file_bytes: int) -> dict:
 
         if path.is_symlink():
             skipped.append(Skipped(rel_path, "symlink"))
+            continue
+        if root_is_file and not is_text_file(path):
+            skipped.append(Skipped(rel_path, "unsupported-type"))
             continue
         try:
             size = path.stat().st_size

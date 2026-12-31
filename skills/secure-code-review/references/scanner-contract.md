@@ -16,7 +16,9 @@ The bundled scanners are deterministic supporting detectors. They increase cover
 - scan supported text-like files, including supported text files under common `build`, `dist`, `bin`, `obj`, and `target` output directories;
 - continue to ignore dependency/VCS/runtime caches such as `.git`, `node_modules`, and virtual environments;
 - skip over-size/read-error candidates and report them;
-- unsupported/binary formats remain outside proof of completeness.
+- include `.blood` sources and packages as supported text candidates;
+- report an explicitly selected unsupported file as `partial` with one `unsupported-type` skip;
+- exclude unsupported names from directory counts. Compare the requested inventory with supported scope before claiming coverage.
 
 ### Detection invariants
 
