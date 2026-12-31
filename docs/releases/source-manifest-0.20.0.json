@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "ee51afc1e2e1d3177095fc5ad8f6633c611d1cd9d77b8f0322cd255cca268a86",
+  "sha256": "ef57c2ea8541288a37fc5bd4287de1967242a444bd28800fd0aade8101cbf888",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -1770,7 +1770,7 @@
     },
     {
       "path": "skills/bug-security-hunter/scripts/package_skill.py",
-      "sha256": "0fc34e4ea7fecccebf093e40f0aceda4e44c7ea6a29bbd19c84037646d47a186"
+      "sha256": "a170fa1cde83091d7edaf790553ef7dd1c68028f0d0997ad855d0059d8ed291e"
     },
     {
       "path": "skills/bug-security-hunter/scripts/self_test_reproducibility.py",
@@ -11763,6 +11763,10 @@
     {
       "path": "tests/test_bug_security_packaging.py",
       "sha256": "98e1636ff91f032f4eee178fec229d8e6b8aed80f5da2cef9539c33cc40fd484"
+    },
+    {
+      "path": "tests/test_bug_security_packaging_residue.py",
+      "sha256": "17f445918487d3f979926e4a435dbc2ac079dd9c972baa37812c482471dc0096"
     },
     {
       "path": "tests/test_capability_routing.py",

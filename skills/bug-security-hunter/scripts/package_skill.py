@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from contextlib import ExitStack
 from pathlib import Path, PurePosixPath
 
 SKILL_NAME = "bug-security-hunter"
@@ -154,9 +156,12 @@ def commit_outputs(staged_archive: Path, output: Path, staged_receipt: Path, rec
     token = str(os.getpid())
     try:
         for _, target in pairs:
+            failed = target.with_name(f".{target.name}.failed-{token}")
+            if os.path.lexists(failed):
+                raise FileExistsError(failed)
             if target.exists():
                 backup = target.with_name(f".{target.name}.last-good-{token}")
-                if backup.exists():
+                if os.path.lexists(backup):
                     raise RuntimeError(f"backup path already exists: {backup}")
                 os.replace(target, backup)
                 backups[target] = backup
@@ -192,7 +197,47 @@ def commit_outputs(staged_archive: Path, output: Path, staged_receipt: Path, rec
                 pass
 
 
+def remove_empty(directory: Path) -> None:
+    try:
+        directory.rmdir()
+    except OSError as exc:
+        # Rollback may have preserved recovery files here.
+        if exc.errno not in (errno.ENOTEMPTY, errno.EEXIST, errno.ENOENT):
+            raise
+
+
+def prepare_parents(output: Path, receipt: Path, cleanup: ExitStack) -> None:
+    missing: dict[Path, None] = {}
+    for destination in (output, receipt):
+        for directory in reversed(destination.parents):
+            if directory in (output, receipt):
+                raise SystemExit("FAIL: output and receipt cannot be ancestors of each other")
+            if not directory.exists():
+                missing[directory] = None
+            elif not directory.is_dir():
+                raise NotADirectoryError(directory)
+    for directory in missing:
+        directory.mkdir()
+        cleanup.callback(remove_empty, directory)
+
+
+def stage_file(destination: Path, cleanup: ExitStack) -> Path:
+    fd, name = tempfile.mkstemp(prefix=f".{destination.name}.candidate-",
+                                suffix=destination.suffix.lower(), dir=destination.parent)
+    path = Path(name)
+    cleanup.callback(path.unlink, missing_ok=True)
+    os.close(fd)
+    return path
+
+
 def main() -> int:
+    try:
+        return package()
+    except OSError:
+        raise SystemExit("FAIL: packaging filesystem error") from None
+
+
+def package() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", required=True, help="skill folder")
     parser.add_argument("--output", required=True, help="output skill.zip path")
@@ -225,19 +270,13 @@ def main() -> int:
     if args.validate:
         validate_target(target)
 
-    output.parent.mkdir(parents=True, exist_ok=True)
-    receipt.parent.mkdir(parents=True, exist_ok=True)
     inputs = package_inputs(target)
     manifest, tree_sha256 = tree_manifest(target, inputs)
 
-    archive_fd, archive_name = tempfile.mkstemp(prefix=f".{output.name}.candidate-", suffix=".zip", dir=output.parent)
-    os.close(archive_fd)
-    staged_archive = Path(archive_name)
-    receipt_fd, receipt_name = tempfile.mkstemp(prefix=f".{receipt.name}.candidate-", suffix=".json", dir=receipt.parent)
-    os.close(receipt_fd)
-    staged_receipt = Path(receipt_name)
-
-    try:
+    with ExitStack() as cleanup:
+        prepare_parents(output, receipt, cleanup)
+        staged_archive = stage_file(output, cleanup)
+        staged_receipt = stage_file(receipt, cleanup)
         with zipfile.ZipFile(staged_archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for path in inputs:
                 arcname = f"{SKILL_NAME}/{path.relative_to(target).as_posix()}"
@@ -268,13 +307,7 @@ def main() -> int:
         fsync_file(staged_receipt)
 
         commit_outputs(staged_archive, output, staged_receipt, receipt)
-    finally:
-        for path in (staged_archive, staged_receipt):
-            try:
-                if path.exists():
-                    path.unlink()
-            except OSError:
-                pass
+        cleanup.pop_all()
 
     print(f"PASS: wrote and validated {output}")
     print(f"PASS: wrote package receipt {receipt}")
