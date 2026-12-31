@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "5dbf8bfe8300b9b587b7f3e24ce223084d0895c29c7567e6acf0d611bb9f7890",
+  "sha256": "ab2ce6cdef3f3563b3dbfab658612ffecec043ec2af286af649ac0218ef7b1b2",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -50,11 +50,11 @@
     },
     {
       "path": ".github/workflows/helix-release.yml",
-      "sha256": "8ccc3b2e79bd899792883d9e7d792bba1ed3f4c05c38a28ebd52e93f1ccf0d68"
+      "sha256": "81d8401c03624a8eecd933f25ebeebe4bae20194cc0621c1f026c4b4dafb54fb"
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
-      "sha256": "cab069ce41620d7978522096c6da6d3aa0c6c2abfda126d1bac54129b3d23794"
+      "sha256": "2ac489dc4ea1d8ca9e783eb87f72143a52f3243cff98779aab31ad111ce55d30"
     },
     {
       "path": ".github/workflows/stable-publisher.yml",
@@ -11834,7 +11834,7 @@
     },
     {
       "path": "tests/test_release_versions.py",
-      "sha256": "e6316f5801fcce22761422329899149c2f1dbc60503bd1e2c3d8b702f9718da4"
+      "sha256": "611d0392a41a0175b581d5deb0a5575084ef1326efa687c7a1c58761e6e1b027"
     },
     {
       "path": "tests/test_required_session.py",

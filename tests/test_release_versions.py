@@ -34,6 +34,19 @@ class Tests(unittest.TestCase):
   self.assertIn("skill-booster",(base/"SKILL.md").read_text(encoding="utf-8"))
  def test_readme_declares_current_release(self):
   first=(ROOT/"README.md").read_text(encoding="utf-8").splitlines()[:20];self.assertTrue(any(line.startswith(f"## {RELEASE}") for line in first),first)
+ def test_github_release_workflows_use_current_version(self):
+  for name in ("helix-release.yml", "runtime-portability.yml"):
+   body=(ROOT/".github/workflows"/name).read_text(encoding="utf-8")
+   self.assertIn(f"--version {RELEASE}",body,name)
+   self.assertIn(f"rhapsodia-{RELEASE}.zip",body,name)
+   self.assertNotIn("0.7.0",body,name)
+   # A stale pinned version must not silently replace the canonical release gate.
+   import re
+   pinned=re.findall(r"(?:--(?:package-version|expected-version|version) |rhapsodia-)([0-9]+\.[0-9]+\.[0-9]+)",body)
+   self.assertTrue(pinned,name)
+   self.assertEqual(set(pinned),{RELEASE},name)
+  linux=(ROOT/".github/workflows/helix-release.yml").read_text(encoding="utf-8")
+  self.assertIn("test_project_codex_skill_metadata.py",linux)
  def test_current_release_source_manifest_is_verified(self):
   result=subprocess.run([sys.executable,str(ROOT/"scripts/validate_release_source_manifest.py"),"--version",RELEASE,"--check"],cwd=ROOT,capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
