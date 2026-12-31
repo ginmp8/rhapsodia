@@ -33,6 +33,12 @@ class SkillDescriptionTests(unittest.TestCase):
         self.assertEqual(mod.parse_description('---\ndescription: "quoted content"\n---'), "quoted content")
         self.assertEqual(mod.parse_description("---\ndescription: >\n  first\n  second\n---"), "first second")
 
+    def test_plain_colon_space(self):
+        with self.assertRaisesRegex(ValueError, "colon"):
+            mod.parse_description("---\ndescription: review: package\n---")
+        self.assertEqual(mod.parse_description("---\ndescription: https://example.org # note: ok\n---"),
+                         "https://example.org")
+
     def test_repository_all_descriptions(self):
         self.assertEqual(mod.check(ROOT), [])
 

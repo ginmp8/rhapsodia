@@ -46,6 +46,9 @@ def parse_description(content: str) -> str:
             raise ValueError("unterminated single-quoted description")
     else:
         value = raw.split(" #", 1)[0]
+        # Restricted line check only. Full YAML validation runs separately in CI.
+        if ": " in value:
+            raise ValueError("quote descriptions containing colon-space")
     if not isinstance(value, str):
         raise ValueError("description must be text")
     value = value.strip()
