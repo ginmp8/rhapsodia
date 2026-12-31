@@ -1,9 +1,15 @@
-# Local Graph Engine 3.2.0
+# Local Graph Engine 3.3.0
 
 A local, domain-neutral data workbench: inspect sources, choose a data model,
 produce evidence-backed entities and relationships, store them in SQLite, and
 query/export useful projections. No external application account is required.
 Original source files are never rewritten by ingestion.
+
+## Python calls and snapshots
+
+Re-ingest Python sources to capture calls such as `client.send()`. A `calls_reference` edge links the owner to an `attribute_call_reference` with path, line and attribute name. The receiver remains unresolved. Filter by reference kind when counting bare calls. Extra nodes and edges can increase database size.
+
+Logical hashing sorts canonical row strings per table and streams them into the digest. Identical logical contents retain their digest. New call evidence changes the contents.
 
 ## At a Glance
 

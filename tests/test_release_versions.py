@@ -1,7 +1,7 @@
 import importlib.util,json,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE="0.19.1"
+RELEASE="0.20.0"
 REVIEW_SPECIALISTS=("code-standards-review","pr-spec-delta-review")
 CONTRIBUTION_SPECIALISTS=("contribution-audit-integration","contribution-audit-delivery")
 SPECIALISTS=REVIEW_SPECIALISTS+CONTRIBUTION_SPECIALISTS
