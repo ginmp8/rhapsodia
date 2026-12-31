@@ -79,6 +79,21 @@ def _as_dict(value: Any) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def _json_structurally_equal(left: Any, right: Any) -> bool:
+    """Compare parsed JSON values without Python's bool/number coercions."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            _json_structurally_equal(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            _json_structurally_equal(a, b) for a, b in zip(left, right)
+        )
+    return left == right
+
+
 def _dig(obj: Any, *keys: str) -> Any:
     cur = obj
     for key in keys:
@@ -365,6 +380,9 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
     except InputError as exc:
         return _report("codex", "unknown", None, pin, [], [exc.code], _base_trace(ref), 0)
     parent_trace_sha = _sha256(raw_parent)
+    parent_session_metas = [
+        (idx, event) for idx, _, event in entries if event.get("type") == "session_meta"
+    ]
     if _has_copilot_signature(entries):
         return _report("codex", "unknown", None, pin, [], ["wrong_host"],
                        _base_trace(ref, parent_trace_sha), 0)
@@ -394,6 +412,16 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if not _is_uuid(parent_id):
             parent_reasons.append("invalid_parent_id")
             parent_id = None
+    if parent_id is not None and parent_session_metas:
+        if len(parent_session_metas) != 1:
+            parent_reasons.append("duplicate_parent_session_meta")
+        else:
+            parent_payload = parent_session_metas[0][1].get("payload")
+            if not isinstance(parent_payload, dict):
+                parent_reasons.append("invalid_parent_session_meta")
+            elif (not _is_uuid(parent_payload.get("id"))
+                  or parent_payload.get("id") != parent_id):
+                parent_reasons.append("mismatched_parent_session_meta")
     if parent_reasons:
         return _report("codex", "unknown", parent_id, pin, [], parent_reasons,
                        _base_trace(ref, parent_trace_sha), 0)
@@ -496,13 +524,21 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if not metas:
             reasons.append("missing_session_meta")
             continue
-        if len(metas) > 1:
+        if len(metas) > 2:
             reasons.append("duplicate_session_meta")
             continue
-        payload = _as_dict(metas[0][1].get("payload"))
+        payload_value = metas[0][1].get("payload")
+        if not isinstance(payload_value, dict):
+            reasons.append("invalid_child_metadata")
+            continue
+        payload = payload_value
         child_id = payload.get("id")
         if not _is_uuid(child_id):
             reasons.append("invalid_child_id")
+            continue
+        inherited_parent_meta = len(metas) == 2
+        if child_id == parent_id:
+            reasons.append("child_matches_parent")
             continue
         spawn_meta = _dig(payload, "source", "subagent", "thread_spawn")
         parent_links = [v for v in (_dig(spawn_meta, "parent_thread_id"),
@@ -510,18 +546,24 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if not parent_links:
             reasons.append("missing_parent_link")
             continue
-        if len(set(parent_links)) > 1:
+        if any(value != parent_links[0] for value in parent_links[1:]):
             reasons.append("conflicting_parent_link")
+            if inherited_parent_meta:
+                continue
         parent_link = parent_links[0]
         if not _is_uuid(parent_link):
             reasons.append("invalid_parent_link")
             continue
         if parent_link != parent_id:
             reasons.append("cross_parent")
+            if inherited_parent_meta:
+                continue
         path_values = [v for v in (payload.get("agent_path"), _dig(spawn_meta, "agent_path"))
                        if v is not None]
-        if len(set(path_values)) > 1:
+        if any(value != path_values[0] for value in path_values[1:]):
             reasons.append("conflicting_agent_path")
+            if inherited_parent_meta:
+                continue
         agent_path = path_values[0] if path_values else None
         if args.axis_map is None:
             continue
@@ -529,13 +571,40 @@ def _parse_codex(args: argparse.Namespace, pin: str) -> dict:
         if axis is None:
             reasons.append("invalid_agent_path")
             continue
+
+        if inherited_parent_meta:
+            # Compare the inherited payload only; outer record timestamps differ,
+            # while the worker trace digest below remains over the full raw JSONL.
+            if not parent_session_metas:
+                reasons.append("missing_parent_session_meta")
+                continue
+            if len(parent_session_metas) != 1:
+                reasons.append("duplicate_parent_session_meta")
+                continue
+            parent_payload = parent_session_metas[0][1].get("payload")
+            inherited_payload = metas[1][1].get("payload")
+            if not isinstance(parent_payload, dict):
+                reasons.append("invalid_parent_session_meta")
+                continue
+            if not _is_uuid(parent_payload.get("id")) or parent_payload.get("id") != parent_id:
+                reasons.append("mismatched_parent_session_meta")
+                continue
+            if (not isinstance(inherited_payload, dict)
+                    or not _json_structurally_equal(inherited_payload, parent_payload)):
+                reasons.append("unrelated_session_meta")
+                continue
+
         if child_id in children:
             reasons.append("duplicate_worker")
             continue
         if child_id not in spawned:
             reasons.append("unknown_child")
+            if inherited_parent_meta:
+                continue
         if axis in child_axes:
             reasons.append("duplicate_axis")
+            if inherited_parent_meta:
+                continue
         child_axes.add(axis)
 
         failed = any(_codex_failed(event) for _, _, event in child_entries)

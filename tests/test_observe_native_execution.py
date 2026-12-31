@@ -42,6 +42,8 @@ SYNTHETIC_MARKERS = (
     "SYNTHETIC_PROMPT_DO_NOT_EMIT",
     "SYNTHETIC_OPAQUE_REASON_DO_NOT_EMIT",
     "SYNTHETIC_CREDENTIAL_DO_NOT_EMIT",
+    "SYNTHETIC_PARENT_WORKSPACE",
+    "SYNTHETIC_PARENT_SESSION_META",
     "SYNTHETIC_STANDARDS_FINAL_OUTPUT_DO_NOT_EMIT",
     "SYNTHETIC_SPEC_FINAL_OUTPUT_DO_NOT_EMIT",
 )
@@ -123,6 +125,54 @@ def codex_child_records(child_id: str, parent_id: str, agent_path: str,
                 "content": [{"type": "output_text", "text": output_text}],
             },
         },
+    ]
+
+
+def codex_parent_meta_payload() -> dict:
+    return {
+        "id": PARENT_CODEX,
+        "cwd": "SYNTHETIC_PARENT_WORKSPACE",
+        "origin": "SYNTHETIC_PARENT_SESSION_META",
+    }
+
+
+def codex_0180_parent_records(parent_payload: dict | None = None) -> list[dict]:
+    return [
+        {
+            "type": "session_meta",
+            "timestamp": "2026-12-31T00:00:00Z",
+            "payload": copy.deepcopy(
+                parent_payload if parent_payload is not None else codex_parent_meta_payload()
+            ),
+        },
+        *codex_parent_records(),
+    ]
+
+
+def codex_0180_child_records(child_id: str, parent_id: str, agent_path: str,
+                             output_text: str, parent_payload: dict | None = None,
+                             inherited_payload: dict | None = None) -> list[dict]:
+    inherited_source = inherited_payload
+    if inherited_source is None:
+        inherited_source = parent_payload if parent_payload is not None else codex_parent_meta_payload()
+    inherited = copy.deepcopy(inherited_source)
+    own_payload = {
+        "id": child_id,
+        "parent_thread_id": parent_id,
+        "agent_path": agent_path,
+    }
+    return [
+        {
+            "type": "session_meta",
+            "timestamp": "2026-12-31T00:00:01Z",
+            "payload": own_payload,
+        },
+        {
+            "type": "session_meta",
+            "timestamp": "2026-12-31T00:00:02Z",
+            "payload": inherited,
+        },
+        *codex_child_records(child_id, parent_id, agent_path, output_text)[1:],
     ]
 
 
@@ -383,6 +433,18 @@ class SyntheticObservationParserTests(unittest.TestCase):
         ))
         return parent, standards, spec
 
+    def write_codex_0180_positive(self, prefix: str = "codex-0180"):
+        parent_payload = codex_parent_meta_payload()
+        parent = self.write_jsonl(f"{prefix}-parent.jsonl", codex_0180_parent_records(parent_payload))
+        standards = self.write_jsonl(f"{prefix}-standards.jsonl", codex_0180_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload,
+        ))
+        spec = self.write_jsonl(f"{prefix}-spec.jsonl", codex_0180_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT, parent_payload,
+        ))
+        return parent, standards, spec, parent_payload
+
     def test_codex_two_worker_trace_verifies_bindings_hashes_and_digest(self):
         parent, standards, spec = self.write_codex_positive()
         report, proc = self.run_parser(
@@ -417,6 +479,270 @@ class SyntheticObservationParserTests(unittest.TestCase):
         self.assertTrue(all(worker["status"] == "complete" for worker in workers.values()))
         for marker in SYNTHETIC_MARKERS:
             self.assertNotIn(marker, proc.stdout)
+
+    def test_codex_0180_ordered_inherited_parent_metadata_verifies_raw_hashes(self):
+        parent, standards, spec, _ = self.write_codex_0180_positive()
+        report, proc = self.run_parser(
+            "--host", "codex", "--parent", parent, "--child", standards,
+            "--child", spec, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP,
+        )
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["reasons"], [])
+        self.assertEqual(report["axes"], ["standards", "spec"])
+        self.assertEqual(
+            report["trace"]["sha256"], hashlib.sha256(parent.read_bytes()).hexdigest()
+        )
+        workers = {worker["axis"]: worker for worker in report["workers"]}
+        self.assertEqual(set(workers), {"standards", "spec"})
+        self.assertEqual(workers["standards"]["trace"], {
+            "ref": str(standards), "sha256": hashlib.sha256(standards.read_bytes()).hexdigest(),
+        })
+        self.assertEqual(workers["spec"]["trace"], {
+            "ref": str(spec), "sha256": hashlib.sha256(spec.read_bytes()).hexdigest(),
+        })
+        self.assertTrue(all(worker["status"] == "complete" for worker in workers.values()))
+        for marker in SYNTHETIC_MARKERS:
+            self.assertNotIn(marker, proc.stdout)
+
+    def test_codex_0180_inherited_metadata_rejects_ambiguous_or_unrelated_records(self):
+        _, _, _, parent_payload = self.write_codex_0180_positive("reject-base")
+        base_standards = codex_0180_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload,
+        )
+        base_spec = codex_0180_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT, parent_payload,
+        )
+
+        def observe(name, parent_records, standards_records, spec_records, axis_map=CODEX_AXIS_MAP):
+            parent_path = self.write_jsonl(f"{name}-parent.jsonl", parent_records)
+            standards_path = self.write_jsonl(f"{name}-standards.jsonl", standards_records)
+            spec_path = self.write_jsonl(f"{name}-spec.jsonl", spec_records)
+            return self.run_parser(
+                "--host", "codex", "--parent", parent_path,
+                "--child", standards_path, "--child", spec_path,
+                "--input-sha256", INPUT_DIGEST, "--axis-map-json", axis_map, expect=1,
+            )[0]
+
+        forged = copy.deepcopy(base_standards)
+        forged[1]["payload"]["origin"] = "SYNTHETIC_FORGED_PARENT_META"
+        report = observe("forged", codex_0180_parent_records(parent_payload), forged, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("unrelated_session_meta", report["reasons"])
+
+        duplicated_child_meta = copy.deepcopy(base_standards)
+        duplicated_child_meta[1]["payload"] = copy.deepcopy(duplicated_child_meta[0]["payload"])
+        report = observe(
+            "duplicate-child-meta", codex_0180_parent_records(parent_payload),
+            duplicated_child_meta, base_spec,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("unrelated_session_meta", report["reasons"])
+
+        swapped = copy.deepcopy(base_standards)
+        swapped[0], swapped[1] = swapped[1], swapped[0]
+        report = observe("swapped", codex_0180_parent_records(parent_payload), swapped, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("child_matches_parent", report["reasons"])
+
+        extra = copy.deepcopy(base_standards)
+        extra.insert(2, {"type": "session_meta", "payload": copy.deepcopy(parent_payload)})
+        report = observe("extra", codex_0180_parent_records(parent_payload), extra, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("duplicate_session_meta", report["reasons"])
+
+        report = observe("missing-parent-meta", codex_parent_records(), base_standards, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("missing_parent_session_meta", report["reasons"])
+
+        duplicated_parent = codex_0180_parent_records(parent_payload)
+        duplicated_parent.insert(1, copy.deepcopy(duplicated_parent[0]))
+        report = observe("duplicate-parent-meta", duplicated_parent, base_standards, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("duplicate_parent_session_meta", report["reasons"])
+
+        invalid_parent = codex_0180_parent_records(parent_payload)
+        invalid_parent[0]["payload"] = None
+        report = observe("invalid-parent-meta", invalid_parent, base_standards, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("invalid_parent_session_meta", report["reasons"])
+
+        mismatched_parent_payload = {**parent_payload, "id": OTHER_PARENT_CODEX}
+        report = observe(
+            "mismatched-parent-id", codex_0180_parent_records(mismatched_parent_payload),
+            base_standards, base_spec,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("mismatched_parent_session_meta", report["reasons"])
+
+        same_as_parent = codex_0180_child_records(
+            PARENT_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload,
+        )
+        report = observe("child-is-parent", codex_0180_parent_records(parent_payload), same_as_parent, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("child_matches_parent", report["reasons"])
+
+        missing_link = copy.deepcopy(base_standards)
+        missing_link[0]["payload"].pop("parent_thread_id")
+        report = observe("missing-child-parent-link", codex_0180_parent_records(parent_payload), missing_link, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("missing_parent_link", report["reasons"])
+
+        conflicting_link = copy.deepcopy(base_standards)
+        conflicting_link[0]["payload"]["source"] = {
+            "subagent": {"thread_spawn": {"parent_thread_id": OTHER_PARENT_CODEX}}
+        }
+        report = observe(
+            "conflicting-child-parent-link", codex_0180_parent_records(parent_payload),
+            conflicting_link, base_spec,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("conflicting_parent_link", report["reasons"])
+
+        conflicting_path = copy.deepcopy(base_standards)
+        conflicting_path[0]["payload"]["source"] = {
+            "subagent": {"thread_spawn": {"agent_path": "/root/spec"}}
+        }
+        report = observe("conflicting-child-path", codex_0180_parent_records(parent_payload), conflicting_path, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("conflicting_agent_path", report["reasons"])
+
+        unrelated_child = codex_0180_child_records(
+            OTHER_PARENT_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload,
+        )
+        report = observe("unrelated-child", codex_0180_parent_records(parent_payload), unrelated_child, base_spec)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("unknown_child", report["reasons"])
+
+        repeated = observe(
+            "replayed-child", codex_0180_parent_records(parent_payload), base_standards, base_standards,
+        )
+        self.assertEqual(repeated["status"], "blocked")
+        self.assertIn("duplicate_worker", repeated["reasons"])
+
+        repeated_axis_map = json.dumps({"/root/standards": "same", "/root/spec": "same"})
+        duplicate_axis = observe(
+            "duplicate-axis", codex_0180_parent_records(parent_payload), base_standards, base_spec,
+            repeated_axis_map,
+        )
+        self.assertEqual(duplicate_axis["status"], "blocked")
+        self.assertIn("duplicate_axis", duplicate_axis["reasons"])
+
+    def test_codex_0180_inherited_payload_match_is_type_sensitive(self):
+        parent_payload = codex_parent_meta_payload()
+        parent_payload["synthetic_number"] = 1
+        forged_payload = {**parent_payload, "synthetic_number": True}
+        parent = self.write_jsonl("typed-parent.jsonl", codex_0180_parent_records(parent_payload))
+        standards = self.write_jsonl("typed-standards.jsonl", codex_0180_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload, forged_payload,
+        ))
+        spec = self.write_jsonl("typed-spec.jsonl", codex_0180_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT, parent_payload,
+        ))
+        report, _ = self.run_parser(
+            "--host", "codex", "--parent", parent, "--child", standards,
+            "--child", spec, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("unrelated_session_meta", report["reasons"])
+
+    def test_codex_legacy_single_meta_rejects_self_spawn_and_invalid_present_parent_meta(self):
+        def observe(name, parent_records, child_id=STANDARDS_CODEX, expect=0):
+            parent = self.write_jsonl(f"{name}-parent.jsonl", parent_records)
+            standards = self.write_jsonl(f"{name}-standards.jsonl", codex_child_records(
+                child_id, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            ))
+            spec = self.write_jsonl(f"{name}-spec.jsonl", codex_child_records(
+                SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT,
+            ))
+            return self.run_parser(
+                "--host", "codex", "--parent", parent, "--child", standards,
+                "--child", spec, "--input-sha256", INPUT_DIGEST,
+                "--axis-map-json", CODEX_AXIS_MAP, expect=expect,
+            )[0]
+
+        self_spawn_parent = codex_parent_records()
+        self_spawn_parent[1]["item"]["receiver_thread_ids"] = [PARENT_CODEX]
+        self_spawn_parent[3]["item"]["receiver_thread_ids"] = [PARENT_CODEX, SPEC_CODEX]
+        report = observe("legacy-self-spawn", self_spawn_parent, PARENT_CODEX, expect=1)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("child_matches_parent", report["reasons"])
+
+        duplicated_parent = codex_0180_parent_records()
+        duplicated_parent.insert(1, copy.deepcopy(duplicated_parent[0]))
+        report = observe("legacy-duplicate-parent-meta", duplicated_parent, expect=1)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("duplicate_parent_session_meta", report["reasons"])
+
+        mismatched_parent = codex_0180_parent_records({
+            **codex_parent_meta_payload(), "id": OTHER_PARENT_CODEX,
+        })
+        report = observe("legacy-mismatched-parent-meta", mismatched_parent, expect=1)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("mismatched_parent_session_meta", report["reasons"])
+
+        # Legacy single-meta children remain valid when the parent has no meta.
+        report = observe("legacy-without-parent-meta", codex_parent_records())
+        self.assertEqual(report["status"], "verified")
+        self.assertEqual(report["reasons"], [])
+
+    def test_codex_0180_inherited_metadata_does_not_bypass_dispatch_wait_completion_or_input(self):
+        parent, standards, spec, parent_payload = self.write_codex_0180_positive("requirements-base")
+        standards_records = codex_0180_child_records(
+            STANDARDS_CODEX, PARENT_CODEX, "/root/standards", SYNTHETIC_STANDARDS_OUTPUT,
+            parent_payload,
+        )
+        spec_records = codex_0180_child_records(
+            SPEC_CODEX, PARENT_CODEX, "/root/spec", SYNTHETIC_SPEC_OUTPUT, parent_payload,
+        )
+
+        no_wait_parent = self.write_jsonl(
+            "requirements-no-wait-parent.jsonl", codex_0180_parent_records(parent_payload)[:-1],
+        )
+        no_wait_report, _ = self.run_parser(
+            "--host", "codex", "--parent", no_wait_parent, "--child", standards,
+            "--child", spec, "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP,
+            expect=1,
+        )
+        self.assertEqual(no_wait_report["status"], "partial")
+        self.assertIn("missing_wait", no_wait_report["reasons"])
+
+        missing_complete_records = [
+            record for record in standards_records
+            if not (record.get("type") == "event_msg" and record.get("payload", {}).get("type") == "task_complete")
+        ]
+        missing_complete = self.write_jsonl("requirements-missing-complete.jsonl", missing_complete_records)
+        missing_complete_report, _ = self.run_parser(
+            "--host", "codex", "--parent", parent, "--child", missing_complete,
+            "--child", spec, "--input-sha256", INPUT_DIGEST, "--axis-map-json", CODEX_AXIS_MAP,
+            expect=1,
+        )
+        self.assertEqual(missing_complete_report["status"], "partial")
+        self.assertIn("missing_task_complete", missing_complete_report["reasons"])
+
+        wrong_pin = "0" * 64
+        mismatch_report, _ = self.run_parser(
+            "--host", "codex", "--parent", parent, "--child", standards, "--child", spec,
+            "--input-sha256", wrong_pin, "--axis-map-json", CODEX_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(mismatch_report["status"], "blocked")
+        self.assertIn("input_digest_mismatch", mismatch_report["reasons"])
+
+        no_dispatch_parent = self.write_jsonl(
+            "requirements-no-dispatch-parent.jsonl", [{"type": "thread.started", "thread_id": PARENT_CODEX}],
+        )
+        no_dispatch_report, _ = self.run_parser(
+            "--host", "codex", "--mode", "composed", "--parent", no_dispatch_parent,
+            "--child", standards, "--child", spec, "--input-sha256", INPUT_DIGEST,
+            "--axis-map-json", CODEX_AXIS_MAP, expect=1,
+        )
+        self.assertEqual(no_dispatch_report["status"], "blocked")
+        self.assertIn("missing_dispatch", no_dispatch_report["reasons"])
 
     def test_copilot_two_worker_trace_verifies_links_order_and_selected_hashes(self):
         parent = self.write_jsonl("copilot-parent.jsonl", copilot_records())
