@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from dataclasses import asdict, dataclass
@@ -180,10 +181,55 @@ def iter_candidates(root: Path, root_is_file: bool) -> Iterable[Path]:
             path = base / filename
             if is_text_file(path):
                 yield path
+                continue
+            try:
+                mode = path.lstat().st_mode
+            except OSError:
+                continue
+            if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode) and not stat.S_ISLNK(mode):
+                yield path
+
+
+def read_regular_text(path: Path, max_file_bytes: int) -> tuple[str | None, str | None]:
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError:
+        try:
+            mode = path.lstat().st_mode
+        except OSError:
+            return None, "read-error"
+        if stat.S_ISLNK(mode):
+            return None, "symlink"
+        if not stat.S_ISREG(mode):
+            return None, "unsupported-type"
+        return None, "read-error"
+
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode):
+            return None, "unsupported-type"
+        if info.st_size > max_file_bytes:
+            return None, "too-large"
+        with os.fdopen(descriptor, "rb") as handle:
+            descriptor = -1
+            content = handle.read(max_file_bytes + 1)
+        if len(content) > max_file_bytes:
+            return None, "too-large"
+        return content.decode("utf-8", errors="ignore"), None
+    except OSError:
+        return None, "read-error"
+    finally:
+        if descriptor >= 0:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
 
 
 def scan_target(root: Path, *, max_file_bytes: int) -> dict:
-    root_is_file = root.is_file()
+    root_is_file = not root.is_dir()
     findings: list[Finding] = []
     skipped: list[Skipped] = []
     considered = 0
@@ -193,24 +239,27 @@ def scan_target(root: Path, *, max_file_bytes: int) -> dict:
         considered += 1
         rel_path = relative_name(path, root, root_is_file)
 
-        if path.is_symlink():
+        try:
+            path_info = path.lstat()
+        except OSError:
+            skipped.append(Skipped(rel_path, "read-error"))
+            continue
+        mode = path_info.st_mode
+        if stat.S_ISLNK(mode):
             skipped.append(Skipped(rel_path, "symlink"))
+            continue
+        if not stat.S_ISREG(mode):
+            skipped.append(Skipped(rel_path, "unsupported-type"))
             continue
         if root_is_file and not is_text_file(path):
             skipped.append(Skipped(rel_path, "unsupported-type"))
             continue
-        try:
-            size = path.stat().st_size
-        except OSError:
-            skipped.append(Skipped(rel_path, "read-error"))
-            continue
-        if size > max_file_bytes:
+        if path_info.st_size > max_file_bytes:
             skipped.append(Skipped(rel_path, "too-large"))
             continue
-        try:
-            content = path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            skipped.append(Skipped(rel_path, "read-error"))
+        content, reason = read_regular_text(path, max_file_bytes)
+        if reason is not None:
+            skipped.append(Skipped(rel_path, reason))
             continue
 
         scanned += 1
