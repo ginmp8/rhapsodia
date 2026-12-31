@@ -38,6 +38,16 @@ These observations refer to `codex-rs/ext/skills/src/` at commit
 that the installed client runs those bytes. Byte limits, pagination and previews
 do not establish a universal physical-line limit.
 
+Anthropic's official authoring guidance provides independent support for guarding
+against partial reads of supporting references. In [Avoid deeply nested
+references][anthropic-nesting], it explains that Claude may preview nested
+references with commands such as `head -100` and recommends direct links from
+`SKILL.md`. In [Structure longer reference files with a table of
+contents][anthropic-toc], it recommends a TOC at the top of reference files over
+100 lines so partial reads reveal their scope. This concerns supporting-reference
+navigation, not `SKILL.md` discovery or activation, and establishes no universal
+100-line loading cutoff.
+
 RhapsodIA's existing [Creator Juiced][creator-context] and [Booster][booster-context]
 policies reserve the first 100 physical lines of `SKILL.md` for the control plane.
 Their [Creator][creator-check] and [Booster][booster-check] validators count the
@@ -47,6 +57,12 @@ or an assertion that all harnesses count frontmatter. Adding a conventional
 `metadata.version` entry costs one physical line when a metadata mapping exists,
 two when absent, without adding activation guidance. No effect on activation has
 been measured; line cost alone does not demonstrate an activation regression.
+
+Both context-loading contracts also already require a semantic preview and a
+heading-derived navigation map within the first 40 lines of editable supporting
+Markdown over 100 physical lines. The official guidance supports the existing
+empirical mitigation; it supplies no measured activation impact and does not
+change this decision.
 
 ## Decision
 
@@ -90,12 +106,16 @@ permitted metadata field or an isolated bounded preview alone is insufficient.
 Official pages verified on 2026-12-31; Codex links are pinned to the commit above.
 Local contracts and validator source were inspected at repository base
 `c7183d179f4479889ca365c18b439791960c75cf`.
+The Anthropic guidance and both context-loading contracts were rechecked for this
+follow-up at ADR PR #84 head `947a2a9c19f2506e2e7a1792d88b2e64d6ab8e78`.
 
 [owner]: https://github.com/ginmp8/rhapsodia/issues/81#issuecomment-8262846566
 [spec]: https://agentskills.io/specification
 [opencode]: https://opencode.ai/docs/skills/#loading
 [openai]: https://learn.chatgpt.com/docs/build-skills
 [claude]: https://code.claude.com/docs/en/skills
+[anthropic-nesting]: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#avoid-deeply-nested-references
+[anthropic-toc]: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#structure-longer-reference-files-with-a-table-of-contents
 [cap]: https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/ext/skills/src/render.rs#L23-L29
 [truncate]: https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/ext/skills/src/render.rs#L1290-L1296
 [extension]: https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/ext/skills/src/extension.rs#L449-L494
