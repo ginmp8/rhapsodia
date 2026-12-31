@@ -168,9 +168,16 @@ or review that did not occur.
 This skill performs direct UI authoring only and never acts as a review
 orchestrator or independent review owner. Ownership: Mago owns
 planning/requirements handoff; Magia owns bounded authorized repository
-implementation; neither is an independent review owner. Code Review owns
-independent frozen diff review, with Code Standards Review owning standards and
-PR Spec Delta Review owning the normative spec. Perceptual Validation owns
+implementation; neither is an independent review owner. Code Review is
+the sole owner for combined independent frozen-diff review across two
+predeclared axes, Standards and Spec, accountable for routing its component
+axes, independent evidence, and synthesis; it is not a single-axis or
+exhaustive audit owner. Code Standards Review owns the Standards axis and PR
+Spec Delta Review owns the Spec axis; each is a standalone owner only for
+genuinely single-axis review requests, otherwise a component axis under
+combined Code Review. This skill does not activate for review-only work, split a
+combined review into independently owned handoffs, or orchestrate reviewers.
+Perceptual Validation owns
 comparable subjective visuals only; Test Oracle Engineering owns objective
 behavior/proof; Frontend AI Token Efficient owns AI-maintainability, frontend
 architecture, and runtime validation where applicable. Route review-only work
