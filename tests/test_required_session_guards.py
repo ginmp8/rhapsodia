@@ -136,7 +136,7 @@ class MemoryPurposeGuardTests(RequiredSessionGuardTests):
         self.assertEqual(v2['properties']['kind']['const'], 'lesson')
         self.assertEqual(v2['properties']['schema']['const'], 'workspace-knowledge-v2')
         catalog = json.loads((ROOT / 'marketplace/catalog.json').read_text())
-        self.assertEqual(catalog['plugin']['version'], '0.20.1')
+        self.assertEqual(catalog['plugin']['version'], '0.20.2')
 
 
 if __name__ == '__main__':

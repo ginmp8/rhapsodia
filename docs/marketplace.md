@@ -8,6 +8,7 @@
 
 ## Contents
 
+- 0.20.2 Codex native skill metadata
 - 0.20.1 stable release automation
 - 0.19.1 Blood scanner coverage and fail-closed input handling
 - 0.19.0 contribution audits and code review
@@ -46,6 +47,10 @@ rhapsodia
 ```
 
 ---
+
+## 0.20.2 Codex native skill metadata
+
+The [0.20.2 release](releases/0.20.2.md) adds the issue #78 Codex metadata projection. Canonical skills remain byte-identical to the pinned catalog; native no-model controls reported zero projected policy warnings.
 
 ## 0.20.1 stable release automation
 

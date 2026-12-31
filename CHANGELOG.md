@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.20.1] - Unreleased
+## [0.20.2] - Unreleased
+
+- Released issue #78's Codex native skill metadata projection. Native no-model controls reported 92 canonical skills, 18 interfaces and 68 policy warnings, then 92 projected skills, 86 interfaces and zero warnings. All 68 changed files were metadata-only; canonical skill files and the existing Deep Research projection remain unchanged. See the [release notes](docs/releases/0.20.2.md).
+
+## [0.20.1]
 
 - Added a stable publisher for version increases on main (#69). It checks both validation runs, compares the packaged ZIP with a local rebuild and binds publication to the original commit and draft ID. See the [release notes](docs/releases/0.20.1.md).
 

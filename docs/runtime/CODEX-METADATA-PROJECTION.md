@@ -1,6 +1,7 @@
 # Offline Codex skill metadata projection
 
-Issue #78 adds a Codex-only projection for the RhapsodIA 0.20.1 skill catalog.
+Issue #78 ships as a Codex-only projection in RhapsodIA 0.20.2, using the
+unchanged skill catalog pinned from RhapsodIA 0.20.1.
 Canonical `skills/*/agents/openai.yaml` files remain the source of truth. The
 projector preserves API intent in those files, maps the pinned `CHAT` entries
 to `CHATGPT` for Codex, and omits the pinned unsupported `api` product items.

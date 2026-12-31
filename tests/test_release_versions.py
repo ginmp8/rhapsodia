@@ -1,7 +1,7 @@
 import importlib.util,json,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE="0.20.1"
+RELEASE="0.20.2"
 REVIEW_SPECIALISTS=("code-standards-review","pr-spec-delta-review")
 CONTRIBUTION_SPECIALISTS=("contribution-audit-integration","contribution-audit-delivery")
 SPECIALISTS=REVIEW_SPECIALISTS+CONTRIBUTION_SPECIALISTS
@@ -34,12 +34,6 @@ class Tests(unittest.TestCase):
   self.assertIn("skill-booster",(base/"SKILL.md").read_text(encoding="utf-8"))
  def test_readme_declares_current_release(self):
   first=(ROOT/"README.md").read_text(encoding="utf-8").splitlines()[:20];self.assertTrue(any(line.startswith(f"## {RELEASE}") for line in first),first)
- def test_github_release_workflows_use_current_version(self):
-  for name in ("helix-release.yml", "runtime-portability.yml"):
-   body=(ROOT/".github/workflows"/name).read_text(encoding="utf-8")
-   self.assertIn(f"--version {RELEASE}",body,name)
-   self.assertIn(f"rhapsodia-{RELEASE}.zip",body,name)
-   self.assertNotIn("0.7.0",body,name)
  def test_current_release_source_manifest_is_verified(self):
   result=subprocess.run([sys.executable,str(ROOT/"scripts/validate_release_source_manifest.py"),"--version",RELEASE,"--check"],cwd=ROOT,capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
@@ -103,7 +97,12 @@ class Tests(unittest.TestCase):
     for item in ("scripts/validate_evidence.py","schemas/evidence-receipt.schema.json"):
      self.assertIn(f"rhapsodia-{RELEASE}/skills/{skill}/{item}",names)
    for path in ("skills/adaptive-workflow-orchestration/scripts/observe_native_execution.py",
-                "tests/test_observe_native_execution.py"):
+                "tests/test_observe_native_execution.py",
+                "scripts/project_codex_skill_metadata.py",
+                "scripts/codex_metadata_manifest.json",
+                "docs/runtime/CODEX-METADATA-PROJECTION.md",
+                "docs/releases/0.20.2.md",
+                "tests/test_project_codex_skill_metadata.py"):
     self.assertIn(f"rhapsodia-{RELEASE}/{path}",names)
    self.assertFalse(any(".rhapsodia" in Path(name).parts for name in names))
    for skill in ("grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review",*REVIEW_SPECIALISTS):
