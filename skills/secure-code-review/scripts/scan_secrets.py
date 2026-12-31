@@ -81,6 +81,28 @@ def is_text_file(path: Path) -> bool:
     return path.suffix.lower() in TEXT_EXTENSIONS or path.name.startswith(".")
 
 
+def is_link_or_reparse(path_info: os.stat_result) -> bool:
+    reparse_attribute = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    attributes = getattr(path_info, "st_file_attributes", 0)
+    return stat.S_ISLNK(path_info.st_mode) or bool(attributes & reparse_attribute)
+
+
+def relative_walk_error_path(filename: str | bytes | None, root: Path) -> str:
+    if filename is None:
+        return "."
+    try:
+        root_path = os.path.abspath(os.fspath(root))
+        error_path = os.path.abspath(os.fsdecode(filename))
+        relative = os.path.relpath(error_path, root_path)
+    except (OSError, ValueError):
+        return "."
+    if relative in (os.curdir, ""):
+        return "."
+    if relative == os.pardir or relative.startswith(os.pardir + os.sep) or os.path.isabs(relative):
+        return "."
+    return Path(relative).as_posix()
+
+
 def relative_name(path: Path, root: Path, root_is_file: bool) -> str:
     if root_is_file:
         return path.name
@@ -166,26 +188,52 @@ def scan_line(rel_path: str, line_number: int, line: str) -> list[Finding]:
     return [item[2] for item in accepted]
 
 
-def iter_candidates(root: Path, root_is_file: bool) -> Iterable[Path]:
+def iter_candidates(root: Path, root_is_file: bool, on_skip=None) -> Iterable[Path]:
     if root_is_file:
         yield root
         return
 
-    for current_root, dirnames, filenames in os.walk(root, followlinks=False):
+    def report_walk_error(error: OSError) -> None:
+        if on_skip is not None:
+            on_skip(relative_walk_error_path(error.filename, root), "read-error")
+
+    for current_root, dirnames, filenames in os.walk(
+        root, topdown=True, onerror=report_walk_error, followlinks=False,
+    ):
         base = Path(current_root)
-        dirnames[:] = sorted(
-            d for d in dirnames
-            if d not in IGNORE_DIRS and not (base / d).is_symlink()
-        )
+        walkable_dirs = []
+        for dirname in sorted(dirnames):
+            if dirname in IGNORE_DIRS:
+                continue
+            path = base / dirname
+            rel_path = relative_name(path, root, False)
+            try:
+                path_info = path.lstat()
+            except OSError:
+                if on_skip is not None:
+                    on_skip(rel_path, "read-error")
+                continue
+            if is_link_or_reparse(path_info):
+                if on_skip is not None:
+                    on_skip(rel_path, "symlink")
+                continue
+            if stat.S_ISDIR(path_info.st_mode):
+                walkable_dirs.append(dirname)
+            elif on_skip is not None:
+                on_skip(rel_path, "unsupported-type")
+        dirnames[:] = walkable_dirs
         for filename in sorted(filenames):
             path = base / filename
             if is_text_file(path):
                 yield path
                 continue
             try:
-                mode = path.lstat().st_mode
+                path_info = path.lstat()
             except OSError:
+                if on_skip is not None:
+                    on_skip(relative_name(path, root, False), "read-error")
                 continue
+            mode = path_info.st_mode
             if not stat.S_ISREG(mode) and not stat.S_ISDIR(mode) and not stat.S_ISLNK(mode):
                 yield path
 
@@ -229,37 +277,55 @@ def read_regular_text(path: Path, max_file_bytes: int) -> tuple[str | None, str 
 
 
 def scan_target(root: Path, *, max_file_bytes: int) -> dict:
-    root_is_file = not root.is_dir()
+    root = Path(root)
     findings: list[Finding] = []
-    skipped: list[Skipped] = []
-    considered = 0
+    skipped: dict[tuple[str, str], Skipped] = {}
     scanned = 0
 
-    for path in iter_candidates(root, root_is_file):
-        considered += 1
+    def record_skip(rel_path: str, reason: str) -> None:
+        skipped[(rel_path, reason)] = Skipped(rel_path, reason)
+
+    try:
+        root_info = root.lstat()
+    except OSError:
+        record_skip(root.name or ".", "read-error")
+        candidates: Iterable[Path] = ()
+    else:
+        if is_link_or_reparse(root_info):
+            record_skip(root.name or ".", "symlink")
+            candidates = ()
+        else:
+            root_is_file = not stat.S_ISDIR(root_info.st_mode)
+            candidates = iter_candidates(root, root_is_file, record_skip)
+
+    seen_candidates: set[str] = set()
+    for path in candidates:
         rel_path = relative_name(path, root, root_is_file)
+        if rel_path in seen_candidates:
+            continue
+        seen_candidates.add(rel_path)
 
         try:
             path_info = path.lstat()
         except OSError:
-            skipped.append(Skipped(rel_path, "read-error"))
+            record_skip(rel_path, "read-error")
             continue
         mode = path_info.st_mode
-        if stat.S_ISLNK(mode):
-            skipped.append(Skipped(rel_path, "symlink"))
+        if is_link_or_reparse(path_info):
+            record_skip(rel_path, "symlink")
             continue
         if not stat.S_ISREG(mode):
-            skipped.append(Skipped(rel_path, "unsupported-type"))
+            record_skip(rel_path, "unsupported-type")
             continue
         if root_is_file and not is_text_file(path):
-            skipped.append(Skipped(rel_path, "unsupported-type"))
+            record_skip(rel_path, "unsupported-type")
             continue
         if path_info.st_size > max_file_bytes:
-            skipped.append(Skipped(rel_path, "too-large"))
+            record_skip(rel_path, "too-large")
             continue
         content, reason = read_regular_text(path, max_file_bytes)
         if reason is not None:
-            skipped.append(Skipped(rel_path, reason))
+            record_skip(rel_path, reason)
             continue
 
         scanned += 1
@@ -271,7 +337,7 @@ def scan_target(root: Path, *, max_file_bytes: int) -> dict:
         deduped.values(),
         key=lambda item: (SEVERITY_ORDER[item.severity], item.path, item.line, item.rule, item.id),
     )
-    canonical_skipped = sorted(skipped, key=lambda item: (item.path, item.reason))
+    canonical_skipped = sorted(skipped.values(), key=lambda item: (item.path, item.reason))
     summary = {
         severity: sum(1 for finding in canonical_findings if finding.severity == severity)
         for severity in ("critical", "high", "medium", "low")
@@ -282,7 +348,7 @@ def scan_target(root: Path, *, max_file_bytes: int) -> dict:
         "target": str(root),
         "summary": summary,
         "scan_stats": {
-            "files_considered": considered,
+            "files_considered": scanned + len(canonical_skipped),
             "files_scanned": scanned,
             "files_skipped": len(canonical_skipped),
             "findings": len(canonical_findings),
@@ -343,7 +409,12 @@ def main() -> int:
     if args.max_file_bytes < 1:
         parser.error("--max-file-bytes must be >= 1")
     authored_root = Path(args.path).expanduser()
-    if authored_root.is_symlink(): parser.error(f"Refusing symbolic-link input target: {authored_root}")
+    try:
+        authored_is_link = is_link_or_reparse(authored_root.lstat())
+    except OSError:
+        authored_is_link = False
+    if authored_is_link:
+        parser.error(f"Refusing symbolic-link input target (symbolic links and reparse points are not scanned): {authored_root}")
     if not authored_root.exists(): parser.error(f"Path does not exist: {authored_root}")
     root = authored_root.resolve()
     payload = scan_target(root, max_file_bytes=args.max_file_bytes)

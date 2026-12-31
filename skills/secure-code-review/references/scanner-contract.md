@@ -11,14 +11,17 @@ The bundled scanners are deterministic supporting detectors. They increase cover
 ### Input and traversal
 
 - resolve the target root once;
-- do not follow symbolic-link files/directories outside the scan root;
+- do not follow symbolic links or filesystem reparse points; reject an explicitly selected root link;
 - traverse directory/file names in canonical lexical order;
+- record an inaccessible root or nested directory as a `read-error` skip; a scan with a traversal or metadata error is `partial`;
+- record a non-ignored directory symlink/reparse point as a `symlink` skip without traversing its target;
 - scan supported text-like files, including supported text files under common `build`, `dist`, `bin`, `obj`, and `target` output directories;
-- continue to ignore dependency/VCS/runtime caches such as `.git`, `node_modules`, and virtual environments;
-- skip over-size/read-error candidates and report them;
+- continue to intentionally exclude dependency/VCS/runtime caches such as `.git`, `node_modules`, and virtual environments from coverage counts;
+- skip over-size, read-error, and supported-name metadata failures and report them;
 - include `.blood` sources and packages as supported text candidates;
 - report an explicitly selected unsupported file as `partial` with one `unsupported-type` skip;
 - exclude unsupported names from directory counts. Compare the requested inventory with supported scope before claiming coverage.
+- keep skipped paths relative to the scan root; a root traversal error uses `.`. Never copy an absolute walk error path into `skipped`.
 
 ### Detection invariants
 
@@ -50,7 +53,9 @@ Stable skip reasons:
 
 `symlink | unsupported-type | too-large | read-error`
 
-`complete` means no supported working-tree text candidate was skipped after discovery. It does not include Git history, remote logs, container images, unsupported binaries, or external systems.
+`files_considered` equals `files_scanned + files_skipped`. The field names remain unchanged for schema compatibility; a skipped directory traversal or directory link is included in `files_skipped`. Intentionally ignored directories and unsupported regular-file names are excluded from all three counts.
+
+`complete` means no supported working-tree text candidate, required directory traversal, or in-scope metadata/read operation was skipped after discovery. It does not include Git history, remote logs, container images, unsupported binaries, or external systems. The link and file-type checks reduce unsafe traversal/read behavior but do not prove race-free behavior against concurrent filesystem replacement.
 
 ## Git history scanner
 

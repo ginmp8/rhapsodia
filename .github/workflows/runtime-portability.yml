@@ -24,6 +24,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Stdlib runtime and protocol tests
         run: python -I -S -B -m unittest discover -s skills/runtime-harness/tests -p "test_*.py" -v
+      - name: Secure code scanner traversal regressions
+        run: python -S -B -m unittest discover -s tests -p 'test_secure_code_review.py' -v
       - name: Operational context behavior and package contract
         run: |
           python -I -S -B -m unittest discover -s skills/operational-context/tests -p "test_*.py" -v

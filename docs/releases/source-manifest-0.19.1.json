@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "70656f2928e89883fe66d0ccacc5431ba813c49c7dfe3d13ce41768ed06bad0b",
+  "sha256": "911c969137ff7c2268facd47fd81cbd947535108978db9f5746049ae42807e56",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -54,7 +54,7 @@
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
-      "sha256": "e80d3740d35b8af51bdf0575f65c20595d32a07f6a276052b16c5bf7b63b29ca"
+      "sha256": "aca31e3892ba95a5264909c8eb34ca560586d2788f794a0c20f48b1b19d5718b"
     },
     {
       "path": ".gitignore",
@@ -8338,7 +8338,7 @@
     },
     {
       "path": "skills/secure-code-review/references/scanner-contract.md",
-      "sha256": "b100ccf5268259edae3a4ff1d4c667fdc2462cf557124eb7ebc4d1a2a2c0bc59"
+      "sha256": "fcaaf5404be1887013a0e30d008531b5446d320d7f42b182709d070fe8a07e05"
     },
     {
       "path": "skills/secure-code-review/references/security-policy.md",
@@ -8362,7 +8362,7 @@
     },
     {
       "path": "skills/secure-code-review/scripts/scan_secrets.py",
-      "sha256": "aacab9d698b931e91167fb613aad8e95dd1e39e9acc66ec6571b1b87b2b3732e"
+      "sha256": "96d98377752e285a7c8784b612b06de9d742fd25df36a7afeeed06f92ed7c4b1"
     },
     {
       "path": "skills/secure-code-review/scripts/validate_history_scan_result.py",
@@ -11798,7 +11798,7 @@
     },
     {
       "path": "tests/test_secure_code_review.py",
-      "sha256": "7f63c3907cf07361407c6c820ef405ea9392f0138312af5d63bf4c21e54a7635"
+      "sha256": "bfe5babb98c863a58a2a73aecf91b2f30f09d16a51d54020ee9d55dd061c74c4"
     },
     {
       "path": "tests/test_skill_descriptions.py",
