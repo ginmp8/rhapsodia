@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "139152ca422e46852b6e21f32c0f17dd6c0b73f68aeb488a176eb071fc6e0d50",
+  "sha256": "9d8a62ad636328f85ed3616b805754170293533dbf6ed4f491445046292c1359",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -66,7 +66,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0f4c9843486b8b9e4882fa0ac202f3915efb0fa1d2ea9b1f19f97add86d71f0e"
+      "sha256": "d8a6916c1c9dbc586bd9361bd8e6ae7cc0df921bc98372a605f657bff95d4c83"
     },
     {
       "path": "LICENSE",
@@ -1770,7 +1770,7 @@
     },
     {
       "path": "skills/bug-security-hunter/scripts/package_skill.py",
-      "sha256": "59878ddab36157186566ead4ebfbb00ae5817976b4ff95563fcba5c5747c9318"
+      "sha256": "0fc34e4ea7fecccebf093e40f0aceda4e44c7ea6a29bbd19c84037646d47a186"
     },
     {
       "path": "skills/bug-security-hunter/scripts/self_test_reproducibility.py",
@@ -8366,7 +8366,7 @@
     },
     {
       "path": "skills/secure-code-review/scripts/scan_git_history.py",
-      "sha256": "7e9503d88022a361c62f75ee0083f5d25aabb989e93d64aca485b5ac00e3c9c2"
+      "sha256": "22339167c23f3bfa17cc7375646975613a6511e5747596d61329a528b3996e03"
     },
     {
       "path": "skills/secure-code-review/scripts/scan_secrets.py",
@@ -11757,6 +11757,10 @@
       "sha256": "437ee7a4b216a82e300f67e70cd006d3441649a15182397ff1ae8e5f02b37be1"
     },
     {
+      "path": "tests/test_bug_security_packaging.py",
+      "sha256": "98e1636ff91f032f4eee178fec229d8e6b8aed80f5da2cef9539c33cc40fd484"
+    },
+    {
       "path": "tests/test_capability_routing.py",
       "sha256": "71acd07bff398cbe4a811081ebfbd88f1b45e4258b2ff73d70ac59c8c1e299ea"
     },
@@ -11814,7 +11818,7 @@
     },
     {
       "path": "tests/test_secure_code_review.py",
-      "sha256": "bfe5babb98c863a58a2a73aecf91b2f30f09d16a51d54020ee9d55dd061c74c4"
+      "sha256": "3252e84c8a4f9ada6e6e5d4f9bc0d300d8eac3c349360aaf9800d1d02f93f8a6"
     },
     {
       "path": "tests/test_skill_descriptions.py",

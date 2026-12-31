@@ -47,13 +47,17 @@ def atomic_write(path: Path, text: str, *, input_root: Path):
         raise
 
 def scan(repo: Path, revision: str) -> dict:
+    if (not revision.strip() or (revision.startswith('-') and revision != '--all')
+            or re.search(r'[\x00-\x1f\x7f-\x9f]', revision)):
+        raise RuntimeError('Invalid revision selector')
+    selectors = ['--all'] if revision == '--all' else ['--end-of-options', revision]
     git=shutil.which('git')
     if not git: raise RuntimeError('git executable is unavailable')
     probe=subprocess.run([git,'-C',str(repo),'rev-parse','--is-inside-work-tree'],text=True,capture_output=True)
     if probe.returncode!=0 or probe.stdout.strip()!='true': raise RuntimeError('target is not a readable Git work tree')
-    cmd=[git,'-c','core.quotePath=false','-C',str(repo),'log',revision,f'--format={COMMIT_PREFIX}%H','--no-color','-p','--no-ext-diff','--no-textconv','--unified=0','--','.']
+    cmd=[git,'-c','core.quotePath=false','-C',str(repo),'log',f'--format={COMMIT_PREFIX}%H','--no-color','-p','--no-ext-diff','--no-textconv','--unified=0',*selectors,'--','.']
     p=subprocess.run(cmd,text=True,capture_output=True,errors='replace')
-    if p.returncode!=0: raise RuntimeError(p.stderr.strip() or f'git log failed with exit {p.returncode}')
+    if p.returncode!=0: raise RuntimeError(f'git log failed with exit {p.returncode}')
     commit=''; path=''; new_line=None
     commits=set(); files=set(); added_lines=0; findings=[]
     for raw in p.stdout.splitlines():
