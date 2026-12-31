@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from graph_adapters import scan
 import graph_engine as ge
-from graph_store import apply_patches
+from graph_store import apply_patches, logical_hash
+from contextlib import closing
 from graph_access import execute_query
 
 
@@ -184,6 +185,20 @@ class AttributeCallReferenceTests(unittest.TestCase):
         db = self.root / 'same_line.db'
         ge.init_db(db)
         apply_patches(db, result['patches'])
+        stats = execute_query(db, {'operation': 'stats'})
+        self.assertEqual(stats['kinds']['attribute_call_reference'], 2)
+        self.assertEqual(stats['relations']['calls_reference'], 2)
+
+    def test_reapplying_same_attribute_patch_preserves_count_and_logical_digest(self):
+        result, _ = self.scan_files({'x.py': 'def caller(obj):\n    return obj.repeat().repeat()\n'})
+        db = self.root / 'graph.db'
+        ge.init_db(db)
+        apply_patches(db, result['patches'])
+        with closing(ge.connect(db)) as con:
+            before = logical_hash(con)
+        apply_patches(db, result['patches'])
+        with closing(ge.connect(db)) as con:
+            self.assertEqual(logical_hash(con), before)
         stats = execute_query(db, {'operation': 'stats'})
         self.assertEqual(stats['kinds']['attribute_call_reference'], 2)
         self.assertEqual(stats['relations']['calls_reference'], 2)
