@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.19.1] - 2026-12-31
+
+### Changed
+- The `secure-code-review` working-tree secret scanner includes Blood source and package candidates, reports explicitly selected unsupported files, and fails closed on unsupported or special-file inputs with bounded traversal.
+- Added focused regression coverage for Blood detections and unsupported/special-file handling.
+- Prepared package metadata and generated host manifests for 0.19.1. No new capabilities, skills, or dependencies were added; no claim is made that issue #63 is fixed.
+
+### Scope
+- Candidate source preparation only. No Git tag or release publication was created.
+
 ## [0.19.0] - 2026-12-30
 
 ### Added
