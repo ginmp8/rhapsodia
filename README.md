@@ -1,6 +1,10 @@
 # RhapsodIA
 
-## 0.20.0 candidate — Python call evidence and snapshot hashing
+## 0.20.1 candidate — Stable release automation
+
+The [publisher for #69](docs/releases/0.20.1.md) checks both main-branch workflows and rebuilds the release ZIP before publication. Pull requests run read-only validation. All 92 skill packages are unchanged.
+
+## 0.20.0 — Python call evidence and snapshot hashing
 
 [Local Graph Engine 3.3.0](skills/local-graph-engine/README.md) records Python attribute calls without resolving receivers and streams canonical snapshot hashing. CI also checks strict YAML frontmatter with a pinned test-only parser. The candidate retains 92 skills and eight native profiles. See the [measurements and limits](docs/releases/0.20.0.md).
 

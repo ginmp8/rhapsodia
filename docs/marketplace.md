@@ -8,7 +8,7 @@
 
 ## Contents
 
-- 0.20.0 graph and frontmatter candidate
+- 0.20.1 stable release automation
 - 0.19.1 Blood scanner coverage and fail-closed input handling
 - 0.19.0 contribution audits and code review
 - 0.18.0 deterministic PR audits
@@ -47,9 +47,13 @@ rhapsodia
 
 ---
 
-## 0.20.0 graph and frontmatter candidate
+## 0.20.1 stable release automation
 
-The [0.20.0 candidate](releases/0.20.0.md) includes Local Graph Engine 3.3.0 and a strict YAML test gate. The parser is confined to tests.
+The [0.20.1 candidate](releases/0.20.1.md) adds publication checks for the release ZIP and keeps all 92 skill packages unchanged.
+
+## 0.20.0 graph and frontmatter
+
+The [0.20.0 release](releases/0.20.0.md) includes Local Graph Engine 3.3.0 and a strict YAML test gate. The parser is confined to tests.
 
 ## 0.19.1 Blood scanner coverage and fail-closed input handling
 

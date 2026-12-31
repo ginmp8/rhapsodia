@@ -1,0 +1,71 @@
+name: Publish stable RhapsodIA
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  admission:
+    if: >-
+      github.repository == 'ginmp8/rhapsodia' && github.event.repository.fork == false &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.created == false && github.event.after == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      receipt: ${{ steps.check.outputs.receipt }}
+      bundle: ${{ steps.bundle.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - run: python -S -B -m unittest tests.test_stable_publisher tests.test_stable_publisher_transport
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I -S -B scripts/stable_publisher.py admit
+      - id: bundle
+        if: steps.check.outputs.receipt != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/stable/
+          if-no-files-found: error
+          retention-days: 1
+
+  publisher:
+    needs: admission
+    if: needs.admission.outputs.receipt != '' && needs.admission.outputs.bundle != ''
+    concurrency:
+      group: rhapsodia-stable-publication
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.admission.outputs.bundle }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/stable
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RECEIPT: ${{ needs.admission.outputs.receipt }}
+        run: python -I -S -B scripts/stable_publisher.py publish
