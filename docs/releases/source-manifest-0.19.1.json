@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "911c969137ff7c2268facd47fd81cbd947535108978db9f5746049ae42807e56",
+  "sha256": "c3275d997b96113db5e2a062c219dba26e3cd4239dc2504c51e44506d98a1c2d",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -458,7 +458,7 @@
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/observe_native_execution.py",
-      "sha256": "4fd72a84516059df48fe3545d7af2ed767cc7b53aab795cffd6e4577a953f2be"
+      "sha256": "f1bfb19443fc13bf0c390a6810350618051483b23d8ed5ee7b77e232daca3983"
     },
     {
       "path": "skills/adaptive-workflow-orchestration/scripts/validate_dynamic_workflow.py",
@@ -11774,7 +11774,7 @@
     },
     {
       "path": "tests/test_observe_native_execution.py",
-      "sha256": "50383b67f7acc53393b3804867fddaec14598b22110c972ce329543c6368153a"
+      "sha256": "a919144721a7a435dfa3d92be5f0b8198ba37c15b9b0279b069b1f2904102fd6"
     },
     {
       "path": "tests/test_release_legal_notices.py",
