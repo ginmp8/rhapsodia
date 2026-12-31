@@ -1,0 +1,2443 @@
+{
+  "schema": "rhapsodia.codex-skill-metadata-projection.v1",
+  "issue": "rhapsodia#78",
+  "package": "rhapsodia-0.20.1",
+  "host": "codex",
+  "source_provenance": {
+    "package_metadata_file": "inputs/package-metadata.json",
+    "package_metadata_sha256": "53736d556a54b143676f5170df4cf574e4cf5902c3c15bf334ff5ba66909c676",
+    "task_manifest_sha256": "63d3143c12b055b6792b49fdaa005122cace0887f8ad6f0edebbf969027a2ff1",
+    "audit_file": "inputs/audit.md",
+    "audit_sha256": "35029a1d2249bf8a8f308a2eceee9ea567e3b365ae0a2dc9ce5ba346f9735f5a",
+    "existing_deep_research_projection_file": "inputs/projection.py",
+    "existing_deep_research_projection_sha256": "8707a7bee659525ab1bb9419bb96636d0e26a18fdb13b5466bcb1f0ec0892081",
+    "released_yaml_count": 86,
+    "canonical_source_modified": false,
+    "source_archive_supplied": false
+  },
+  "policy": {
+    "hosts": [
+      "codex"
+    ],
+    "chat_mapping": {
+      "source_scalar": "CHAT",
+      "projected_scalar": "CHATGPT",
+      "preserve_quote_style": true,
+      "preserve_indent": true
+    },
+    "api_handling": {
+      "codex_native_action": "omit exact unsupported api product item",
+      "requires_verified_source_provenance": true,
+      "canonical_source_intent_preserved": true,
+      "replacement_product": null
+    },
+    "adds_scope": false,
+    "changes_allow_implicit_invocation": false,
+    "preserves_all_other_bytes": true,
+    "deep_research_existing_projection_untouched": true,
+    "canonical_files_untouched": true,
+    "native_loader_validated": false
+  },
+  "counts": {
+    "inventory": 86,
+    "affected": 68,
+    "unaffected": 18,
+    "chat_mapped_to_chatgpt": 43,
+    "chat_quoted_variants": 10,
+    "api_omitted_in_codex_projection": 25,
+    "no_policy_products": 18
+  },
+  "affected_skills": [
+    "adaptive-workflow-orchestration",
+    "api-resource-security",
+    "application-security-audit",
+    "archify-review",
+    "authentication-session-security",
+    "authorization-tenant-security",
+    "branch-reconciliation",
+    "browser-boundary-security",
+    "bug-security-hunter",
+    "checkpoint-convergence",
+    "code-review",
+    "code-standards-review",
+    "context-architect",
+    "contribution-audit-integration",
+    "database-credential-security",
+    "decision-engine",
+    "deep-research-suite",
+    "dependency-supply-chain-security",
+    "deployment-exposure-security",
+    "deterministic-pr-audit",
+    "discernment-nudge",
+    "documentation-quality",
+    "domain-modeling",
+    "frontend-ai-token-efficient",
+    "grill-me",
+    "grill-with-docs",
+    "grilling",
+    "karpathy-guidelines",
+    "llm-wiki-maintainer",
+    "local-graph-engine",
+    "local-graph-explorer",
+    "magia",
+    "mago",
+    "migration-conflict-analyzer",
+    "modern-dotnet-engineering",
+    "nomia",
+    "nuget-package-updater",
+    "operational-context",
+    "pdf-workbench",
+    "perceptual-validation",
+    "pr-spec-delta-review",
+    "reproducibility-engineer",
+    "research-traceability",
+    "retro",
+    "reverse-engineering",
+    "rhapsodia-workspace",
+    "secure-code-review",
+    "security-and-governance-review",
+    "sequential-work-packaging",
+    "skill-change-gate",
+    "skill-cleanup-and-simplification",
+    "skill-consistency-repair",
+    "skill-evolution",
+    "skill-hardening",
+    "skill-harness",
+    "skill-hypothesis-discovery",
+    "skill-improver",
+    "skill-package-architecture-review",
+    "skill-prompt-and-activation-review",
+    "skill-quality-reviewer",
+    "skill-testing-and-validation",
+    "software-improvement-loop",
+    "streamlit",
+    "systematic-debugging",
+    "thinking-token-efficient",
+    "visual-code-intelligence",
+    "wayfinder",
+    "web-input-output-security"
+  ],
+  "affected_source_to_projected": {
+    "67b0c4136161952d36bc8d1c826dac8890a09bf80258f3867b2b0e3004734ca4": "e2de3c5d4d8fa7ebe031df025c52b025f0f75bc6af45c22ee8994bfcc1bff877",
+    "faa7d41cbbb323596786ac16ac6abdd08c41649123acd50bbee9fdb139b2250a": "0669e7802848e2cb2f79ee26e0e4c41b2348e66a1e80e16529147f283c09a99a",
+    "5c35e84351711936dbe39be45866a13432fe0954122fef78ea6b1b8953ee7cbc": "265270cc53b0c24d0b3879bb2b17eb6a63a5f4b150e3db47cd910da0761d41da",
+    "0d9226d1ed342ad7c7a61348284b7362ce2f9826ba95a042efc41ea801f2fd2f": "6e9b02f5ebb3167e1b8385a1ded433830d25d3c9480668658566b313dd9c20f3",
+    "1b90c04d04e8a8ab4338b842d872c6e18f60f069642948547b4c9d074c18409d": "7415f64462a2b6c824cb0e2afa2375415bda2a4fd81aeff657fb39a6a5c35406",
+    "603df579095e4e3545242939ec515ceda426e3320f7ee7e885c302b15fbf7bb4": "a3bf1856d0e2fa6225c582f974b41ffe9159467f2106e277219386ef2b670d79",
+    "db3fd7e1ab89f81285eb7996d33616bd4bdaf9b4348232d865f57a25d41bd388": "bcb68101d81ba37087d3b55bec86f475a355643a1e862a40cf3fed9e0af8ccbe",
+    "d7c498cb9370aed76ae38feba6ce680f703f42b05635855b4de0853831372b76": "5c53c93a3b147644cf4d952be9d89137dc9e218de281c8e7d6943b16fa28c41d",
+    "47614be151cde033453e8b9d09f366afb932957a7317e76c94ec15cb9c867d57": "928c0d8e03822f8b6f912d648c120d8806adaa2e17cd7b552128f169a817cf83",
+    "bb7fb194ea9ca53a0c534d069e32d7028247b982dab4adc3e62adaa5528f8933": "fd8cbc886bb93c07fbbd07b202aca068a253a739e75b33b99ffa12d036c111d5",
+    "510f5492e767447745454c992965c33b08e824eed6a44145ffe498aee6360841": "a3f5bae94bda66eefa0814ffecac96ebeb1b9aa071a7498ba69292f4cb792316",
+    "dffa153bcae18edc744c626058178e1182b715957b0321cb9dfde3072729eb19": "d40f8aafa208569aa5c031e77e135a47c2e4d7f3ef00cda7288356d58b8ee3e1",
+    "75616f0cb2b2c31f13cee0d79935da0930c27f895bf9fb0e0854b653131c277f": "46cf6a8389d71f2ae1d3c5355ab9ba375f032743a05046d1f0b2b258f2bc2655",
+    "91b6b102d8ba6590a70b06690c7278f12f3a753092ff78413de80f7edd575bd8": "5a79bf7a1ec1483b6739800d45aee6d1bdb2ad3ca79ccea2a0b6ad7aae40ee4b",
+    "61df1b3d071b8b37e6ee55ca7738ef10d49d4ad17da0c38053e0bf5d48288495": "12c3698aa7bdfecd8fbc02675068d2f7429208ad28804500f82a25eef462fb09",
+    "66f808a89d6b31808be675016af82c8920adb519927dd45f62df92ddf9bc853a": "e4fb73501b6e03df4cd0774faada8c26ab0f423102a71e3abf21d38c607c1d11",
+    "f30252b5add48073dc259e41edbb68a926eec54b2ed7e611b267a1c81f1791cf": "ebec61ea1da01a342d1de7f383b4cda91b0043df7226d18d066e4427f08de800",
+    "de3cb0675b7c82cf773f6c33c8251bb38680d8235516eadbcc51e27d720ec0f0": "bcf503ff186b079d467782e0ee641a3f143f3bf700bf9a06078cfccaaed9ecae",
+    "82276577fe1a8ad4ad4438182d265f6608f4bc1e840a01ce597c163541521e39": "56e64f8457af5d3e64541c95085fdbef370b2ff37b241ab8835147095d1d49cb",
+    "90e226211b1fa95663be242fc16982569f8e2e3adea5edabc1c3a25f3c050ab3": "e5d024d929ebfde9b25e13157543166f4aa32b549950d459499a987a93f55583",
+    "272e82810aeb6e25140b7070e88c3d349d8e65a1e1a2b1a16e864b95a2e499e3": "ee512c2497facd798b14a246761733e7b81d03ce2a933fa5b9d86cf09f72938b",
+    "817bc1be9002322ec8bea0df4d24c6e6a068d079678b9ef8d9acad42930d1247": "594cf463b6d6498eb1e63ffbf5d26af987c8c1406b5973133d1a61b6b0fc6161",
+    "35bfbc22bd227f3f12a999b1dbc7bdfa9fa12a3312d258a349d471473a05c6e9": "bf0afb3da71f5dd07cf90c39be14c94f6ac1f4f9e87d262bc4eefc315328b219",
+    "a496fe9b86f7be9ae23844b6ee2fdc2eae9e7eccbf893f4b8d75fb28e4776653": "395f92dc0976619295d9ab55db5b25150c05b38748b49dabf2a82c14b95e62d2",
+    "4204ad3c73472df9cef62e4ec903f8b36d98a2d96401a957db0df3f49974ea7a": "2e8988f6474da9573921c101d44234317e37463960646c419a61d9596021c102",
+    "76d70131623699b369c7f204b792dc3ebac491cf9060855ab7835a6585266c27": "a0ec87cc908e98231bae0329dbaecabdd95a0d9805f0209c7792c3e5dd8db4af",
+    "2da6150518fcb50d0613c37890adec9a9d833a70291055353833a0540032676d": "9d6fe999163f2e032436b64923c8203e116af91d440d4041c8c597196088b68a",
+    "9c2532adda6d807461d7363d4aa53e415a667ff71da29cdfe5b4cd4c1508f5dd": "d86ea18dd0d164e45fa92762955a950f16b19e10d8cbf109d9cbf4c5a682df02",
+    "5f0facd3d5ba9595dd634c4a0749c269f858738d7d4078302010bb803e761d64": "c95295e525a107d75fde519708f41d5b0adc1477a87efe528819603166c00100",
+    "f00923015df167569128683cca8ccdd739d021b4bfd87a3d8bb51a3c6fd58233": "86ebf569533b2434789b13dd22bea258d979f67a51e2bb0044a29f627b72cb1b",
+    "32e90666e6dd6831d7ce6dad2e4d18fce6ccc0116a80bd2685ca7f0aaf4b0f4c": "53b1924aabba9d4a5a5f4ea4e6eaf7ec73721382f7a315951081c2e451973e42",
+    "91ee1dbab156403175626c3eb3432cd82e3801ee3921c1073054eb6c9cb4c3c1": "1f07d9cd106072f7ad08f2dcd29e289f9823d43101fde8b9d00ef71f6a757ebe",
+    "342d387ddefce4267313390b92383af4245aaabe30e3a3dc91e605f6357ac068": "9ffcb5845d9dcbd70a834703a50be7cc0a30c2f6b27256caa3d792ab3483f6e1",
+    "eac7ef98f338bc08f43212ea986fce072979789e368580afae8c0c22e64084f9": "c9ac79cb34addb78812e5fd3f1c06d6cdd78633ae8152a9eddba961146f04244",
+    "c9d5d992b1d1fbabdbdfe9f3a0724fd3c0b76cdbc98002361aa85b0e4f66885f": "a74f634090f6687fe0d9e76daa2b437e378bd18e4f5e0e0562d1e7a95b86b1ca",
+    "615f6f9c9e9610c46d745fd78ec368c3e4edb472c6cfa537732d100d69f49fd5": "9bf8616642d44d0a3469344097da32eb23521d385ffb02811799ba59efc46e9d",
+    "00ead2b70f3b66dbfc0c39df0cbd2ac3369a706995f907aa1d13300234b7ae89": "29c3dfae7a6681e0d413017a3cbb9abe37164fd37c353b9ce410de33e7258315",
+    "7e4a521184b03b7c470735bd15183c351b758441d769824b5d07aa5f565b49e9": "a8c810ef9b5a0d92ca9b3f088ba976ce426374f7df39b8ffb55572e59fafeb0b",
+    "8b9d74f11e059f8a10d07a35b554f34e8968e7f0c3f1a0f0bfad4f5ba08a984e": "01e751493fe4857aae23e4c32b17465513a4f060a68992985f3c3756d1d4c7ad",
+    "8d1f3453185663dec64b21918e1da43c5da207673b2d5f9edca773659ed32e20": "47b70dfa3698d0742c96d6fa86afae53e7c4834163e98ce50a2152355f644b51",
+    "5d66de2b8d59d12f34ff3558d0deb4144ec87a25dea557ba15dccc859fdbe252": "64f368c347dcc94f567b590a4560aacb27b4b575bb0c30e9e0ba9b827dce8b8f",
+    "51e67f2260d75c34c9a6a614c8ac73d9ecd7fd8ef0a828c417008009f786fe12": "27a4dea09fb9b303bc8ad45f4c35aa56a41b00abedbbd0381797607e8016974e",
+    "226af8859331301b4f2e60f82a42d0f299ae92471fb430f70ee94b6b8cbc5dd5": "b56db8f4968421cccecb6c84ea638022d425921ef0bb5dbfd853abcf60bd485d",
+    "3c9839fe2c9f5c7c0296dfab56db137733c5c342e0bd979f02f56cd0e6b211fb": "403f4555722d0a62c8141816152cdec491fc1391e88d712a70f0a4dd847fccd8",
+    "6c6bd9f03276262cbfa3ca9263a0ba2255148f1549fc6859101dfbd492cce8bc": "2d077b46c32bbea11182ba1ace1393162adb4e3e3fae767ad73aaf86c620acf0",
+    "8aabd2b24f4d2cfca7d4f5deb58207a9002907b7a4ec6e42c83d4b86bf97c753": "7f97fa23e57f14ccd5bd30c127ce276080f934c64f5274a91b8bff1636d252a2",
+    "c872caf14cc38907706b076b68e76e31a063afa5d7ab2da5138fa0c4be87a754": "836ef4561e57bfed9a40a4a937f051bedc92a6e0f909bf1d798d6e31f8daeb49",
+    "84c676337141e0d83e6bd4e1e644f3f1692440054d61ada7e9d658993d27e20d": "e0fa0bafc64464d5a57d830f9f38f1497018f0ed6d34c63a019d4d766d454bdc",
+    "40ab1e2fd8d74965ad9ba8eb617abf53a034bd15139feb1f5438183f266fd04a": "8ab7e51eb61d7123ee8b79ac18b796790624a5effd77981dec04bbac8b2d3223",
+    "eeb81ab792586a77a1324094add4ee7e3f13ab2ee0cb12720ca5a73f9107fd56": "f172f107e41b058984117b3e254a0920e2f50cd8c301e0cbb7a8d97a1087dc84",
+    "540f04f925a5a77e93bd86bce261fc04a5948ef2d41949fc4dc020f2a37072de": "707d3835dbce4abb0cf911ca0daa30d7dbc7e76bd28e1c395cf188a2fb37c60a",
+    "d27934ac0503148e100049ccb9bb29c720904409b165932a92dce9e562035ac1": "9e8d20fe28250fb96caf8522c68810e4fac1c2892781ebb92e5032d39244e0ba",
+    "7a62ff99a07c28f92dc63cc6c6ed2d13ce4dd2bdfd393b6cb39b76ed0559f0e0": "6e8fe550366e3c973cfa44cfcef318766f2f5564eaaf567b3de5da4554ed3e19",
+    "4daa7b1195bfc2f74b1bda350f2be6be1e125215dd101863eb283c6d7328fb53": "698195820fb67a010139df2e5536a84a8bc26f1e359d8c6175ed7f2ecdda04e3",
+    "ff54611d3ec352b2b25bbf61b29ba87da7df30e529edb7126deffbcfba973210": "f315dc7db03be16d73ab68fb189872c3229a14a1b3d750692b33def67b4a354c",
+    "67efcdd337af368f94447e8ec842f0d5ae5102aae52b260736be31bffe1528e0": "e091449d112d43be3e3a48674a40665e59cfd61d8218fe33b8dea447d8e70633",
+    "d6fc2079461235376312a3b3a87da930c2dad231e1621a904eb64662fd4c79e7": "48b03c2bbf9b96bef9d77232a6eceff0b58c1a542d65a4e95d3e00605a033665",
+    "8919e243f675f03394def981af341a75758206c8442313e19593fcf015582c8e": "35058fe088267d8ab228aa97f9495ae0a41ec8da2a54837c1d6c82e0f8220171",
+    "731efa03b0aec41c133afe734c37e9b932f88c37d54e0e8209d6319352f80bc7": "9a4ee9d33d19a501fe6efbf9fa35ccb116329758676249d388a5bcf9cd8c2edf",
+    "a7dfd3e0614742ce60884d6827b71725b3b56ad96a0cc93a3a208cdd7ebee6fd": "6a8e4c7e54403eed6111309ca507cf5b3cc7bca27a5ba5cd6d5b80fbb82a715a",
+    "28585dc8a61604d33d8ba080e792064593db3c9e5658e046e75ba0dc1b6d0094": "775694a5e2e31e66bb99c91a28583ac3e100326b5152ad1d13ea128ef0071dd7",
+    "2bf6cfdbbdd7605138f4b88b2643c17d67b43cceb60b98e25089ab3e44aa2135": "3d5dffc7a32e32e285874d5262680ff331f31f2a3a0aa2b64230bf282368aa8b",
+    "749d952a47a8c0ce32e3ed0fc1ad0120d142f36ffa89cb2cad665acab14aeb73": "8ff9c8a847f6454e3644b2713703262e5fc0cb846ae336919250b14c12eefc2a",
+    "907159a2aaea7d0c62a02219c97b38c2a3858ef8fe5bf14ee2a030d15d8a60f4": "ba76eed2dd22401002dc95b886f18da4a2c6d507ccb7ff0bcb9ca3aea9ddd1d5",
+    "ef4ab20dd863db89315e876c9a85ad1042702815f1f4c9dae609a266f754d145": "3876dc0fa7b7dc587fc5f5b841b37932164e0369622f77f46786d0c6040f21d6",
+    "0a720ee2793861431f251242d937fdb14818f81377c3c37a75d44994b0dcb6f7": "11a9c87991038050477414bbf87470e00d46c4e91e6949995c6b2643275bcf29",
+    "33a074ec4e2788a001c5ee536d0fc673d4725a56cba80d464a0b2a6c69495446": "c46cb7b860a8348993420a91ab2b9b7c15dd9c2c54e18606da66f04ef88568b1",
+    "d3e872aa69cc1ac5b800a54699fa728908331b415a33eac000464b68059ac0cc": "edf48e9f7f39e67d7c137338d17dde319d0823b363e7aa4bd303a5dc6608620c"
+  },
+  "inventory": [
+    {
+      "skill": "adaptive-workflow-orchestration",
+      "canonical_path": "rhapsodia-0.20.1/skills/adaptive-workflow-orchestration/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--adaptive-workflow-orchestration--agents--openai.yaml",
+      "source_sha256": "67b0c4136161952d36bc8d1c826dac8890a09bf80258f3867b2b0e3004734ca4",
+      "projected_sha256": "e2de3c5d4d8fa7ebe031df025c52b025f0f75bc6af45c22ee8994bfcc1bff877",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "agent-design",
+      "canonical_path": "rhapsodia-0.20.1/skills/agent-design/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--agent-design--agents--openai.yaml",
+      "source_sha256": "4e4732bde6c0d045c067dd7419625f2a1ea093d2098cb81ad9bc665933f4ef07",
+      "projected_sha256": "4e4732bde6c0d045c067dd7419625f2a1ea093d2098cb81ad9bc665933f4ef07",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "api-resource-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/api-resource-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--api-resource-security--agents--openai.yaml",
+      "source_sha256": "faa7d41cbbb323596786ac16ac6abdd08c41649123acd50bbee9fdb139b2250a",
+      "projected_sha256": "0669e7802848e2cb2f79ee26e0e4c41b2348e66a1e80e16529147f283c09a99a",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "application-security-audit",
+      "canonical_path": "rhapsodia-0.20.1/skills/application-security-audit/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--application-security-audit--agents--openai.yaml",
+      "source_sha256": "5c35e84351711936dbe39be45866a13432fe0954122fef78ea6b1b8953ee7cbc",
+      "projected_sha256": "265270cc53b0c24d0b3879bb2b17eb6a63a5f4b150e3db47cd910da0761d41da",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "archify-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/archify-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--archify-review--agents--openai.yaml",
+      "source_sha256": "0d9226d1ed342ad7c7a61348284b7362ce2f9826ba95a042efc41ea801f2fd2f",
+      "projected_sha256": "6e9b02f5ebb3167e1b8385a1ded433830d25d3c9480668658566b313dd9c20f3",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "audit-spec-implementation",
+      "canonical_path": "rhapsodia-0.20.1/skills/audit-spec-implementation/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--audit-spec-implementation--agents--openai.yaml",
+      "source_sha256": "6ea57565d74b353e1e544f82bf2ff843e0b7313144d3feb25d5cccf7e1a0c62c",
+      "projected_sha256": "6ea57565d74b353e1e544f82bf2ff843e0b7313144d3feb25d5cccf7e1a0c62c",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "authentication-session-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/authentication-session-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--authentication-session-security--agents--openai.yaml",
+      "source_sha256": "1b90c04d04e8a8ab4338b842d872c6e18f60f069642948547b4c9d074c18409d",
+      "projected_sha256": "7415f64462a2b6c824cb0e2afa2375415bda2a4fd81aeff657fb39a6a5c35406",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "authorization-tenant-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/authorization-tenant-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--authorization-tenant-security--agents--openai.yaml",
+      "source_sha256": "603df579095e4e3545242939ec515ceda426e3320f7ee7e885c302b15fbf7bb4",
+      "projected_sha256": "a3bf1856d0e2fa6225c582f974b41ffe9159467f2106e277219386ef2b670d79",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "branch-reconciliation",
+      "canonical_path": "rhapsodia-0.20.1/skills/branch-reconciliation/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--branch-reconciliation--agents--openai.yaml",
+      "source_sha256": "db3fd7e1ab89f81285eb7996d33616bd4bdaf9b4348232d865f57a25d41bd388",
+      "projected_sha256": "bcb68101d81ba37087d3b55bec86f475a355643a1e862a40cf3fed9e0af8ccbe",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "browser-boundary-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/browser-boundary-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--browser-boundary-security--agents--openai.yaml",
+      "source_sha256": "d7c498cb9370aed76ae38feba6ce680f703f42b05635855b4de0853831372b76",
+      "projected_sha256": "5c53c93a3b147644cf4d952be9d89137dc9e218de281c8e7d6943b16fa28c41d",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "bug-security-hunter",
+      "canonical_path": "rhapsodia-0.20.1/skills/bug-security-hunter/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--bug-security-hunter--agents--openai.yaml",
+      "source_sha256": "47614be151cde033453e8b9d09f366afb932957a7317e76c94ec15cb9c867d57",
+      "projected_sha256": "928c0d8e03822f8b6f912d648c120d8806adaa2e17cd7b552128f169a817cf83",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "capability-discovery",
+      "canonical_path": "rhapsodia-0.20.1/skills/capability-discovery/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--capability-discovery--agents--openai.yaml",
+      "source_sha256": "b7f06d5acb4c8e0333c7faf49f3fd2b165c56358240af73307e9e271b108078e",
+      "projected_sha256": "b7f06d5acb4c8e0333c7faf49f3fd2b165c56358240af73307e9e271b108078e",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "causal-behavior-auditor",
+      "canonical_path": "rhapsodia-0.20.1/skills/causal-behavior-auditor/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--causal-behavior-auditor--agents--openai.yaml",
+      "source_sha256": "5598e9658e638f501d73c12dad0b6f9d26482c513810e23ac73f905e028f18a2",
+      "projected_sha256": "5598e9658e638f501d73c12dad0b6f9d26482c513810e23ac73f905e028f18a2",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "checkpoint-convergence",
+      "canonical_path": "rhapsodia-0.20.1/skills/checkpoint-convergence/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--checkpoint-convergence--agents--openai.yaml",
+      "source_sha256": "bb7fb194ea9ca53a0c534d069e32d7028247b982dab4adc3e62adaa5528f8933",
+      "projected_sha256": "fd8cbc886bb93c07fbbd07b202aca068a253a739e75b33b99ffa12d036c111d5",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "code-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/code-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--code-review--agents--openai.yaml",
+      "source_sha256": "510f5492e767447745454c992965c33b08e824eed6a44145ffe498aee6360841",
+      "projected_sha256": "a3f5bae94bda66eefa0814ffecac96ebeb1b9aa071a7498ba69292f4cb792316",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "code-standards-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/code-standards-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--code-standards-review--agents--openai.yaml",
+      "source_sha256": "dffa153bcae18edc744c626058178e1182b715957b0321cb9dfde3072729eb19",
+      "projected_sha256": "d40f8aafa208569aa5c031e77e135a47c2e4d7f3ef00cda7288356d58b8ee3e1",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "context-architect",
+      "canonical_path": "rhapsodia-0.20.1/skills/context-architect/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--context-architect--agents--openai.yaml",
+      "source_sha256": "75616f0cb2b2c31f13cee0d79935da0930c27f895bf9fb0e0854b653131c277f",
+      "projected_sha256": "46cf6a8389d71f2ae1d3c5355ab9ba375f032743a05046d1f0b2b258f2bc2655",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "contribution-audit-integration",
+      "canonical_path": "rhapsodia-0.20.1/skills/contribution-audit-integration/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--contribution-audit-integration--agents--openai.yaml",
+      "source_sha256": "91b6b102d8ba6590a70b06690c7278f12f3a753092ff78413de80f7edd575bd8",
+      "projected_sha256": "5a79bf7a1ec1483b6739800d45aee6d1bdb2ad3ca79ccea2a0b6ad7aae40ee4b",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "contribution-audit",
+      "canonical_path": "rhapsodia-0.20.1/skills/contribution-audit/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--contribution-audit--agents--openai.yaml",
+      "source_sha256": "bf2c8e8dcfc5f7f94ade72ceb18d9e20f620a21a982baa89c7f47aae46cccfe0",
+      "projected_sha256": "bf2c8e8dcfc5f7f94ade72ceb18d9e20f620a21a982baa89c7f47aae46cccfe0",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "database-credential-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/database-credential-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--database-credential-security--agents--openai.yaml",
+      "source_sha256": "61df1b3d071b8b37e6ee55ca7738ef10d49d4ad17da0c38053e0bf5d48288495",
+      "projected_sha256": "12c3698aa7bdfecd8fbc02675068d2f7429208ad28804500f82a25eef462fb09",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "decision-engine",
+      "canonical_path": "rhapsodia-0.20.1/skills/decision-engine/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--decision-engine--agents--openai.yaml",
+      "source_sha256": "66f808a89d6b31808be675016af82c8920adb519927dd45f62df92ddf9bc853a",
+      "projected_sha256": "e4fb73501b6e03df4cd0774faada8c26ab0f423102a71e3abf21d38c607c1d11",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "deep-research-suite",
+      "canonical_path": "rhapsodia-0.20.1/skills/deep-research-suite/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--deep-research-suite--agents--openai.yaml",
+      "source_sha256": "f30252b5add48073dc259e41edbb68a926eec54b2ed7e611b267a1c81f1791cf",
+      "projected_sha256": "ebec61ea1da01a342d1de7f383b4cda91b0043df7226d18d066e4427f08de800",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "dependency-supply-chain-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/dependency-supply-chain-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--dependency-supply-chain-security--agents--openai.yaml",
+      "source_sha256": "de3cb0675b7c82cf773f6c33c8251bb38680d8235516eadbcc51e27d720ec0f0",
+      "projected_sha256": "bcf503ff186b079d467782e0ee641a3f143f3bf700bf9a06078cfccaaed9ecae",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "deployment-exposure-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/deployment-exposure-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--deployment-exposure-security--agents--openai.yaml",
+      "source_sha256": "82276577fe1a8ad4ad4438182d265f6608f4bc1e840a01ce597c163541521e39",
+      "projected_sha256": "56e64f8457af5d3e64541c95085fdbef370b2ff37b241ab8835147095d1d49cb",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "deterministic-pr-audit",
+      "canonical_path": "rhapsodia-0.20.1/skills/deterministic-pr-audit/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--deterministic-pr-audit--agents--openai.yaml",
+      "source_sha256": "90e226211b1fa95663be242fc16982569f8e2e3adea5edabc1c3a25f3c050ab3",
+      "projected_sha256": "e5d024d929ebfde9b25e13157543166f4aa32b549950d459499a987a93f55583",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "discernment-nudge",
+      "canonical_path": "rhapsodia-0.20.1/skills/discernment-nudge/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--discernment-nudge--agents--openai.yaml",
+      "source_sha256": "272e82810aeb6e25140b7070e88c3d349d8e65a1e1a2b1a16e864b95a2e499e3",
+      "projected_sha256": "ee512c2497facd798b14a246761733e7b81d03ce2a933fa5b9d86cf09f72938b",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "documentation-quality",
+      "canonical_path": "rhapsodia-0.20.1/skills/documentation-quality/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--documentation-quality--agents--openai.yaml",
+      "source_sha256": "817bc1be9002322ec8bea0df4d24c6e6a068d079678b9ef8d9acad42930d1247",
+      "projected_sha256": "594cf463b6d6498eb1e63ffbf5d26af987c8c1406b5973133d1a61b6b0fc6161",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "domain-modeling",
+      "canonical_path": "rhapsodia-0.20.1/skills/domain-modeling/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--domain-modeling--agents--openai.yaml",
+      "source_sha256": "35bfbc22bd227f3f12a999b1dbc7bdfa9fa12a3312d258a349d471473a05c6e9",
+      "projected_sha256": "bf0afb3da71f5dd07cf90c39be14c94f6ac1f4f9e87d262bc4eefc315328b219",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "frontend-ai-token-efficient",
+      "canonical_path": "rhapsodia-0.20.1/skills/frontend-ai-token-efficient/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--frontend-ai-token-efficient--agents--openai.yaml",
+      "source_sha256": "a496fe9b86f7be9ae23844b6ee2fdc2eae9e7eccbf893f4b8d75fb28e4776653",
+      "projected_sha256": "395f92dc0976619295d9ab55db5b25150c05b38748b49dabf2a82c14b95e62d2",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "grill-me",
+      "canonical_path": "rhapsodia-0.20.1/skills/grill-me/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--grill-me--agents--openai.yaml",
+      "source_sha256": "4204ad3c73472df9cef62e4ec903f8b36d98a2d96401a957db0df3f49974ea7a",
+      "projected_sha256": "2e8988f6474da9573921c101d44234317e37463960646c419a61d9596021c102",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "grill-with-docs",
+      "canonical_path": "rhapsodia-0.20.1/skills/grill-with-docs/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--grill-with-docs--agents--openai.yaml",
+      "source_sha256": "76d70131623699b369c7f204b792dc3ebac491cf9060855ab7835a6585266c27",
+      "projected_sha256": "a0ec87cc908e98231bae0329dbaecabdd95a0d9805f0209c7792c3e5dd8db4af",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "grilling",
+      "canonical_path": "rhapsodia-0.20.1/skills/grilling/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--grilling--agents--openai.yaml",
+      "source_sha256": "2da6150518fcb50d0613c37890adec9a9d833a70291055353833a0540032676d",
+      "projected_sha256": "9d6fe999163f2e032436b64923c8203e116af91d440d4041c8c597196088b68a",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "implementation-reachability-auditor",
+      "canonical_path": "rhapsodia-0.20.1/skills/implementation-reachability-auditor/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--implementation-reachability-auditor--agents--openai.yaml",
+      "source_sha256": "58e326a5451a8adf4f0041dc778c05168cee72e6a9e0e47e09b1886fab7ef271",
+      "projected_sha256": "58e326a5451a8adf4f0041dc778c05168cee72e6a9e0e47e09b1886fab7ef271",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "json-prompt-engineering",
+      "canonical_path": "rhapsodia-0.20.1/skills/json-prompt-engineering/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--json-prompt-engineering--agents--openai.yaml",
+      "source_sha256": "3f6e6ffb42a81475b7803bcd391241fb2b09083fe0a9156fa41a3de3f3960f7c",
+      "projected_sha256": "3f6e6ffb42a81475b7803bcd391241fb2b09083fe0a9156fa41a3de3f3960f7c",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "karpathy-guidelines",
+      "canonical_path": "rhapsodia-0.20.1/skills/karpathy-guidelines/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--karpathy-guidelines--agents--openai.yaml",
+      "source_sha256": "9c2532adda6d807461d7363d4aa53e415a667ff71da29cdfe5b4cd4c1508f5dd",
+      "projected_sha256": "d86ea18dd0d164e45fa92762955a950f16b19e10d8cbf109d9cbf4c5a682df02",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "llm-wiki-maintainer",
+      "canonical_path": "rhapsodia-0.20.1/skills/llm-wiki-maintainer/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--llm-wiki-maintainer--agents--openai.yaml",
+      "source_sha256": "5f0facd3d5ba9595dd634c4a0749c269f858738d7d4078302010bb803e761d64",
+      "projected_sha256": "c95295e525a107d75fde519708f41d5b0adc1477a87efe528819603166c00100",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "local-graph-engine",
+      "canonical_path": "rhapsodia-0.20.1/skills/local-graph-engine/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--local-graph-engine--agents--openai.yaml",
+      "source_sha256": "f00923015df167569128683cca8ccdd739d021b4bfd87a3d8bb51a3c6fd58233",
+      "projected_sha256": "86ebf569533b2434789b13dd22bea258d979f67a51e2bb0044a29f627b72cb1b",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "local-graph-explorer",
+      "canonical_path": "rhapsodia-0.20.1/skills/local-graph-explorer/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--local-graph-explorer--agents--openai.yaml",
+      "source_sha256": "32e90666e6dd6831d7ce6dad2e4d18fce6ccc0116a80bd2685ca7f0aaf4b0f4c",
+      "projected_sha256": "53b1924aabba9d4a5a5f4ea4e6eaf7ec73721382f7a315951081c2e451973e42",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "magia",
+      "canonical_path": "rhapsodia-0.20.1/skills/magia/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--magia--agents--openai.yaml",
+      "source_sha256": "91ee1dbab156403175626c3eb3432cd82e3801ee3921c1073054eb6c9cb4c3c1",
+      "projected_sha256": "1f07d9cd106072f7ad08f2dcd29e289f9823d43101fde8b9d00ef71f6a757ebe",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "mago",
+      "canonical_path": "rhapsodia-0.20.1/skills/mago/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--mago--agents--openai.yaml",
+      "source_sha256": "342d387ddefce4267313390b92383af4245aaabe30e3a3dc91e605f6357ac068",
+      "projected_sha256": "9ffcb5845d9dcbd70a834703a50be7cc0a30c2f6b27256caa3d792ab3483f6e1",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "migration-conflict-analyzer",
+      "canonical_path": "rhapsodia-0.20.1/skills/migration-conflict-analyzer/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--migration-conflict-analyzer--agents--openai.yaml",
+      "source_sha256": "eac7ef98f338bc08f43212ea986fce072979789e368580afae8c0c22e64084f9",
+      "projected_sha256": "c9ac79cb34addb78812e5fd3f1c06d6cdd78633ae8152a9eddba961146f04244",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "modern-dotnet-engineering",
+      "canonical_path": "rhapsodia-0.20.1/skills/modern-dotnet-engineering/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--modern-dotnet-engineering--agents--openai.yaml",
+      "source_sha256": "c9d5d992b1d1fbabdbdfe9f3a0724fd3c0b76cdbc98002361aa85b0e4f66885f",
+      "projected_sha256": "a74f634090f6687fe0d9e76daa2b437e378bd18e4f5e0e0562d1e7a95b86b1ca",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "nomia",
+      "canonical_path": "rhapsodia-0.20.1/skills/nomia/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--nomia--agents--openai.yaml",
+      "source_sha256": "615f6f9c9e9610c46d745fd78ec368c3e4edb472c6cfa537732d100d69f49fd5",
+      "projected_sha256": "9bf8616642d44d0a3469344097da32eb23521d385ffb02811799ba59efc46e9d",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "nuget-package-updater",
+      "canonical_path": "rhapsodia-0.20.1/skills/nuget-package-updater/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--nuget-package-updater--agents--openai.yaml",
+      "source_sha256": "00ead2b70f3b66dbfc0c39df0cbd2ac3369a706995f907aa1d13300234b7ae89",
+      "projected_sha256": "29c3dfae7a6681e0d413017a3cbb9abe37164fd37c353b9ce410de33e7258315",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "operational-context",
+      "canonical_path": "rhapsodia-0.20.1/skills/operational-context/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--operational-context--agents--openai.yaml",
+      "source_sha256": "7e4a521184b03b7c470735bd15183c351b758441d769824b5d07aa5f565b49e9",
+      "projected_sha256": "a8c810ef9b5a0d92ca9b3f088ba976ce426374f7df39b8ffb55572e59fafeb0b",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "pdf-workbench",
+      "canonical_path": "rhapsodia-0.20.1/skills/pdf-workbench/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--pdf-workbench--agents--openai.yaml",
+      "source_sha256": "8b9d74f11e059f8a10d07a35b554f34e8968e7f0c3f1a0f0bfad4f5ba08a984e",
+      "projected_sha256": "01e751493fe4857aae23e4c32b17465513a4f060a68992985f3c3756d1d4c7ad",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "perceptual-validation",
+      "canonical_path": "rhapsodia-0.20.1/skills/perceptual-validation/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--perceptual-validation--agents--openai.yaml",
+      "source_sha256": "8d1f3453185663dec64b21918e1da43c5da207673b2d5f9edca773659ed32e20",
+      "projected_sha256": "47b70dfa3698d0742c96d6fa86afae53e7c4834163e98ce50a2152355f644b51",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "pr-spec-delta-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/pr-spec-delta-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--pr-spec-delta-review--agents--openai.yaml",
+      "source_sha256": "5d66de2b8d59d12f34ff3558d0deb4144ec87a25dea557ba15dccc859fdbe252",
+      "projected_sha256": "64f368c347dcc94f567b590a4560aacb27b4b575bb0c30e9e0ba9b827dce8b8f",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "prompt-architect",
+      "canonical_path": "rhapsodia-0.20.1/skills/prompt-architect/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--prompt-architect--agents--openai.yaml",
+      "source_sha256": "7c74aa226e6ec1d91fca8606f2e588a43938370ee007c21c717e484e0336e02d",
+      "projected_sha256": "7c74aa226e6ec1d91fca8606f2e588a43938370ee007c21c717e484e0336e02d",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "regression-parity-auditor",
+      "canonical_path": "rhapsodia-0.20.1/skills/regression-parity-auditor/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--regression-parity-auditor--agents--openai.yaml",
+      "source_sha256": "3a2f3976bd9af6edae61362d5a80fad692d8aed39e899258390c3b6411db6672",
+      "projected_sha256": "3a2f3976bd9af6edae61362d5a80fad692d8aed39e899258390c3b6411db6672",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "reproducibility-engineer",
+      "canonical_path": "rhapsodia-0.20.1/skills/reproducibility-engineer/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--reproducibility-engineer--agents--openai.yaml",
+      "source_sha256": "51e67f2260d75c34c9a6a614c8ac73d9ecd7fd8ef0a828c417008009f786fe12",
+      "projected_sha256": "27a4dea09fb9b303bc8ad45f4c35aa56a41b00abedbbd0381797607e8016974e",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "research-traceability",
+      "canonical_path": "rhapsodia-0.20.1/skills/research-traceability/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--research-traceability--agents--openai.yaml",
+      "source_sha256": "226af8859331301b4f2e60f82a42d0f299ae92471fb430f70ee94b6b8cbc5dd5",
+      "projected_sha256": "b56db8f4968421cccecb6c84ea638022d425921ef0bb5dbfd853abcf60bd485d",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "retro",
+      "canonical_path": "rhapsodia-0.20.1/skills/retro/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--retro--agents--openai.yaml",
+      "source_sha256": "3c9839fe2c9f5c7c0296dfab56db137733c5c342e0bd979f02f56cd0e6b211fb",
+      "projected_sha256": "403f4555722d0a62c8141816152cdec491fc1391e88d712a70f0a4dd847fccd8",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "reverse-engineering",
+      "canonical_path": "rhapsodia-0.20.1/skills/reverse-engineering/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--reverse-engineering--agents--openai.yaml",
+      "source_sha256": "6c6bd9f03276262cbfa3ca9263a0ba2255148f1549fc6859101dfbd492cce8bc",
+      "projected_sha256": "2d077b46c32bbea11182ba1ace1393162adb4e3e3fae767ad73aaf86c620acf0",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "rhapsodia-workspace",
+      "canonical_path": "rhapsodia-0.20.1/skills/rhapsodia-workspace/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--rhapsodia-workspace--agents--openai.yaml",
+      "source_sha256": "8aabd2b24f4d2cfca7d4f5deb58207a9002907b7a4ec6e42c83d4b86bf97c753",
+      "projected_sha256": "7f97fa23e57f14ccd5bd30c127ce276080f934c64f5274a91b8bff1636d252a2",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "runtime-harness",
+      "canonical_path": "rhapsodia-0.20.1/skills/runtime-harness/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--runtime-harness--agents--openai.yaml",
+      "source_sha256": "a5bee29c7522583734117c4a5e273043405c9dc92c890bf93de578f658a0255b",
+      "projected_sha256": "a5bee29c7522583734117c4a5e273043405c9dc92c890bf93de578f658a0255b",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "secure-code-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/secure-code-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--secure-code-review--agents--openai.yaml",
+      "source_sha256": "c872caf14cc38907706b076b68e76e31a063afa5d7ab2da5138fa0c4be87a754",
+      "projected_sha256": "836ef4561e57bfed9a40a4a937f051bedc92a6e0f909bf1d798d6e31f8daeb49",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "security-and-governance-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/security-and-governance-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--security-and-governance-review--agents--openai.yaml",
+      "source_sha256": "84c676337141e0d83e6bd4e1e644f3f1692440054d61ada7e9d658993d27e20d",
+      "projected_sha256": "e0fa0bafc64464d5a57d830f9f38f1497018f0ed6d34c63a019d4d766d454bdc",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "sequential-work-packaging",
+      "canonical_path": "rhapsodia-0.20.1/skills/sequential-work-packaging/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--sequential-work-packaging--agents--openai.yaml",
+      "source_sha256": "40ab1e2fd8d74965ad9ba8eb617abf53a034bd15139feb1f5438183f266fd04a",
+      "projected_sha256": "8ab7e51eb61d7123ee8b79ac18b796790624a5effd77981dec04bbac8b2d3223",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-benchmark",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-benchmark/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-benchmark--agents--openai.yaml",
+      "source_sha256": "ff191e9360741cdf4cf7e5483cf9802d8e38635cede8bd2a0c08357f7f77dcb4",
+      "projected_sha256": "ff191e9360741cdf4cf7e5483cf9802d8e38635cede8bd2a0c08357f7f77dcb4",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-booster",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-booster/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-booster--agents--openai.yaml",
+      "source_sha256": "8d2eaf2bf313dab51b13347bb300f368c205854414dc3106f4ce8ae4bbc040e4",
+      "projected_sha256": "8d2eaf2bf313dab51b13347bb300f368c205854414dc3106f4ce8ae4bbc040e4",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-change-gate",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-change-gate/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-change-gate--agents--openai.yaml",
+      "source_sha256": "eeb81ab792586a77a1324094add4ee7e3f13ab2ee0cb12720ca5a73f9107fd56",
+      "projected_sha256": "f172f107e41b058984117b3e254a0920e2f50cd8c301e0cbb7a8d97a1087dc84",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-cleanup-and-simplification",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-cleanup-and-simplification/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-cleanup-and-simplification--agents--openai.yaml",
+      "source_sha256": "540f04f925a5a77e93bd86bce261fc04a5948ef2d41949fc4dc020f2a37072de",
+      "projected_sha256": "707d3835dbce4abb0cf911ca0daa30d7dbc7e76bd28e1c395cf188a2fb37c60a",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-consistency-repair",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-consistency-repair/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-consistency-repair--agents--openai.yaml",
+      "source_sha256": "d27934ac0503148e100049ccb9bb29c720904409b165932a92dce9e562035ac1",
+      "projected_sha256": "9e8d20fe28250fb96caf8522c68810e4fac1c2892781ebb92e5032d39244e0ba",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-creator-juiced",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-creator-juiced/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-creator-juiced--agents--openai.yaml",
+      "source_sha256": "58bdd5ac728cc8c45f9cb4f67eb0408acacb9f1b4af796bf530070ad02d45ecd",
+      "projected_sha256": "58bdd5ac728cc8c45f9cb4f67eb0408acacb9f1b4af796bf530070ad02d45ecd",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-creator",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-creator/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-creator--agents--openai.yaml",
+      "source_sha256": "fcc3ba02bdf8d6df1f891637cf5336d2d7ef87bb8910fa622bd150c8e0d4c55b",
+      "projected_sha256": "fcc3ba02bdf8d6df1f891637cf5336d2d7ef87bb8910fa622bd150c8e0d4c55b",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": false
+      }
+    },
+    {
+      "skill": "skill-evolution",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-evolution/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-evolution--agents--openai.yaml",
+      "source_sha256": "7a62ff99a07c28f92dc63cc6c6ed2d13ce4dd2bdfd393b6cb39b76ed0559f0e0",
+      "projected_sha256": "6e8fe550366e3c973cfa44cfcef318766f2f5564eaaf567b3de5da4554ed3e19",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-hardening",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-hardening/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-hardening--agents--openai.yaml",
+      "source_sha256": "4daa7b1195bfc2f74b1bda350f2be6be1e125215dd101863eb283c6d7328fb53",
+      "projected_sha256": "698195820fb67a010139df2e5536a84a8bc26f1e359d8c6175ed7f2ecdda04e3",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-harness",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-harness/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-harness--agents--openai.yaml",
+      "source_sha256": "ff54611d3ec352b2b25bbf61b29ba87da7df30e529edb7126deffbcfba973210",
+      "projected_sha256": "f315dc7db03be16d73ab68fb189872c3229a14a1b3d750692b33def67b4a354c",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-hypothesis-discovery",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-hypothesis-discovery/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-hypothesis-discovery--agents--openai.yaml",
+      "source_sha256": "67efcdd337af368f94447e8ec842f0d5ae5102aae52b260736be31bffe1528e0",
+      "projected_sha256": "e091449d112d43be3e3a48674a40665e59cfd61d8218fe33b8dea447d8e70633",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-improver",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-improver/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-improver--agents--openai.yaml",
+      "source_sha256": "d6fc2079461235376312a3b3a87da930c2dad231e1621a904eb64662fd4c79e7",
+      "projected_sha256": "48b03c2bbf9b96bef9d77232a6eceff0b58c1a542d65a4e95d3e00605a033665",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-package-architecture-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-package-architecture-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-package-architecture-review--agents--openai.yaml",
+      "source_sha256": "8919e243f675f03394def981af341a75758206c8442313e19593fcf015582c8e",
+      "projected_sha256": "35058fe088267d8ab228aa97f9495ae0a41ec8da2a54837c1d6c82e0f8220171",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-prompt-and-activation-review",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-prompt-and-activation-review/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-prompt-and-activation-review--agents--openai.yaml",
+      "source_sha256": "731efa03b0aec41c133afe734c37e9b932f88c37d54e0e8209d6319352f80bc7",
+      "projected_sha256": "9a4ee9d33d19a501fe6efbf9fa35ccb116329758676249d388a5bcf9cd8c2edf",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-quality-reviewer",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-quality-reviewer/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-quality-reviewer--agents--openai.yaml",
+      "source_sha256": "a7dfd3e0614742ce60884d6827b71725b3b56ad96a0cc93a3a208cdd7ebee6fd",
+      "projected_sha256": "6a8e4c7e54403eed6111309ca507cf5b3cc7bca27a5ba5cd6d5b80fbb82a715a",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-testing-and-validation",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-testing-and-validation/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-testing-and-validation--agents--openai.yaml",
+      "source_sha256": "28585dc8a61604d33d8ba080e792064593db3c9e5658e046e75ba0dc1b6d0094",
+      "projected_sha256": "775694a5e2e31e66bb99c91a28583ac3e100326b5152ad1d13ea128ef0071dd7",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "skill-token-efficient",
+      "canonical_path": "rhapsodia-0.20.1/skills/skill-token-efficient/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--skill-token-efficient--agents--openai.yaml",
+      "source_sha256": "ee71a8941f862e4e94ec4f885a5c672e9a6d2cc302f5d7f81cc7bce0624ac676",
+      "projected_sha256": "ee71a8941f862e4e94ec4f885a5c672e9a6d2cc302f5d7f81cc7bce0624ac676",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "software-improvement-loop",
+      "canonical_path": "rhapsodia-0.20.1/skills/software-improvement-loop/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--software-improvement-loop--agents--openai.yaml",
+      "source_sha256": "2bf6cfdbbdd7605138f4b88b2643c17d67b43cceb60b98e25089ab3e44aa2135",
+      "projected_sha256": "3d5dffc7a32e32e285874d5262680ff331f31f2a3a0aa2b64230bf282368aa8b",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "spec-criteria-extractor",
+      "canonical_path": "rhapsodia-0.20.1/skills/spec-criteria-extractor/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--spec-criteria-extractor--agents--openai.yaml",
+      "source_sha256": "cda40d2d2fcbc79b884da7f7171f2b924032cc7bdcfd2069fdeac720e5c7f097",
+      "projected_sha256": "cda40d2d2fcbc79b884da7f7171f2b924032cc7bdcfd2069fdeac720e5c7f097",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "streamlit",
+      "canonical_path": "rhapsodia-0.20.1/skills/streamlit/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--streamlit--agents--openai.yaml",
+      "source_sha256": "749d952a47a8c0ce32e3ed0fc1ad0120d142f36ffa89cb2cad665acab14aeb73",
+      "projected_sha256": "8ff9c8a847f6454e3644b2713703262e5fc0cb846ae336919250b14c12eefc2a",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "systematic-debugging",
+      "canonical_path": "rhapsodia-0.20.1/skills/systematic-debugging/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--systematic-debugging--agents--openai.yaml",
+      "source_sha256": "907159a2aaea7d0c62a02219c97b38c2a3858ef8fe5bf14ee2a030d15d8a60f4",
+      "projected_sha256": "ba76eed2dd22401002dc95b886f18da4a2c6d507ccb7ff0bcb9ca3aea9ddd1d5",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "test-oracle-engineering",
+      "canonical_path": "rhapsodia-0.20.1/skills/test-oracle-engineering/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--test-oracle-engineering--agents--openai.yaml",
+      "source_sha256": "9b3288ebfed9da923deb46e9e3f7179229db24b3f527361121e4e995f8e5ff99",
+      "projected_sha256": "9b3288ebfed9da923deb46e9e3f7179229db24b3f527361121e4e995f8e5ff99",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "thinking-token-efficient",
+      "canonical_path": "rhapsodia-0.20.1/skills/thinking-token-efficient/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--thinking-token-efficient--agents--openai.yaml",
+      "source_sha256": "ef4ab20dd863db89315e876c9a85ad1042702815f1f4c9dae609a266f754d145",
+      "projected_sha256": "3876dc0fa7b7dc587fc5f5b841b37932164e0369622f77f46786d0c6040f21d6",
+      "affected": true,
+      "transform": "omit_api",
+      "canonical_products": [
+        "chatgpt",
+        "codex",
+        "api",
+        "atlas"
+      ],
+      "projected_products": [
+        "chatgpt",
+        "codex",
+        "atlas"
+      ],
+      "omitted_products": [
+        "api"
+      ],
+      "api_intent_preserved": true,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "verification-oracle-auditor",
+      "canonical_path": "rhapsodia-0.20.1/skills/verification-oracle-auditor/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--verification-oracle-auditor--agents--openai.yaml",
+      "source_sha256": "16fb33c3beb12a3f11dcada075deae9865074e266231512f8b7725d54d139723",
+      "projected_sha256": "16fb33c3beb12a3f11dcada075deae9865074e266231512f8b7725d54d139723",
+      "affected": false,
+      "transform": "identity",
+      "canonical_products": [],
+      "projected_products": [],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": false,
+        "item_indent_spaces": null,
+        "quote_style": null,
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "visual-code-intelligence",
+      "canonical_path": "rhapsodia-0.20.1/skills/visual-code-intelligence/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--visual-code-intelligence--agents--openai.yaml",
+      "source_sha256": "0a720ee2793861431f251242d937fdb14818f81377c3c37a75d44994b0dcb6f7",
+      "projected_sha256": "11a9c87991038050477414bbf87470e00d46c4e91e6949995c6b2643275bcf29",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "wayfinder",
+      "canonical_path": "rhapsodia-0.20.1/skills/wayfinder/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--wayfinder--agents--openai.yaml",
+      "source_sha256": "33a074ec4e2788a001c5ee536d0fc673d4725a56cba80d464a0b2a6c69495446",
+      "projected_sha256": "c46cb7b860a8348993420a91ab2b9b7c15dd9c2c54e18606da66f04ef88568b1",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 4,
+        "quote_style": "double",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    },
+    {
+      "skill": "web-input-output-security",
+      "canonical_path": "rhapsodia-0.20.1/skills/web-input-output-security/agents/openai.yaml",
+      "input_file": "inputs/rhapsodia-0.20.1--skills--web-input-output-security--agents--openai.yaml",
+      "source_sha256": "d3e872aa69cc1ac5b800a54699fa728908331b415a33eac000464b68059ac0cc",
+      "projected_sha256": "edf48e9f7f39e67d7c137338d17dde319d0823b363e7aa4bd303a5dc6608620c",
+      "affected": true,
+      "transform": "chat_to_chatgpt",
+      "canonical_products": [
+        "CHAT",
+        "CODEX"
+      ],
+      "projected_products": [
+        "CHATGPT",
+        "CODEX"
+      ],
+      "omitted_products": [],
+      "api_intent_preserved": false,
+      "format": {
+        "has_policy_products": true,
+        "item_indent_spaces": 2,
+        "quote_style": "none",
+        "line_endings": "LF",
+        "trailing_newline": true
+      }
+    }
+  ]
+}
