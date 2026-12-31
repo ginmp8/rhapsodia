@@ -2,7 +2,7 @@
 
 | Class | Examples | Release-coupled? |
 |---|---|---|
-| package-release | marketplace/catalog.json plugin.version, marketplace.version; generated host plugin manifests; MANIFEST.json package_version | yes: 0.20.0 |
+| package-release | marketplace/catalog.json plugin.version, marketplace.version; generated host plugin manifests; MANIFEST.json package_version | yes: 0.20.1 |
 | skill contracts | code-review-orchestration/v1, native-execution-observation/v1, orchestration-evidence/v1 | no |
 | internal-semantic | agent-system-contract/v4, dynamic-workflow-plan/v1, convergence-plan/v1, workflow-plan/v1, workflow-plan/v2, schema/manifest versions | no |
 
