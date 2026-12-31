@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "1a12235a5018cba9fcc54c9fa6d15b9059501bb06c4b9501523910587867c6ed",
+  "sha256": "97561c207d27504a0d5900ba21ebedc405477c38f2cb65e1b10d4fdb09a599c9",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -50,7 +50,7 @@
     },
     {
       "path": ".github/workflows/helix-release.yml",
-      "sha256": "3f68b9e8bdc6b5e1bc5a1136b8357d7c7304ba4d0271dbaf5f27e32d8cd9d287"
+      "sha256": "d2533aba6499513b18435a4b7878f050c0fa1cb83f101329e49fad77bd2081b8"
     },
     {
       "path": ".github/workflows/runtime-portability.yml",
@@ -350,7 +350,7 @@
     },
     {
       "path": "scripts/validate_skill_descriptions.py",
-      "sha256": "5564ce2680a57ce678c744ee956083bae9e36f77f3aec6a414ca43acc1653496"
+      "sha256": "5fa4f356643ae029bea58044cab538d68eea080c44d15ee4e7f25239789123b3"
     },
     {
       "path": "scripts/zip_skill_folders.py",
@@ -10562,7 +10562,7 @@
     },
     {
       "path": "skills/skill-package-architecture-review/SKILL.md",
-      "sha256": "12a793173550713203f8dc30ceadf70146a96f378d9d22f0b450c8f3762589f7"
+      "sha256": "9fd8a619ad3792ccf2af149f380c2c1026f1fada9055470ba3e4c43b80f2d331"
     },
     {
       "path": "skills/skill-package-architecture-review/agents/openai.yaml",
@@ -11725,6 +11725,14 @@
       "sha256": "870ee486a79deb03ca112b42cbedfee08a88a80e38f3824943e85909686167d1"
     },
     {
+      "path": "tests/strict/requirements.txt",
+      "sha256": "0ea47d159de827da5f5218fbe4f2ac380af0fdda6c675cb747558ef64e4b597e"
+    },
+    {
+      "path": "tests/strict/test_skill_frontmatter.py",
+      "sha256": "c3091a589ea9dea88cd1eab332c9e47351f759af4fa51f5085b524821048912d"
+    },
+    {
       "path": "tests/test_017_skill_portability.py",
       "sha256": "b0a6dd323f944f809c37e40f0851efabb2851e6ab2eb67a80de5764b6650792f"
     },
@@ -11802,7 +11810,7 @@
     },
     {
       "path": "tests/test_skill_descriptions.py",
-      "sha256": "dbccdc4a625a3a9b34c7fe09f477d7462d2d9b7252e72808be62b46d3c0f4f50"
+      "sha256": "1d0b7722d026acf7c29346d9b40c0e00839e3a089f81de9361fa8cf50a00046d"
     },
     {
       "path": "tests/test_spec_conformance_distribution.py",
