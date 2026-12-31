@@ -4,6 +4,7 @@ The v1 public contracts remain valid. Extension tables are additive. Source data
 is never modified; all changes occur in the selected graph database.
 """
 from __future__ import annotations
+import hashlib
 import json
 import os
 import sqlite3
@@ -138,7 +139,21 @@ def logical_hash(con: sqlite3.Connection) -> str:
               ("edges", "id,source_node_id,target_node_id,relation,directed,properties_json"),
               ("node_aliases", "alias,node_id,source_id"), ("node_evidence", "id,node_id,source_id,provenance,confidence,locator,status,details_json"),
               ("edge_evidence", "id,edge_id,source_id,provenance,confidence,locator,status,details_json")]
-    return digest({t: sorted([list(r) for r in con.execute(f"SELECT {cols} FROM {t}")],key=canonical) for t,cols in tables})
+    hasher = hashlib.sha256()
+    hasher.update(b"{")
+    for index, (table, cols) in enumerate(sorted(tables)):
+        if index:
+            hasher.update(b",")
+        hasher.update(canonical(table).encode("utf-8"))
+        hasher.update(b":[")
+        rows = sorted(canonical(list(r)) for r in con.execute(f"SELECT {cols} FROM {table}"))
+        for row_index, row in enumerate(rows):
+            if row_index:
+                hasher.update(b",")
+            hasher.update(row.encode("utf-8"))
+        hasher.update(b"]")
+    hasher.update(b"}")
+    return hasher.hexdigest()
 
 def apply_patches(db: Path, patches: list[dict], expected: dict[str, str] | None = None, prune: bool = True) -> dict:
     if not isinstance(patches, list) or not patches or len(patches) > 10000:
