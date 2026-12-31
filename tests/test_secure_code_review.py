@@ -1,5 +1,6 @@
 import importlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -37,6 +38,17 @@ class ScannerCoverage(unittest.TestCase):
         )
         return self.validate(raw, "validate_scan_result.py")
 
+    def scan_with_timeout(self, target, timeout=2):
+        target = self.root / target if isinstance(target, str) else target
+        completed = subprocess.run(
+            [sys.executable, SCRIPTS / "scan_secrets.py", target, "--format", "json"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        return self.validate(completed.stdout, "validate_scan_result.py")
+
     def test_same_bytes_as_blood_and_text(self):
         for name in ("control.txt", "candidate.blood"):
             with self.subTest(name=name):
@@ -62,6 +74,51 @@ class ScannerCoverage(unittest.TestCase):
         self.assertEqual(result["status"], "complete")
         self.assertEqual(result["scan_stats"]["files_considered"], 2)
         self.assertCountEqual([f["path"] for f in result["findings"]], ["candidate.blood", "control.txt"])
+
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "mkfifo"), "POSIX FIFO support required")
+    def test_explicit_supported_fifo_is_partial_without_reading(self):
+        fifo = self.root / "selected.blood"
+        os.mkfifo(fifo)
+
+        result = self.scan_with_timeout(fifo)
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["scan_stats"], {
+            "files_considered": 1, "files_scanned": 0, "files_skipped": 1, "findings": 0,
+        })
+        self.assertEqual(result["skipped"], [{"path": fifo.name, "reason": "unsupported-type"}])
+
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "mkfifo"), "POSIX FIFO support required")
+    def test_explicit_unsupported_fifo_is_partial(self):
+        fifo = self.root / "selected.unknown"
+        os.mkfifo(fifo)
+
+        result = self.scan_with_timeout(fifo)
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["scan_stats"], {
+            "files_considered": 1, "files_scanned": 0, "files_skipped": 1, "findings": 0,
+        })
+        self.assertEqual(result["skipped"], [{"path": fifo.name, "reason": "unsupported-type"}])
+
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "mkfifo"), "POSIX FIFO support required")
+    def test_directory_reports_supported_and_unsupported_fifos(self):
+        supported_fifo = self.root / "source.blood"
+        unsupported_fifo = self.root / "special.unknown"
+        os.mkfifo(supported_fifo)
+        os.mkfifo(unsupported_fifo)
+
+        result = self.scan_with_timeout(self.root)
+
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["scan_stats"], {
+            "files_considered": 4, "files_scanned": 2, "files_skipped": 2, "findings": 2,
+        })
+        self.assertCountEqual(result["skipped"], [
+            {"path": supported_fifo.name, "reason": "unsupported-type"},
+            {"path": unsupported_fifo.name, "reason": "unsupported-type"},
+        ])
+        self.assertTrue(all("<redacted>" in finding["evidence"] for finding in result["findings"]))
 
     def test_history_scans_added_blood_lines(self):
         history = importlib.import_module("skills.secure-code-review.scripts.scan_git_history")
