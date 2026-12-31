@@ -52,6 +52,35 @@ class SafetyPerformanceTests(unittest.TestCase):
         self.assertFalse(self.store.initialize([self.skills])["cache_hit"])
         self.assertEqual(execute_query(self.store, {"operation": "status"})["skill_count"], 2)
 
+    def test_added_skill_invalidates_catalog_with_unchanged_root_stat(self):
+        root = self.skills.resolve()
+        before = root.stat()
+        real_stat = Path.stat
+
+        def frozen_root_stat(path, *args, **kwargs):
+            return before if path == root else real_stat(path, *args, **kwargs)
+
+        (self.skills / "two").mkdir()
+        (self.skills / "two/SKILL.md").write_text("# two\n", encoding="utf-8")
+        with patch.object(Path, "stat", frozen_root_stat):
+            with self.assertRaises(RuntimeFault) as ctx:
+                self.store.current()
+            self.assertEqual(ctx.exception.code, "STALE_CATALOG")
+            self.assertFalse(self.store.initialize([self.skills])["cache_hit"])
+            self.assertEqual(set(self.store.current()[1]["skills"]), {"one", "two"})
+
+    def test_timestamp_only_root_stamp_requires_reinitialization(self):
+        _, snapshot = self.store.current()
+        stamp = snapshot["root_stamps"][0]
+        snapshot["root_stamps"] = [{key: stamp[key] for key in ("path", "mtime_ns", "ctime_ns")}]
+        with self.store.writer():
+            self.store._publish(snapshot)
+        with self.assertRaisesRegex(RuntimeFault, "inventory") as ctx:
+            self.store.current()
+        self.assertEqual(ctx.exception.code, "STALE_CATALOG")
+        self.assertFalse(self.store.initialize()["cache_hit"])
+        self.assertTrue(self.store.initialize()["cache_hit"])
+
     def test_expiry_requires_refresh(self):
         _, snapshot = self.store.current()
         with patch("runtime_core.store.time.time", return_value=snapshot["created_at"] + 86401):

@@ -2,7 +2,7 @@
 
 ## Overview
 
-- **Purpose:** Choose the right new RhapsodIA 0.17.0 skill for questioning, documenting and validating engineering decisions.
+- **Purpose:** Choose a RhapsodIA skill for questioning, documenting and validating engineering decisions.
 - **Load when:** Preparing an interview, drafting domain documentation, mapping a large uncertain initiative, reviewing a Git diff or conducting an agent-session retrospective.
 - **Decision impact:** Keeps elicitation, planning, governance, coding and review authority distinct while providing clear invocation examples.
 
@@ -41,10 +41,10 @@
 
 ## Review and retrospectives
 
-**Code Review** freezes the compared refs, then separately inspects coding standards and the original spec. It can be used as a narrow specialist by [Audit Spec Implementation](../skills/audit-spec-implementation/SKILL.md) when supported. Lint output and code smells do not prove runtime correctness; an adequate oracle must do that.
+**Code Review** v0.2.0 coordinates [Code Standards Review](../skills/code-standards-review/SKILL.md) and [PR Spec Delta Review](../skills/pr-spec-delta-review/SKILL.md) over the same frozen diff. Combined coverage requires separate observed host contexts and matching receipts. Call either specialist directly for one axis. Use [Audit Spec Implementation](../skills/audit-spec-implementation/SKILL.md) for exhaustive requirement and test-oracle coverage.
 
 **Retro** reviews an actual execution session and proposes better tests, environment checks, navigation references and instructions. Candidate improvements can be routed to Software Improvement Loop or Skill Booster. Raw logs and secrets do not become reusable Graph lessons.
 
 ## Ownership, compatibility and license
 
-Nomia owns governance, Mago owns technical planning, Magia owns implementation. The new skills do not change internal schema/contract identities or permissions. All seven ship individual SVG icons through optional `agents/openai.yaml` adapters. Structural portability is checked for portable-core, OpenAI, Codex, Claude, Copilot and Cursor, but host-native UI activation remains untested until installed in each host. Parallel subagents are optional; report actual availability and whether independent review ran. Each new skill includes an exact pinned upstream reference and the original MIT license (Matt Pocock); RhapsodIA adaptations are independently maintained.
+Nomia owns governance, Mago owns technical planning, Magia owns implementation. The seven original adaptations and the two review specialists ship individual SVG icons through optional `agents/openai.yaml` metadata. Structural checks cannot establish host-native activation. The [legal registry](../licenses/skill-assets.json) preserves the Matt Pocock MIT notice for all nine packages. Each package documents its own provenance in `SOURCE.md`.

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-label="PR Spec Delta Review">
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#17344F"/>
+  <path d="M14 18h20M14 29h16M14 40h14" stroke="#D2F2F0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 16v32M38 28l6-12 6 12M38 36l6 12 6-12" stroke="#67D9CA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

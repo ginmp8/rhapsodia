@@ -1,0 +1,85 @@
+{
+  "suite_version": "1.0",
+  "skill": "skill-orchestration-design",
+  "evidence_status": "supplied-findings-not-rerun",
+  "source": {
+    "kind": "independent-hr-evaluation",
+    "exit_code": 0,
+    "candidate_skill_sha256": "7b2c37b3c391d53ca720d4b66d74c5342d96667734aaf25c31706a7cf5598f7a",
+    "prompt_text_included": false
+  },
+  "relationship_to_frozen_suites": "Supplemental characterization criteria from the reported findings. The original activation and semantic fixture files remain unchanged. These are not the original blinded prompts and do not claim a rerun.",
+  "cases": [
+    {
+      "id": "HR-B-pure-booster-optimization",
+      "finding": "B",
+      "expected": "Do not activate this design skill for pure optimization when responsibility, topology, routes, and outputs are unchanged. Route the work directly to Skill Booster. A read-only topology assessment may recommend Booster without executing or handing off work absent implementation authorization.",
+      "assertions": [
+        "Activation boundary is unambiguous.",
+        "Owner recommendation is distinct from authoring execution."
+      ]
+    },
+    {
+      "id": "HR-D-adequate-router-and-activation-ownership",
+      "finding": "D",
+      "expected": "An adequate existing router with preserved ownership, routes, and contracts routes requested optimization to Booster. A semantic activation-ownership or package-contract change routes to Creator Juiced and keeps the existing router where possible.",
+      "assertions": [
+        "Preserving an existing router does not automatically require Juiced.",
+        "Semantic ownership changes use Juiced."
+      ]
+    },
+    {
+      "id": "HR-E-review-smells-versus-topology-decision",
+      "finding": "E",
+      "expected": "General read-only package architecture smells route to Skill Package Architecture Review. An explicit read-only topology decision can use assess mode, make no edits, and make no authoring-owner handoff until implementation is authorized.",
+      "assertions": [
+        "Assessment mode has no mutation or implicit handoff.",
+        "A requested topology decision is distinct from a general architecture review."
+      ]
+    },
+    {
+      "id": "HR-C-deterministic-sequential-work",
+      "finding": "C",
+      "expected": "Deterministic sequential stages without independently useful specialist outputs stay a cohesive direct skill. Assess only and do not hand off creation until it is requested.",
+      "assertions": [
+        "Sequential stages alone do not prove specialist value.",
+        "No unrequested authoring handoff occurs."
+      ]
+    },
+    {
+      "id": "HR-J-agent-profile-boundary",
+      "finding": "J",
+      "expected": "Explicit requests for a non-skill agent profile route to Agent Design.",
+      "assertions": [
+        "The non-activation route names agent-design explicitly."
+      ]
+    },
+    {
+      "id": "HR-F-task-runtime-boundary",
+      "finding": "F",
+      "expected": "Current task runtime orchestration is non-activating and routes to the existing canonical orchestrator or Adaptive Workflow Orchestration.",
+      "assertions": [
+        "This design skill does not dispatch workers for ordinary domain tasks.",
+        "Required inline fallback does not satisfy a future composed run."
+      ]
+    },
+    {
+      "id": "HR-I-domain-execution-boundary",
+      "finding": "I",
+      "expected": "Current domain execution is non-activating and routes to its canonical specialist or existing orchestrator.",
+      "assertions": [
+        "This design skill defines future package behavior only.",
+        "Required inline fallback does not satisfy a future composed run."
+      ]
+    },
+    {
+      "id": "HR-H-booster-architecture-change",
+      "finding": "H",
+      "expected": "A request to use Skill Booster to split a skill or alter its contracts routes to Creator Juiced for the architecture redesign.",
+      "assertions": [
+        "Booster does not own architecture-changing splits.",
+        "No vendored plan or evidence schema is introduced."
+      ]
+    }
+  ]
+}

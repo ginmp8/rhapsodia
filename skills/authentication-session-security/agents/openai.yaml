@@ -1,0 +1,8 @@
+interface:
+  display_name: Authentication and Session Security
+  short_description: Review login, identity lifecycle, recovery, sessions, and cookies.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

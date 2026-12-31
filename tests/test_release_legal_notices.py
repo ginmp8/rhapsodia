@@ -11,6 +11,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("code-review", "domain-modeling", "grill-me", "grill-with-docs",
          "grilling", "retro", "wayfinder")
+REVIEW_SPLITS = ("code-standards-review", "pr-spec-delta-review")
 NOTICE = ROOT / "licenses" / "third-party" / "mattpocock-skills-MIT.txt"
 
 
@@ -45,14 +46,16 @@ class CentralLicenseTests(unittest.TestCase):
                 self.assertIn("licenses/third-party/mattpocock-skills-MIT.txt", source)
                 self.assertIn("Reference Git blob SHA", source)
                 self.assertIn("Copyright (c) 2026 Matt Pocock", source)
-                self.assertEqual((root / "VERSION").read_text().strip(), "0.1.2")
+                version = "0.2.0" if name == "code-review" else "0.1.2"
+                self.assertEqual((root / "VERSION").read_text().strip(), version)
+                self.assertIn(f"## [{version}]", (root / "CHANGELOG.md").read_text())
                 self.assertIn("## [0.1.2]", (root / "CHANGELOG.md").read_text())
         self.assertTrue((ROOT / "licenses" / "README.md").is_file())
 
     def test_all_standalone_archives_restore_full_notice(self):
         expected = NOTICE.read_bytes()
         with tempfile.TemporaryDirectory() as td:
-            for name in NAMES:
+            for name in NAMES + REVIEW_SPLITS:
                 with self.subTest(skill=name):
                     output = Path(td) / (name + ".zip")
                     cmd = [sys.executable, "-B",
@@ -68,17 +71,20 @@ class CentralLicenseTests(unittest.TestCase):
                     with ZipFile(output) as archive:
                         self.assertIsNone(archive.testzip())
                         self.assertEqual(archive.read(f"{name}/LICENSE-MIT"), expected)
+                        self.assertEqual(archive.read(f"{name}/LICENSE"), (ROOT / "LICENSE").read_bytes())
+                        self.assertEqual(archive.read(f"{name}/SOURCE.md"),
+                                         (ROOT / "skills" / name / "SOURCE.md").read_bytes())
                         self.assertIn(f"{name}/SKILL.md", archive.namelist())
                         self.assertIn(f"{name}/SOURCE.md", archive.namelist())
                         self.assertIn(f"{name}/agents/openai.yaml", archive.namelist())
                         self.assertIn(f"{name}/assets/icon.svg", archive.namelist())
 
-    def test_all_77_skills_use_only_central_legal_notices(self):
+    def test_all_92_skills_use_only_central_legal_notices(self):
         import hashlib
         doc = json.loads((ROOT / "licenses/skill-assets.json").read_text(encoding="utf-8"))
         self.assertEqual(doc["schema"], "rhapsodia-skill-legal-assets/v1")
         registered = {entry["name"]: entry["notices"] for entry in doc["skills"]}
-        self.assertEqual(len(registered), 77)
+        self.assertEqual(len(registered), 92)
         self.assertEqual(sorted(registered), sorted(
             path.name for path in (ROOT / "skills").iterdir()
             if path.is_dir() and (path / "SKILL.md").is_file()
@@ -107,7 +113,13 @@ class CentralLicenseTests(unittest.TestCase):
                     self.fail(f"Unmigrated legal asset: {path}")
         plan = json.loads((ROOT / "licenses/cleanup-plan-0.17.0.json").read_text())
         self.assertEqual(len(plan["original_files"]), 22)
-        self.assertEqual(sum(len(entries) for entries in registered.values()), 29)
+        self.assertEqual(sum(len(entries) for entries in registered.values()), 31)
+        for name in REVIEW_SPLITS:
+            self.assertEqual(registered[name], registered["code-review"])
+            source = (ROOT / "skills" / name / "SOURCE.md").read_text(encoding="utf-8")
+            self.assertIn("licenses/third-party/mattpocock-skills-MIT.txt", source)
+        for name in ("contribution-audit-integration", "contribution-audit-delivery"):
+            self.assertEqual(registered[name], [])
         amendments = {row["canonical"]: row for row in plan.get("post_cleanup_amendments", [])}
         self.assertEqual(set(amendments), {"LICENSE"})
         for item in plan["original_files"]:
@@ -131,6 +143,12 @@ class CentralLicenseTests(unittest.TestCase):
             "deep-research-suite", "premortem-analysis",
             "runtime-harness", "operational-context",
             "skill-creator", "visual-code-intelligence",
+            "application-security-audit", "authentication-session-security",
+            "authorization-tenant-security", "web-input-output-security",
+            "api-resource-security", "browser-boundary-security",
+            "deployment-exposure-security", "dependency-supply-chain-security",
+            "database-credential-security",
+            "contribution-audit-integration", "contribution-audit-delivery",
         )
         indexed = {entry["name"]: entry["notices"] for entry in doc["skills"]}
         with tempfile.TemporaryDirectory() as td:

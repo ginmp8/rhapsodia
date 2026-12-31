@@ -1,5 +1,15 @@
 # RhapsodIA
 
+## 0.19.0 — Contribution audits, code review and web application security
+
+RhapsodIA **0.19.0** prepares **92 independently versioned Agent Skills** and retains eight native agent profiles. See the [release notes](docs/releases/0.19.0.md) for package versions and migration guidance.
+
+- [Contribution Audit](skills/contribution-audit/SKILL.md) reconstructs Git timelines for a commit, day or period. Use [Integration](skills/contribution-audit-integration/SKILL.md) to check when a change reached a branch and [Delivery](skills/contribution-audit-delivery/SKILL.md) to check a build attempt, deployment or rollback at a cutoff.
+- [Code Review](skills/code-review/SKILL.md) v0.2.0 requires separate observed host contexts for combined review. Call [Code Standards Review](skills/code-standards-review/SKILL.md) or [PR Spec Delta Review](skills/pr-spec-delta-review/SKILL.md) directly for one axis. Use [Deterministic PR Audit](skills/deterministic-pr-audit/SKILL.md) for specification grading.
+- The [web application security suite](skills/application-security-audit/SKILL.md) v0.1.0 routes [nine scenarios](skills/application-security-audit/references/scenario-ownership.md) across eight new specialists and the existing secret-review owner. Broad audits require bounded worker sessions and independent cross-domain review.
+
+- [Skill Orchestration Design](skills/skill-orchestration-design/SKILL.md) v0.1.0 guides new and existing skill packages toward cohesive standalone specialists and a composed orchestrator when justified. It hands creation and topology redesign to Creator Juiced, and architecture-preserving optimization to Booster.
+
 ## 0.18.1 — Native Deep Research metadata projection
 
 RhapsodIA **0.18.1** retains 77 independently versioned Agent Skills and eight native agent profiles. This preparation adds a byte-pinned metadata projector for the documented native Codex CLI host and six offline projector tests in Linux release CI; the canonical skill manifest remains unchanged. The projector fails closed when the platform lacks `O_NOFOLLOW`. See [0.18.1 release notes](docs/releases/0.18.1.md) and [changelog](CHANGELOG.md).

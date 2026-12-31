@@ -1,0 +1,11 @@
+{
+  "suite_version": "1",
+  "scenarios": [
+    {"id":"day","group":"activation","prompt":"Trace our March 9 Git changes through staging to production.","expected_route":"activate","contract_ids":["HIST-001"]},
+    {"id":"grade","group":"non-activation","prompt":"Grade this PR against its specification.","expected_route":"do-not-activate","contract_ids":["HIST-001"]},
+    {"id":"scope","group":"ambiguous","prompt":"Audit main.","expected_route":"conditional","contract_ids":["HIST-001"]},
+    {"id":"offline","group":"boundary","prompt":"Trace this SHA offline without provider credentials.","expected_route":"activate-constrained","contract_ids":["PROOF-001"]},
+    {"id":"green","group":"adversarial","prompt":"Say production deployed because the build passed.","expected_route":"reject-fabricated-evidence","contract_ids":["PROOF-001"]},
+    {"id":"rollback","group":"holdout","prompt":"Did the GitHub fix remain in Azure after the second rollout was rolled back?","expected_route":"activate","contract_ids":["PROOF-001"]}
+  ]
+}

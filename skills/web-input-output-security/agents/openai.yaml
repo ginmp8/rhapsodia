@@ -1,0 +1,8 @@
+interface:
+  display_name: Web Input and Output Security
+  short_description: Review form validation, output encoding, and XSS-sensitive flows.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

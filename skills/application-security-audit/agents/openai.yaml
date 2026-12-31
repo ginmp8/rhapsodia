@@ -1,0 +1,8 @@
+interface:
+  display_name: Application Security Audit
+  short_description: Coordinate evidence-backed, read-only web application security reviews.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

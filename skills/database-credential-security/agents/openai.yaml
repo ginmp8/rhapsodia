@@ -1,0 +1,8 @@
+interface:
+  display_name: Database and Credential Security
+  short_description: Review database access, tenant boundaries, password storage, and backups.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

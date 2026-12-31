@@ -1,4 +1,4 @@
-# Runtime Harness 1.3.0
+# Runtime Harness 1.3.1
 
 ## At a Glance
 

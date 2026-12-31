@@ -1,0 +1,4 @@
+interface:
+  display_name: "Contribution Audit"
+  short_description: "Trace Git contributions, integrations and releases"
+  default_prompt: "Use $contribution-audit to reconstruct the contribution timeline and evidence for the requested commits or period."

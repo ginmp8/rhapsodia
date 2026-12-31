@@ -15,7 +15,7 @@ VALIDATOR = ROOT / "scripts" / "validate_agents.py"
 
 def run_validator(target):
     proc = subprocess.run(
-        [sys.executable, str(VALIDATOR), "--target", str(target)],
+        [sys.executable, "-B", str(VALIDATOR), "--target", str(target)],
         text=True,
         capture_output=True,
         check=False,

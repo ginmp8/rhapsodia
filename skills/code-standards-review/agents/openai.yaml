@@ -1,0 +1,12 @@
+interface:
+  display_name: "Code Standards Review"
+  short_description: "Standards-axis review of a frozen diff, standalone or orchestrated"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#17344F"
+  default_prompt: "Use $code-standards-review to review this frozen diff against documented repository standards."
+policy:
+  products:
+    - "CHAT"
+    - "CODEX"
+  allow_implicit_invocation: true

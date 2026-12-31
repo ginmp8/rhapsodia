@@ -17,7 +17,9 @@ class MattPocockAdaptationTests(unittest.TestCase):
             with self.subTest(skill=name):
                 root = ROOT / "skills" / name
                 self.assertTrue((root / "SKILL.md").is_file())
-                self.assertEqual((root / "VERSION").read_text().strip(), "0.1.2")
+                version = "0.2.0" if name == "code-review" else "0.1.2"
+                self.assertEqual((root / "VERSION").read_text().strip(), version)
+                self.assertIn(f"## [{version}]", (root / "CHANGELOG.md").read_text())
                 self.assertIn("## [0.1.2]", (root / "CHANGELOG.md").read_text())
                 source = (root / "SOURCE.md").read_text()
                 self.assertIn(REVISION, source)
@@ -33,6 +35,16 @@ class MattPocockAdaptationTests(unittest.TestCase):
                 self.assertEqual(evals["skill"], name)
                 self.assertTrue(evals["positive"])
                 self.assertTrue(evals["negative"])
+
+    def test_review_specialists_preserve_distinct_origins(self):
+        standards = (ROOT / "skills/code-standards-review/SOURCE.md").read_text(encoding="utf-8")
+        original = (ROOT / "skills/code-review/SOURCE.md").read_text(encoding="utf-8")
+        for pin in (REVISION, "83183e0ad36fd0eef25d37c7e483284b7e34c1f0"):
+            self.assertIn(pin, original)
+            self.assertIn(pin, standards)
+        delta = (ROOT / "skills/pr-spec-delta-review/SOURCE.md").read_text(encoding="utf-8")
+        self.assertIn("Original Rhapsodia specialization", delta)
+        self.assertIn("skills/code-review", delta)
 
     def test_portable_frontmatter_and_short_descriptions(self):
         for name in SKILLS:
@@ -68,8 +80,8 @@ class MattPocockAdaptationTests(unittest.TestCase):
 
     def test_release_documents_and_catalog(self):
         d = json.loads((ROOT / "marketplace/catalog.json").read_text())
-        self.assertEqual(d["plugin"]["version"], "0.18.1")
-        self.assertEqual(d["marketplace"]["version"], "0.18.1")
+        self.assertEqual(d["plugin"]["version"], "0.19.0")
+        self.assertEqual(d["marketplace"]["version"], "0.19.0")
         readme = (ROOT / "README.md").read_text()
         self.assertIn("76 independently versioned Agent Skills", readme.split("## 0.16.0")[0])
         for path in ("docs/releases/0.17.0.md",

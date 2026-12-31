@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status"],
+  "if": {"properties":{"status":{"const":"invalid"}}},
+  "then": {"required":["reason"],"maxProperties":2},
+  "else": {"required":["schema","target","coverage","cutoff","observed_at","build","artifact","deployment","events"],"maxProperties":10},
+  "properties": {
+    "schema": {"const":"contribution-audit-delivery/evidence-receipt-v1"},
+    "status": {"enum":["ready","unknown","invalid"]},
+    "reason": {"type":"string"},
+    "target": {
+      "type":"object", "additionalProperties":false,
+      "required":["repository","sha","run_id","attempt"],
+      "properties":{
+        "repository":{"type":"string","minLength":1},
+        "sha":{"type":"string","pattern":"^[0-9a-f]{40}([0-9a-f]{24})?$"},
+        "run_id":{"type":"string","minLength":1},
+        "attempt":{"type":"string","pattern":"^[1-9][0-9]*$"},
+        "artifact_id":{"type":"string","minLength":1},
+        "digest":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+        "environment":{"type":"string","minLength":1}
+      }
+    },
+    "coverage": {
+      "type":"object","required":["build"],
+      "propertyNames":{"enum":["build","artifact","deployment"]},
+      "additionalProperties":{"enum":["complete","partial","truncated","denied","unavailable","unknown"]}
+    },
+    "cutoff": {"type":"string","format":"date-time"},
+    "observed_at": {"type":"string","format":"date-time"},
+    "build": {"enum":["success","failure","unknown","excluded-by-cutoff"]},
+    "artifact": {"enum":["metadata-only","content-verified","unknown","excluded-by-cutoff","not-requested"]},
+    "deployment": {"enum":["deployed","rolled-back","unknown","excluded-by-cutoff","not-requested"]},
+    "events": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["id","time","kind","disposition"],
+        "properties":{
+          "id":{"type":"string","minLength":1},
+          "time":{"type":"string","format":"date-time"},
+          "kind":{"enum":["deploy","redeploy","rollback","unknown"]},
+          "disposition":{"enum":["success","failure","unknown","excluded-by-cutoff"]}
+        }
+      }
+    }
+  }
+}

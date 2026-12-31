@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contribution integration evidence bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "repository", "cutoff", "observed_at", "contributions", "events"],
+  "properties": {
+    "schema": {"const": "contribution-audit-integration/evidence-bundle-v1"},
+    "repository": {"type": "string", "minLength": 1},
+    "cutoff": {"type": "string", "format": "date-time"},
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Observation time; provider event_time must not be later."
+    },
+    "contributions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/contribution"}
+    },
+    "events": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/event"}
+    },
+    "current_state": {"$ref": "#/$defs/current_state"},
+    "worker": {"$ref": "#/$defs/worker"}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha", "source_time", "parents", "baseline_sha"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "sha": {"$ref": "#/$defs/sha"},
+        "source_time": {"type": "string", "format": "date-time"},
+        "parents": {"type": "array", "items": {"$ref": "#/$defs/sha"}},
+        "baseline_sha": {"$ref": "#/$defs/sha"},
+        "delta": {"enum": ["empty", "whitespace-candidate", "changed", "unknown"]},
+        "packet_id": {"type": ["string", "null"], "minLength": 1}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "provider", "kind", "event_time", "coverage", "merged"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "provider": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["integration", "topic-head-publication", "synthetic-pr-merge", "current-ancestry"]},
+        "event_time": {"type": "string", "format": "date-time"},
+        "coverage": {"enum": ["complete", "partial", "truncated", "denied", "unavailable", "unknown"]},
+        "merged": {"type": "boolean"},
+        "base_ref": {"type": ["string", "null"], "minLength": 1},
+        "base_sha": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+        "contribution_shas": {"type": "array", "items": {"$ref": "#/$defs/sha"}},
+        "integrated_sha": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+        "synthetic_merge_sha": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]}
+      }
+    },
+    "current_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_ref", "base_sha", "contains_shas"],
+      "properties": {
+        "base_ref": {"type": "string", "minLength": 1},
+        "base_sha": {"$ref": "#/$defs/sha"},
+        "contains_shas": {"type": "array", "items": {"$ref": "#/$defs/sha"}}
+      }
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["worker_id", "invocation_id", "status"],
+      "properties": {
+        "worker_id": {"type": "string", "minLength": 1},
+        "invocation_id": {"type": "string", "minLength": 1},
+        "status": {"type": "string", "minLength": 1},
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Required for a completed worker receipt when --require-worker is used; optional standalone and for non-completed receipts."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rhapsodia.local/schemas/orchestration-evidence-v1.schema.json",
+  "title": "RhapsodIA Orchestration Evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "workflow_plan",
+    "domain_ledger",
+    "axis_plan_sha256",
+    "host_binding",
+    "axes",
+    "axis_results",
+    "declared_status"
+  ],
+  "properties": {
+    "contract": {
+      "const": "orchestration-evidence/v1"
+    },
+    "workflow_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "ref", "sha256"],
+      "properties": {
+        "contract": {
+          "enum": ["dynamic-workflow-plan/v1", "workflow-plan/v1", "workflow-plan/v2"]
+        },
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "domain_ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner_skill", "ref"],
+      "properties": {
+        "owner_skill": {
+          "$ref": "#/$defs/skill"
+        },
+        "ref": {
+          "$ref": "#/$defs/ref"
+        }
+      }
+    },
+    "axis_plan_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "host_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host_id", "adapter_ref", "capability_ref", "capability_sha256", "binding_sha256"],
+      "properties": {
+        "host_id": {"$ref": "#/$defs/ref"},
+        "adapter_ref": {"$ref": "#/$defs/ref"},
+        "capability_ref": {"$ref": "#/$defs/ref"},
+        "capability_sha256": {"$ref": "#/$defs/sha256"},
+        "binding_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "axes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/axis"
+      }
+    },
+    "axis_results": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/axisResult"
+      }
+    },
+    "declared_status": {
+      "enum": ["planned", "complete", "partial", "blocked"]
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 128
+    },
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "sha256"],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "axis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis_id",
+        "applicability",
+        "applicability_rationale",
+        "mode",
+        "skill",
+        "scope",
+        "input_sha256",
+        "logical_task_id",
+        "dedup_key_sha256",
+        "executor_separation",
+        "fallback_policy"
+      ],
+      "properties": {
+        "axis_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "applicability": {
+          "enum": ["applicable", "not-applicable", "unknown"]
+        },
+        "applicability_rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "applicability_evidence": {
+          "$ref": "#/$defs/evidenceRef"
+        },
+        "mode": {
+          "enum": ["REQUIRED", "OPTIONAL"]
+        },
+        "skill": {
+          "$ref": "#/$defs/skill"
+        },
+        "scope": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "input_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "logical_task_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "dedup_key_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "executor_separation": {
+          "enum": ["distinct-native-executor", "same-executor-allowed"]
+        },
+        "fallback_policy": {
+          "enum": ["none", "direct-specialist"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {"const": "REQUIRED"},
+              "applicability": {"const": "applicable"}
+            }
+          },
+          "then": {
+            "properties": {
+              "executor_separation": {"const": "distinct-native-executor"}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "applicability": {
+                "const": "not-applicable"
+              }
+            }
+          },
+          "then": {
+            "required": ["applicability_evidence"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "REQUIRED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "fallback_policy": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "traceEvidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref", "sha256", "host_id", "binding_sha256", "attempt_id",
+            "input_sha256", "native_executor_identity", "output_sha256"
+          ],
+          "properties": {
+            "ref": {"$ref": "#/$defs/ref"},
+            "sha256": {"$ref": "#/$defs/sha256"},
+            "host_id": {"$ref": "#/$defs/ref"},
+            "binding_sha256": {"$ref": "#/$defs/sha256"},
+            "attempt_id": {"$ref": "#/$defs/ref"},
+            "input_sha256": {"$ref": "#/$defs/sha256"},
+            "native_executor_identity": {"$ref": "#/$defs/attempt/properties/native_executor_identity"},
+            "output_sha256": {"$ref": "#/$defs/attempt/properties/output_sha256"}
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempt_id",
+        "attempt_number",
+        "logical_task_id",
+        "dedup_key_sha256",
+        "route",
+        "host_id",
+        "binding_sha256",
+        "native_executor_identity",
+        "adapter_ref",
+        "adapter_status",
+        "trace_evidence",
+        "output_status",
+        "output_sha256"
+      ],
+      "properties": {
+        "attempt_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "attempt_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "logical_task_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "dedup_key_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "route": {
+          "enum": ["native-worker", "direct-specialist"]
+        },
+        "host_id": {"$ref": "#/$defs/ref"},
+        "binding_sha256": {"$ref": "#/$defs/sha256"},
+        "native_executor_identity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adapter_ref": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adapter_status": {
+          "enum": ["recognized", "unknown", "unavailable", "not-applicable"]
+        },
+        "trace_evidence": {
+          "$ref": "#/$defs/traceEvidence"
+        },
+        "output_status": {
+          "enum": ["complete", "partial", "failed", "blocked"]
+        },
+        "output_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "route": {
+                "const": "native-worker"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "native_executor_identity": {
+                "$ref": "#/$defs/ref"
+              },
+              "adapter_ref": {
+                "$ref": "#/$defs/ref"
+              },
+              "adapter_status": {
+                "enum": ["recognized", "unknown", "unavailable"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "route": {
+                "const": "direct-specialist"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "native_executor_identity": {
+                "type": "null"
+              },
+              "adapter_ref": {
+                "type": "null"
+              },
+              "adapter_status": {
+                "const": "not-applicable"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "axisResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["axis_id", "logical_task_id", "status", "attempts"],
+      "properties": {
+        "axis_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "logical_task_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "status": {
+          "enum": ["complete", "partial", "failed", "blocked", "not-run"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not-run"
+              }
+            }
+          },
+          "then": {
+            "required": ["reason"],
+            "properties": {
+              "attempts": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "attempts": {
+                "maxItems": 0
+              }
+            }
+          },
+          "then": {
+            "required": ["reason"]
+          }
+        }
+      ]
+    }
+  }
+}

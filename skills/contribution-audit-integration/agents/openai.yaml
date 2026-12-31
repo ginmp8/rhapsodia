@@ -1,0 +1,8 @@
+interface:
+  display_name: Contribution Audit Integration
+  short_description: Historical Git and provider integration evidence receipt
+policy:
+  products:
+    - CHAT
+    - CODEX
+  allow_implicit_invocation: true

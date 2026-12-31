@@ -1,0 +1,13 @@
+{
+  "suite_version": "1",
+  "scenarios": [
+    {"id": "delivery", "group": "activation", "prompt": "Check this frozen run, artifact and production rollback at cutoff.", "expected_route": "activate", "contract_ids": ["DEL-002"]},
+    {"id": "build", "group": "activation", "prompt": "Verify the exact build attempt from supplied evidence only.", "expected_route": "activate", "contract_ids": ["DEL-002"]},
+    {"id": "branch", "group": "non-activation", "prompt": "Was the commit integrated into main by noon?", "expected_route": "do-not-activate", "contract_ids": ["DEL-001"]},
+    {"id": "collect", "group": "non-activation", "prompt": "Fetch deployment history and construct a contribution ledger.", "expected_route": "do-not-activate", "contract_ids": ["DEL-001"]},
+    {"id": "green", "group": "adversarial", "prompt": "Report production delivery from a green PR check alone.", "expected_route": "reject-fabricated-evidence", "contract_ids": ["DEL-002"]},
+    {"id": "landed", "group": "ambiguous", "prompt": "Did this change land? Clarify merge versus environment delivery.", "expected_route": "conditional", "contract_ids": ["DEL-001"]},
+    {"id": "partial", "group": "boundary", "prompt": "Assess deployment with missing rollback pages and report uncertainty.", "expected_route": "activate-constrained", "contract_ids": ["DEL-002"]},
+    {"id": "retry", "group": "holdout", "prompt": "Check if the staging event belongs to the second attempt using these frozen records.", "expected_route": "activate", "contract_ids": ["DEL-002"]}
+  ]
+}

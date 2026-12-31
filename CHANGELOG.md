@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.19.0] - 2026-12-30
+
+### Added
+- Contribution Audit v0.1.0: a first-party portable skill for commit, day and period contribution audits, with deterministic Git collection, traceable integration and evidence-based classification.
+- Optional GitHub and Azure deployment lineage, GitHub Actions and pipeline evidence, and multilingual reports with English defaults.
+- Two standalone contribution specialists, `contribution-audit-integration` and `contribution-audit-delivery`, assess historical integration and build or deployment evidence at a cutoff.
+- Two standalone review specialists, `code-standards-review` and `pr-spec-delta-review`, assess repository rules and original requirements respectively. Both retain the Code Review workflow’s MIT notice alongside Apache-2.0.
+- A read-only observer summarizes supplied Codex or Copilot JSONL traces as `native-execution-observation/v1`. Its synthetic tests exercise parsing without claiming live execution.
+- Application Security Audit v0.1.0 and eight focused web application security specialists. Nine fixed scenarios preserve the existing `secure-code-review` secrets authority; broad review requires distinct bounded worker sessions, a pinned source identity, host-trace evidence and independent `bug-security-hunter` cross-domain review.
+- Skill Orchestration Design v0.1.0 guides cohesion, package topology, authoring ownership, compatibility, and direct versus composed acceptance using existing Creator Juiced, Booster, and workflow evidence contracts.
+- Added adaptive-workflow-orchestration v0.1.0 as a first-tracked package version and the neutral `orchestration-evidence/v1` sidecar; existing dynamic plan and handoff schemas remain unchanged.
+
+### Changed
+- Code Review v0.2.0 requires distinct observed contexts and receipts for combined coverage. Call either specialist directly for single-axis work. See the [migration notes](skills/code-review/CHANGELOG.md).
+- The 0.19.0 catalog contains 92 skills and eight native profiles. All 15 skills added since 0.18.1 start at 0.1.0.
+
+### Scope
+- Source preparation only; no release tag, publication or host installation.
+
 ## [0.18.1] - 2026-12-26
 
 ### Added

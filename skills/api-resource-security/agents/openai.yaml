@@ -1,0 +1,8 @@
+interface:
+  display_name: API Resource Security
+  short_description: Review API limits, quotas, retries, and resource-cost controls.
+policy:
+  allow_implicit_invocation: true
+  products:
+  - CHAT
+  - CODEX

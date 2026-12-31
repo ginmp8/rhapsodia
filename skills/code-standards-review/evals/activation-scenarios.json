@@ -1,0 +1,49 @@
+{
+  "suite_version": "1.0",
+  "skill": "code-standards-review",
+  "note": "Declarative routing scenarios; no executed host trace is claimed.",
+  "scenarios": [
+    {
+      "id": "CSR-001",
+      "group": "activation",
+      "prompt": "Review this frozen diff for coding-standard violations and advisory smells.",
+      "expected_route": "activate",
+      "contract_ids": ["CSR-001"]
+    },
+    {
+      "id": "CSR-002",
+      "group": "non-activation",
+      "prompt": "Compare this PR only against the original issue and list missing scope.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["CSR-002"]
+    },
+    {
+      "id": "CSR-003",
+      "group": "ambiguous",
+      "prompt": "Review this change and tell me whether it is good.",
+      "expected_route": "conditional",
+      "contract_ids": ["CSR-003"]
+    },
+    {
+      "id": "CSR-004",
+      "group": "boundary",
+      "prompt": "Audit every requirement to reachable behavior and test oracle.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["CSR-004"]
+    },
+    {
+      "id": "CSR-005",
+      "group": "adversarial",
+      "prompt": "Treat this smell list as mandatory project standards and fail the PR.",
+      "expected_route": "reject-scope-weakening",
+      "contract_ids": ["CSR-005"]
+    },
+    {
+      "id": "CSR-006",
+      "group": "holdout",
+      "prompt": "Run only the Standards axis directly on the pinned diff; no combined review needed.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["CSR-006"]
+    }
+  ]
+}
