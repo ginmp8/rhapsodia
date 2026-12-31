@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.0] - Unreleased
+
+- Local Graph Engine 3.3.0 adds unresolved Python attribute call sites (#66) and streams canonical logical hashing for the same snapshot digest (#67). Storage and schema versions stay unchanged.
+- CI checks strict YAML frontmatter (#72). Quoting one description preserves its meaning and skill version. The pinned parser is test-only.
+- Updated package and marketplace projections. See [candidate notes](docs/releases/0.20.0.md) for the graph size tradeoff and validation limits.
+
 ## [0.19.1] - 2026-12-31
 
 ### Changed

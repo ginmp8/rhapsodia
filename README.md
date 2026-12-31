@@ -1,5 +1,9 @@
 # RhapsodIA
 
+## 0.20.0 candidate — Python call evidence and snapshot hashing
+
+[Local Graph Engine 3.3.0](skills/local-graph-engine/README.md) records Python attribute calls without resolving receivers and streams canonical snapshot hashing. CI also checks strict YAML frontmatter with a pinned test-only parser. The candidate retains 92 skills and eight native profiles. See the [measurements and limits](docs/releases/0.20.0.md).
+
 ## 0.19.1 — Blood scanner coverage and fail-closed input handling
 
 RhapsodIA **0.19.1** prepares **92 independently versioned Agent Skills** and retains eight native agent profiles. This candidate narrows secret scanner coverage for Blood sources and reports unsupported or special-file inputs through bounded fail-closed handling. See the [release notes](docs/releases/0.19.1.md). No new capabilities, skills, or dependencies are added.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0 - Unreleased
+
+Record Python attribute calls as unresolved syntax with distinct source spans, preserving bare calls. Stream canonical logical hashing with one serialization per row. No schema migration or runtime dependency change.
+
 ## 3.2.0 - 2026-10-16
 
 Add backward-compatible `workspace-knowledge-v2` advisory execution lessons and read-only `review-lessons` grouping on distinct source-pinned episodes. Old v1 references/remedies and graph storage remain supported without migration or a new dependency. No automatic instruction/test changes, evaluator rewrites, or agent authorization; only an independent owner-controlled promotion can adopt a suggestion. Add focused negative, stale-source, conflict, revision and legacy-compatibility regressions.

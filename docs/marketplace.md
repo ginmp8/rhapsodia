@@ -8,6 +8,7 @@
 
 ## Contents
 
+- 0.20.0 graph and frontmatter candidate
 - 0.19.1 Blood scanner coverage and fail-closed input handling
 - 0.19.0 contribution audits and code review
 - 0.18.0 deterministic PR audits
@@ -46,9 +47,13 @@ rhapsodia
 
 ---
 
+## 0.20.0 graph and frontmatter candidate
+
+The [0.20.0 candidate](releases/0.20.0.md) includes Local Graph Engine 3.3.0 and a strict YAML test gate. The parser is confined to tests.
+
 ## 0.19.1 Blood scanner coverage and fail-closed input handling
 
-The current source candidate narrows secret scanner coverage to Blood sources and packages and reports explicitly selected unsupported or special-file inputs with bounded fail-closed behavior. It adds scanner regression tests without adding skills, capabilities, or dependencies. See the [0.19.1 candidate notes](releases/0.19.1.md). No tag or release publication is part of this candidate.
+The 0.19.1 candidate narrows secret scanner coverage to Blood sources and packages and reports explicitly selected unsupported or special-file inputs with bounded fail-closed behavior. It adds scanner regression tests without adding skills, capabilities, or dependencies. See the [0.19.1 candidate notes](releases/0.19.1.md). No tag or release publication is part of this candidate.
 
 ## 0.19.0 contribution audits and code review
 
