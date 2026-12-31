@@ -87,6 +87,13 @@ def parse_python(text,patch,fid,relative,namespace):
                 patch['nodes'].append(node(ref,'symbol_reference',name,f'L{n.lineno}',{'path':relative,'line':n.lineno,'resolution':'syntactic call site'}))
                 patch['edges'].append(edge(owner,ref,'calls_reference',f'L{n.lineno}'))
                 if candidate:patch['edges'].append(edge(ref,candidate,'may_resolve_to',f'L{n.lineno}','INFERRED'))
+            elif isinstance(n.func,ast.Attribute):
+                name=n.func.attr;owner=definitions.get('.'.join(scope),fid)
+                # Record attribute-call syntax only. The receiver may be dynamic
+                # or imported, so no target binding is inferred here.
+                ref='attribute_reference:'+digest([namespace,relative,n.lineno,n.col_offset,n.end_lineno,n.end_col_offset,name])[:32]
+                patch['nodes'].append(node(ref,'attribute_call_reference',name,f'L{n.lineno}',{'path':relative,'line':n.lineno,'owner':owner,'attribute_name':name,'resolution':'syntactic attribute call site; receiver target not resolved'}))
+                patch['edges'].append(edge(owner,ref,'calls_reference',f'L{n.lineno}'))
             self.generic_visit(n)
     Calls().visit(tree)
 
