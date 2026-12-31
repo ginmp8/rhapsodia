@@ -79,10 +79,30 @@ def validate_archive(output: Path) -> list[str]:
 
 
 def resolve_output(path: Path) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.is_symlink():
+    if path.is_symlink():
         raise SystemExit(f"FAIL: output may not be a symlink: {path}")
+    if path.exists() and not path.is_file():
+        raise SystemExit("FAIL: expected a regular output file")
     return path.resolve(strict=False)
+
+
+def validate_target(target: Path) -> None:
+    script = Path(__file__)
+    validator = script.with_name("validate_skill_package.py")
+    try:
+        if (script.is_symlink() or script.parent.is_symlink() or validator.is_symlink()
+                or not validator.is_file() or validator.stat().st_nlink != 1):
+            raise SystemExit("FAIL: expected a regular bundled validator")
+        trusted = script.resolve(strict=True).parent.parent
+        if target != trusted and trusted.is_relative_to(target):
+            raise SystemExit("FAIL: target must not be an ancestor of the trusted package")
+        subprocess.run(
+            [sys.executable, "-I", "-S", "-B", str(validator.resolve(strict=True)), str(target)],
+            check=True, timeout=30, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise SystemExit("FAIL: bundled package validation failed") from None
 
 
 def ensure_outside_target(path: Path, target: Path, label: str) -> None:
@@ -180,7 +200,10 @@ def main() -> int:
     parser.add_argument("--validate", action="store_true", help="run validate_skill_package.py first")
     args = parser.parse_args()
 
-    target = Path(args.target).resolve()
+    authored_target = Path(args.target)
+    if authored_target.is_symlink():
+        raise SystemExit("FAIL: target may not be a symlink")
+    target = authored_target.resolve()
     if not target.is_dir():
         raise SystemExit(f"FAIL: target is not a directory: {target}")
 
@@ -196,13 +219,14 @@ def main() -> int:
 
     ensure_outside_target(output, target, "output")
     ensure_outside_target(receipt, target, "receipt")
-    if output == receipt:
+    if output == receipt or (output.exists() and receipt.exists() and output.samefile(receipt)):
         raise SystemExit("FAIL: output and receipt paths alias each other")
 
     if args.validate:
-        validator = target / "scripts" / "validate_skill_package.py"
-        subprocess.run([sys.executable, str(validator), str(target)], check=True)
+        validate_target(target)
 
+    output.parent.mkdir(parents=True, exist_ok=True)
+    receipt.parent.mkdir(parents=True, exist_ok=True)
     inputs = package_inputs(target)
     manifest, tree_sha256 = tree_manifest(target, inputs)
 

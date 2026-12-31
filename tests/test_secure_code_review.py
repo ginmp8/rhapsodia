@@ -306,3 +306,45 @@ class ScannerCoverage(unittest.TestCase):
         finding, = result["findings"]
         self.assertEqual((finding["path"], finding["rule"]), ("candidate.blood", "github_token"))
         self.assertIn("<redacted>", finding["evidence"])
+
+
+class HistorySelectors(unittest.TestCase):
+    def test_invalid_before_probe(self):
+        history = importlib.import_module("skills.secure-code-review.scripts.scan_git_history")
+        with patch.object(history.subprocess, "run") as run:
+            for value in ("", " ", "-", "--allx", "--output=private", "HEAD\n", "a\0", "a\x7f", "a\x85"):
+                with self.assertRaisesRegex(RuntimeError, "^Invalid revision selector$"):
+                    history.scan(Path("."), value)
+            run.assert_not_called()
+
+    def test_disposable_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-C", repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", *args], text=True).strip()
+
+            git("init", "-q")
+            expected = set()
+            for name in ("first.txt", "second.txt"):
+                (repo / name).write_text(TOKEN + "\n")
+                git("add", name)
+                git("commit", "-qm", name)
+                latest = (git("rev-parse", "HEAD"), name, 1, "github_token")
+                expected.add(latest)
+
+            git("branch", "fixture")
+            cmd = [sys.executable, SCRIPTS / "scan_git_history.py", repo, "--format=json"]
+            marker = repo / "unexpected"
+            bad = subprocess.run([*cmd, f"--revision=--output={marker}"], capture_output=True, text=True)
+            self.assertFalse(marker.exists())
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertNotIn(str(marker), bad.stderr)
+            for rev in (None, "--all", "HEAD", "refs/heads/fixture", latest[0], "HEAD~1..HEAD"):
+                raw = subprocess.check_output(cmd + ([f"--revision={rev}"] if rev else []), text=True)
+                self.assertNotIn(TOKEN, raw)
+                data = json.loads(raw)
+                self.assertEqual(data["revision"], rev or "--all")
+                self.assertCountEqual([(f["commit"], f["path"], f["line"], f["rule"])
+                                       for f in data["findings"]], {latest} if rev == "HEAD~1..HEAD" else expected)

@@ -2,6 +2,8 @@
 
 ## [0.20.0] - Unreleased
 
+- Git history scans accept a revision or range and reserve `--all` for all history (#74).
+- Bug Security Hunter packaging uses its bundled validator in isolated Python before creating outputs (#75).
 - Local Graph Engine 3.3.0 adds unresolved Python attribute call sites (#66) and streams canonical logical hashing for the same snapshot digest (#67). Storage and schema versions stay unchanged.
 - CI checks strict YAML frontmatter (#72). Quoting one description preserves its meaning and skill version. The pinned parser is test-only.
 - Updated package and marketplace projections. See [candidate notes](docs/releases/0.20.0.md) for the graph size tradeoff and validation limits.
