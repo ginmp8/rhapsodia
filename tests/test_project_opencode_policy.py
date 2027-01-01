@@ -113,7 +113,7 @@ class ProjectOpenCodePolicyTests(unittest.TestCase):
         self.assertEqual(
             set(changed), {"grill-me", "grill-with-docs", "retro"}
         )
-        self.assertEqual(len(skill_files) - len(changed), 89)
+        self.assertEqual(len(skill_files) - len(changed), 90)
 
     def test_synthetic_rejections_and_flags(self):
         base = (
