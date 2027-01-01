@@ -18,12 +18,16 @@ import unicodedata
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 try:
     import fcntl
 except ImportError:  # pragma: no cover - platform dependent
     fcntl = None
+
+# Only POSIX fcntl.flock with O_NOFOLLOW is qualified for archive writes.
+# Windows/msvcrt stays fail-closed; see references/cli.md for the gaps and CI gate.
+LOCK_REQUIREMENTS = ("flock", "LOCK_EX", "LOCK_NB")
 
 SCHEMA = 1
 VIDEO = re.compile(r"[A-Za-z0-9_-]{11}")
@@ -129,17 +133,158 @@ def emit(value: dict) -> None:
     print(json.dumps({"schemaVersion": SCHEMA, **value}, ensure_ascii=False))
 
 
+def _normalize_barrier_text(value: str) -> str:
+    text = value
+    for _ in range(4):
+        before = text
+        text = html_lib.unescape(text)
+        text = re.sub(r"\\u([0-9a-fA-F]{4})",
+                      lambda match: chr(int(match.group(1), 16)), text)
+        text = re.sub(r"\\U([0-9a-fA-F]{8})",
+                      lambda match: chr(int(match.group(1), 16)), text)
+        text = re.sub(r"\\x([0-9a-fA-F]{2})",
+                      lambda match: chr(int(match.group(1), 16)), text)
+        text = re.sub(r"\\([./:])", r"\1", text)
+        text = unquote(text)
+        if text == before:
+            break
+    text = re.sub(r"<[^>]*>", "", text)
+    text = unicodedata.normalize("NFKC", text)
+    return re.sub(r"\s+", "", text.casefold())
+
+
+def _response_has_consent_barrier(response) -> bool:
+    candidates = []
+    try:
+        text = getattr(response, "text", None)
+    except Exception:
+        text = None
+    if isinstance(text, str):
+        candidates.append(text)
+    try:
+        content = getattr(response, "content", None)
+    except Exception:
+        content = None
+    if isinstance(content, (bytes, bytearray)):
+        candidates.append(bytes(content).decode("utf-8", errors="ignore"))
+    elif isinstance(content, str):
+        candidates.append(content)
+    try:
+        url = getattr(response, "url", None)
+    except Exception:
+        url = None
+    if isinstance(url, str):
+        candidates.append(url)
+    headers = getattr(response, "headers", None)
+    if headers is not None and hasattr(headers, "get"):
+        try:
+            location = headers.get("location") or headers.get("Location")
+        except Exception:
+            location = None
+        if isinstance(location, str):
+            candidates.append(location)
+    for value in candidates:
+        normalized = _normalize_barrier_text(value)
+        if ("consent.youtube.com" in normalized or
+                "youtube.com/consent" in normalized):
+            return True
+    return False
+
+
+def _reject_live_access_barrier(response) -> None:
+    status = getattr(response, "status_code", None)
+    if isinstance(status, int):
+        if 300 <= status < 400:
+            raise RuntimeError("Access restricted: redirect blocked; stopping without retry.")
+        if status in {401, 403, 407, 429, 451}:
+            raise RuntimeError(f"Access restricted (HTTP {status}); stopping without retry.")
+    if getattr(response, "is_redirect", False):
+        raise RuntimeError("Access restricted: redirect blocked; stopping without retry.")
+    headers = getattr(response, "headers", None)
+    if headers is not None and hasattr(headers, "get"):
+        try:
+            location = headers.get("location") or headers.get("Location")
+        except Exception:
+            location = None
+        if location:
+            raise RuntimeError("Access restricted: redirect blocked; stopping without retry.")
+    if _response_has_consent_barrier(response):
+        raise RuntimeError("Access restricted: consent barrier detected; stopping without retry.")
+
+
+def _caption_http_session(requests_module):
+    """Build the bounded caption HTTP session without cookie persistence or reuse."""
+    class TimedSession(requests_module.Session):
+        def _clear_cookies(self):
+            jar = getattr(self, "cookies", None)
+            clear = getattr(jar, "clear", None)
+            if callable(clear):
+                clear()
+
+        @staticmethod
+        def _has_cookie_header(headers):
+            if not headers:
+                return False
+            try:
+                return any(str(key).casefold() == "cookie" for key in headers)
+            except TypeError:
+                return False
+
+        def _reject_cookie_material(self, kwargs=None, headers=None):
+            if kwargs is not None and "cookies" in kwargs and kwargs.get("cookies") is not None:
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            candidate = headers if headers is not None else (kwargs or {}).get("headers")
+            if self._has_cookie_header(candidate):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+
+        def prepare_request(self, request):
+            self._reject_cookie_material(headers=getattr(request, "headers", None))
+            if getattr(request, "cookies", None):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            self._clear_cookies()
+            prepared = super().prepare_request(request)
+            if self._has_cookie_header(getattr(prepared, "headers", None)):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            return prepared
+
+        def send(self, request, **kwargs):
+            self._reject_cookie_material(kwargs, getattr(request, "headers", None))
+            self._clear_cookies()
+            try:
+                return super().send(request, **kwargs)
+            finally:
+                self._clear_cookies()
+
+        def request(self, *args, **kwargs):
+            self._reject_cookie_material(kwargs)
+            kwargs.setdefault("timeout", (10, 30))
+            kwargs["allow_redirects"] = False
+            self._clear_cookies()
+            try:
+                response = super().request(*args, **kwargs)
+                try:
+                    _reject_live_access_barrier(response)
+                except Exception:
+                    close = getattr(response, "close", None)
+                    if callable(close):
+                        try:
+                            close()
+                        except Exception:
+                            pass
+                    raise
+                return response
+            finally:
+                self._clear_cookies()
+
+    return TimedSession()
+
+
 def fetch_captions(video_id: str, languages: tuple[str, ...]):
     import requests
     from youtube_transcript_api import YouTubeTranscriptApi
 
-    class TimedSession(requests.Session):
-        def request(self, *args, **kwargs):
-            kwargs.setdefault("timeout", (10, 30))
-            return super().request(*args, **kwargs)
-
     # No account cookies, proxy, or alternate endpoint is configured.
-    with TimedSession() as http:
+    with _caption_http_session(requests) as http:
         http.trust_env = False
         available = list(YouTubeTranscriptApi(http_client=http).list(video_id))
         if not available:
@@ -362,6 +507,8 @@ def _ensure_title_alias(store: Path, title: str, video_id: str) -> Path:
 
 
 def _write_metadata_locked(store: Path, parent: Path, video_id: str, metadata: dict) -> None:
+    """Internal metadata writer; callers must hold video_lock."""
+    _require_lock_backend()
     if parent.is_symlink() or not parent.is_dir():
         raise ValueError("Archive video directory cannot be a symbolic link.")
     path = parent / "video.json"
@@ -500,6 +647,8 @@ def _cached_publish(target: Path, record: dict) -> tuple[str, Path, dict]:
 
 
 def _publish_record(store: Path, record: dict) -> tuple[str, Path, dict]:
+    """Internal atomic publisher; callers must hold video_lock."""
+    _require_lock_backend()
     video_id = record["videoId"]
     language = record["languageCode"]
     parent = store / video_id
@@ -567,6 +716,8 @@ def _validated_snippets(items) -> list[dict]:
 
 
 def save_captions(store: Path, video_id: str, transcript) -> tuple[Path, dict]:
+    """Internal caption writer; callers must hold video_lock for serialization."""
+    _require_lock_backend()
     if transcript.video_id != video_id or not VIDEO.fullmatch(video_id):
         raise ValueError("Caption response video identity does not match the request.")
     language = checked_language(transcript.language_code)
@@ -604,11 +755,25 @@ def save_captions(store: Path, video_id: str, transcript) -> tuple[Path, dict]:
     return target, saved
 
 
+def _lock_supported(fcntl_module, os_module) -> bool:
+    return (fcntl_module is not None and
+            all(hasattr(fcntl_module, name) for name in LOCK_REQUIREMENTS) and
+            hasattr(os_module, "O_NOFOLLOW"))
+
+
+def _require_lock_backend():
+    if not _lock_supported(fcntl, os):
+        raise RuntimeError(
+            "Safe archive locking requires POSIX fcntl.flock with O_NOFOLLOW; "
+            "writes fail closed on this platform (Windows/msvcrt is not qualified)."
+        )
+    return fcntl
+
+
 @contextlib.contextmanager
 def video_lock(store: Path, video_id: str):
-    """Serialize same-video fetches across locally authorized OS users."""
-    if fcntl is None:
-        raise RuntimeError("Safe archive locking requires POSIX fcntl; writes fail closed on this platform.")
+    """Serialize same-video operations across locally authorized OS users."""
+    lock = _require_lock_backend()
     directory = store / ".locks"
     if directory.is_symlink():
         raise ValueError("Archive lock directory cannot be a symbolic link.")
@@ -619,7 +784,7 @@ def video_lock(store: Path, video_id: str):
         deadline = time.monotonic() + 120
         while True:
             try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                lock.flock(descriptor, lock.LOCK_EX | lock.LOCK_NB)
                 break
             except BlockingIOError:
                 if time.monotonic() >= deadline:

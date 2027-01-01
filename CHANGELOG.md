@@ -2,7 +2,7 @@
 
 ## [0.21.0] - Draft
 
-- Added Video Transcript 1.0.2 (#82) for local import and search. The [candidate notes](docs/releases/0.21.0.md) cover catalog changes and outstanding qualification work.
+- Added Video Transcript 1.0.5 (#82) for local import and search. The [candidate notes](docs/releases/0.21.0.md) cover catalog changes and outstanding qualification work.
 
 ## [0.20.2] - Unreleased
 

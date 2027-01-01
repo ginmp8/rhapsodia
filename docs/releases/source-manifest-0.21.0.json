@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "4cbd1f2b0450fce29307eaba4832d645fa1add36d6eaf2eaeda22c40206166ac",
+  "sha256": "620677338267a66922615934853d59ecac4185a3037be5dcc31e56cf3a8c2497",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -70,7 +70,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "de703644ffd3251bc77ca8a955b03a62805ae03cac5ce0659676fe847daea44b"
+      "sha256": "a3f81685fc0dea36898dd537d92486c9f1aa0170eb3ba9f40ee3fdafd628ceb6"
     },
     {
       "path": "LICENSE",
@@ -11682,11 +11682,11 @@
     },
     {
       "path": "skills/video-transcript/CHANGELOG.md",
-      "sha256": "ad860eccc2a50e990cf33c8e35c379409adee8912fc277efb67a9c1f82fbab04"
+      "sha256": "0a369aeb3aeea6288e3d39bd7ddca8bc255ff24fbbcbfe04da7468036e7026da"
     },
     {
       "path": "skills/video-transcript/SKILL.md",
-      "sha256": "03effe5380ec8c4b162822b602624a0727ef4e15ed0b059cfe0fd68bfb4768c2"
+      "sha256": "37c1c5c8b266077c6f5db58754dc6e3cffb0d4472be7b4a08fd170f7fecb26c4"
     },
     {
       "path": "skills/video-transcript/SOURCE.md",
@@ -11694,15 +11694,15 @@
     },
     {
       "path": "skills/video-transcript/VERSION",
-      "sha256": "9fd28642d3aca191e5c7fc2383cfd6fabb2aac8743f029dabb8989ac584e31bc"
+      "sha256": "8c54bfab7f1ae9bd1a7148eae41e7b0a8f4ad3726e0cac70f823a2d45db9e60c"
     },
     {
       "path": "skills/video-transcript/references/browser-fallback.md",
-      "sha256": "9269824b37c06d8cfd6f8cd05266499c57715ba3caaf7b681e708b0b491ed755"
+      "sha256": "3fffb2ceed24bb6118e204da167706d77829acfb0d69180f6a0c75ef75ff3a13"
     },
     {
       "path": "skills/video-transcript/references/cli.md",
-      "sha256": "a7e73f0a4182972066e62df0d027a6e212c1840026dbc796c190152055a50c44"
+      "sha256": "89e074b68ba5e19c82a950022c1e2b8176c1da68d8651cf6577aa253b96a82bd"
     },
     {
       "path": "skills/video-transcript/requirements.txt",
@@ -11710,11 +11710,11 @@
     },
     {
       "path": "skills/video-transcript/scripts/video_transcript.py",
-      "sha256": "d84142626e57a4dac2b55e03f6317c8b67c24aa0dca2422256b59c2fe0416c3a"
+      "sha256": "1ce93691526a925dfe7cc348009004d9835c64ff75dd8a5a1c9f7be94682f54b"
     },
     {
       "path": "skills/video-transcript/tests/test_video_transcript.py",
-      "sha256": "4e949c802cdadeea24770e0196492c35eb48dcfb03261ef14b1562dcbcbf6ff7"
+      "sha256": "d462965f9638cfe7462ccbb6abdbb047cf0e42ed5d6973cf6556169aa4997274"
     },
     {
       "path": "skills/visual-code-intelligence/CHANGELOG.md",

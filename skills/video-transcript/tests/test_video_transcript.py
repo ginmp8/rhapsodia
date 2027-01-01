@@ -2,7 +2,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import sys
 import tempfile
+import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
@@ -54,6 +56,59 @@ def fixture():
         SimpleNamespace(start=5.0, duration=.1, text="Hello\nworld and https://github.com/Example/Widget.git"),
         SimpleNamespace(start=8.0, duration=1.0, text="A spoken project name is not a verified URL."),
     ])
+
+
+def fake_fetch_modules(response_factory, seen):
+    class FakeCookies:
+        def set(self, name, value, **kwargs):
+            seen["cookie_calls"].append((name, value, kwargs))
+
+    class FakeSession:
+        def __init__(self):
+            self.trust_env = True
+            self.cookies = FakeCookies()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def get(self, url, **kwargs):
+            kwargs.setdefault("allow_redirects", True)
+            return self.request("GET", url, **kwargs)
+
+        def request(self, method, url, **kwargs):
+            seen["requests"].append((method, url, dict(kwargs)))
+            return response_factory()
+
+    class FakeTranscript:
+        video_id = VIDEO_ID
+        language_code = "en"
+        language = "English"
+        is_generated = True
+
+        def fetch(self):
+            seen["fetches"] += 1
+            return fixture()
+
+    class FakeYouTubeTranscriptApi:
+        def __init__(self, http_client=None):
+            self.http_client = http_client
+
+        def list(self, video_id):
+            url = f"https://www.youtube.com/watch?v={video_id}"
+            response = self.http_client.get(url)
+            if "consent.youtube.com" in response.text.casefold():
+                self.http_client.cookies.set("CONSENT", "YES+cb")
+                response = self.http_client.get(url)
+            return [FakeTranscript()]
+
+    requests_module = types.ModuleType("requests")
+    requests_module.Session = FakeSession
+    youtube_module = types.ModuleType("youtube_transcript_api")
+    youtube_module.YouTubeTranscriptApi = FakeYouTubeTranscriptApi
+    return {"requests": requests_module, "youtube_transcript_api": youtube_module}
 
 
 def cue_markup(timestamp, text):
@@ -591,6 +646,127 @@ class VideoTranscriptTests(unittest.TestCase):
         exc.response = SimpleNamespace(status_code=status)
         return exc
 
+    def test_fetch_captions_rejects_consent_redirect_and_status_barriers_before_retry(self):
+        public_text = "<html><body>Ordinary public video page.</body></html>"
+        cases = {
+            "plain consent marker": {"text": "<html>https://consent.youtube.com/save</html>"},
+            "html entity consent marker": {"text": "<html>consent&#46;youtube&#46;com/save</html>"},
+            "hex entity consent marker": {"text": "<html>consent&#x2e;youtube&#x2e;com/save</html>"},
+            "unicode escaped consent marker": {"text": r"<html>consent\u002eyoutube\u002ecom/save</html>"},
+            "percent escaped consent marker": {"text": "<html>consent%2Eyoutube%2Ecom/save</html>"},
+            "tag split consent marker": {"text": "<html>consent<!--x-->.<span>youtube</span>.com</html>"},
+            "redirect 302": {"status": 302, "headers": {"Location": "https://consent.youtube.com/m"}},
+            "redirect 301": {"status": 301, "headers": {"location": "https://www.youtube.com/"}},
+            "redirect 307 without location": {"status": 307},
+            "location header": {"headers": {"Location": "https://www.youtube.com/other"}},
+            "http 403": {"status": 403},
+            "http 429": {"status": 429},
+            "http 451": {"status": 451},
+        }
+        for name, spec in cases.items():
+            with self.subTest(case=name):
+                seen = {"requests": [], "cookie_calls": [], "fetches": 0}
+                text = spec.get("text", public_text)
+                response = SimpleNamespace(
+                    status_code=spec.get("status", 200),
+                    text=text,
+                    content=text.encode("utf-8"),
+                    headers=spec.get("headers", {}),
+                    url=f"https://www.youtube.com/watch?v={VIDEO_ID}",
+                )
+                with patch.dict(sys.modules, fake_fetch_modules(lambda: response, seen)), \
+                        self.assertRaises(RuntimeError) as raised:
+                    vt.fetch_captions(VIDEO_ID, ("en",))
+                self.assertIn("restricted", str(raised.exception).casefold())
+                self.assertEqual(len(seen["requests"]), 1)
+                self.assertEqual(seen["cookie_calls"], [])
+                self.assertEqual(seen["fetches"], 0)
+                self.assertIs(seen["requests"][0][2]["allow_redirects"], False)
+
+    def test_fetch_captions_preserves_ordinary_public_response(self):
+        seen = {"requests": [], "cookie_calls": [], "fetches": 0}
+        text = "<html><body>Ordinary public video page.</body></html>"
+        response = SimpleNamespace(
+            status_code=200,
+            text=text,
+            content=text.encode("utf-8"),
+            headers={},
+            url=f"https://www.youtube.com/watch?v={VIDEO_ID}",
+        )
+        with patch.dict(sys.modules, fake_fetch_modules(lambda: response, seen)):
+            result = vt.fetch_captions(VIDEO_ID, ("en",))
+        self.assertEqual([item.text for item in result], [item.text for item in fixture()])
+        self.assertEqual(len(seen["requests"]), 1)
+        self.assertEqual(seen["cookie_calls"], [])
+        self.assertEqual(seen["fetches"], 1)
+        self.assertIs(seen["requests"][0][2]["allow_redirects"], False)
+
+    def test_real_requests_session_never_persists_or_sends_or_accepts_cookies(self):
+        try:
+            import requests
+            from email.message import Message
+        except ImportError:
+            self.skipTest("requests is not installed")
+        responses = [
+            ("<html>ordinary first response</html>", {"Set-Cookie": "visitor=abc; Path=/"}),
+            ("<html>ordinary second response</html>", {}),
+        ]
+        sent = []
+
+        class SyntheticAdapter(requests.adapters.BaseAdapter):
+            def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+                sent.append(request)
+                index = len(sent) - 1
+                body, extra_headers = responses[index]
+                response = requests.Response()
+                response.status_code = 200
+                response.url = request.url
+                response.request = request
+                response.headers = requests.structures.CaseInsensitiveDict(
+                    {"Content-Type": "text/html", **extra_headers})
+                message = Message()
+                for key, value in extra_headers.items():
+                    message.add_header(key, value)
+                response.raw = SimpleNamespace(
+                    _original_response=SimpleNamespace(msg=message),
+                    close=lambda: None,
+                    read=lambda *args, **kwargs: b"",
+                )
+                response._content = body.encode("utf-8")
+                response.encoding = "utf-8"
+                return response
+
+            def close(self):
+                pass
+
+        session = vt._caption_http_session(requests)
+        session.trust_env = False
+        session.mount("https://", SyntheticAdapter())
+        try:
+            first = session.get("https://example.invalid/first")
+            self.assertEqual(first.status_code, 200)
+            self.assertIn("ordinary first response", first.text)
+            self.assertEqual(dict(session.cookies), {})
+            second = session.get("https://example.invalid/second")
+            self.assertEqual(second.status_code, 200)
+            self.assertIn("ordinary second response", second.text)
+            self.assertEqual(len(sent), 2)
+            for request in sent:
+                self.assertNotIn("cookie", {key.casefold() for key in request.headers})
+            self.assertEqual(dict(session.cookies), {})
+
+            caller_cookies = {"session": "must-not-send"}
+            before = dict(caller_cookies)
+            with self.assertRaises(ValueError):
+                session.get("https://example.invalid/third", cookies=caller_cookies)
+            self.assertEqual(caller_cookies, before)
+            self.assertEqual(len(sent), 2)
+            with self.assertRaises(ValueError):
+                session.get("https://example.invalid/fourth", headers={"Cookie": "sid=secret"})
+            self.assertEqual(len(sent), 2)
+        finally:
+            session.close()
+
     def test_import_and_export_lookup_video_directory_metadata(self):
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(vt, "fetch_captions", side_effect=AssertionError("live fetch forbidden")), \
@@ -703,6 +879,72 @@ class VideoTranscriptTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 vt.import_panel(root, VIDEO_ID, html)
             self.assertEqual(list(root.iterdir()), [])
+
+    def test_direct_save_captions_and_publication_helpers_fail_closed_without_fcntl(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(vt, "fcntl", None):
+            root = Path(tmp)
+            with self.assertRaises(RuntimeError) as raised:
+                vt.save_captions(root, VIDEO_ID, fixture())
+            self.assertIn("fail closed", str(raised.exception))
+            self.assertEqual(list(root.iterdir()), [])
+            with self.assertRaises(RuntimeError):
+                vt._publish_record(root, archive_record())
+            self.assertEqual(list(root.iterdir()), [])
+            with self.assertRaises(RuntimeError):
+                vt._write_metadata_locked(root, root, VIDEO_ID, metadata_fixture())
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_lock_adapter_requires_posix_fcntl_and_nofollow(self):
+        nofollow_os = SimpleNamespace(O_NOFOLLOW=0x20000)
+        complete_fcntl = SimpleNamespace(flock=object(), LOCK_EX=2, LOCK_NB=4)
+        self.assertFalse(vt._lock_supported(None, nofollow_os))
+        self.assertFalse(vt._lock_supported(SimpleNamespace(flock=object()), nofollow_os))
+        self.assertFalse(vt._lock_supported(SimpleNamespace(LOCK_EX=2, LOCK_NB=4), nofollow_os))
+        self.assertFalse(vt._lock_supported(complete_fcntl, SimpleNamespace()))
+        self.assertTrue(vt._lock_supported(complete_fcntl, nofollow_os))
+        for backend in (None, SimpleNamespace(), SimpleNamespace(flock=object())):
+            with self.subTest(backend=backend), tempfile.TemporaryDirectory() as tmp:
+                with patch.object(vt, "fcntl", backend), self.assertRaises(RuntimeError):
+                    with vt.video_lock(Path(tmp), VIDEO_ID):
+                        pass
+                self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_synthetic_windows_msvcrt_branch_stays_fail_closed(self):
+        class FakeMsvcrt:
+            LK_UNLCK = 0
+            LK_LOCK = 1
+            LK_NBLCK = 2
+
+            def __init__(self):
+                self.calls = 0
+
+            def locking(self, *args):
+                self.calls += 1
+                raise AssertionError("Unqualified msvcrt locking must not be used.")
+
+        fake = FakeMsvcrt()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"msvcrt": fake}), \
+                patch.object(vt, "fcntl", None):
+            root = Path(tmp)
+            html = panel_markup([("0:00", "Visible cue.")])
+            with self.assertRaises(RuntimeError) as raised:
+                vt.import_panel(root, VIDEO_ID, html)
+            message = str(raised.exception)
+            self.assertIn("fail closed", message)
+            self.assertIn("msvcrt", message)
+            self.assertEqual(fake.calls, 0)
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_read_only_commands_work_without_fcntl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vt.save_captions(root, VIDEO_ID, fixture())
+            with patch.object(vt, "fcntl", None):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(vt.main(["--store", tmp, "list"]), 0)
+                payload = json.loads(out.getvalue())
+            self.assertEqual(payload["videos"][0]["videoId"], VIDEO_ID)
 
 
 if __name__ == "__main__":
