@@ -1,0 +1,9 @@
+# Optional pinned dependencies for the explicit live official-captions `fetch` and metadata commands.
+# Local archive import and Transcript panel parsing use only the Python standard library.
+youtube-transcript-api==1.2.6
+certifi==2026.11.20
+charset-normalizer==3.5.3
+defusedxml==0.7.1
+idna==3.22
+requests==2.34.2
+urllib3==2.8.1
