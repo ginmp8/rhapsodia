@@ -11,8 +11,12 @@ import json
 import math
 import os
 import re
+import shutil
+import signal
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 from datetime import datetime, timezone
@@ -59,6 +63,170 @@ FORBIDDEN_CUE_TAGS = {"script", "style", "template", "noscript", "form", "button
 CONTROL_ROLES = {"button", "textbox", "searchbox", "combobox", "link"}
 ALLOWED_LABELS = {"transcript", "search", "search transcript", "close"}
 VALID_COMPLETENESS = {"unknown", "partial", "complete"}
+ACQUIRE_FAILURE_CODES = ("NO_CAPTIONS", "BLOCKED", "MISSING_TOOL", "INVALID_INPUT", "TRANSIENT_FAILURE")
+MAX_TOOL_OUTPUT_BYTES = 256 * 1024
+MAX_TOOL_FILES = 64
+CAPTION_TOOL_TIMEOUT_SECONDS = 60
+AUDIO_TOOL_TIMEOUT_SECONDS = 300
+ASR_TIMEOUT_SECONDS = 300
+PROBE_TIMEOUT_SECONDS = 30
+READER_JOIN_TIMEOUT_SECONDS = 2
+MAX_SRT_BYTES = MAX_BYTES
+MAX_AUDIO_BYTES = 256 * 1024 * 1024
+MAX_ASR_MODEL_FILES = 1024
+MAX_ASR_MODEL_BYTES = 8 * 1024 * 1024 * 1024
+MAX_ASR_RESULT_BYTES = 32 * 1024 * 1024
+MAX_PROVENANCE_BYTES = 64 * 1024
+SRT_TIMING_RE = re.compile(
+    r"^(\d{1,3}):([0-5]\d):([0-5]\d),(\d{3})\s*-->\s*"
+    r"(\d{1,3}):([0-5]\d):([0-5]\d),(\d{3})(?:\s+.*)?$"
+)
+ACCESS_RESTRICTION_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
+    # HTTP status tokens require HTTP/status/error/response/code context or a known
+    # reason phrase; bare digits in IDs, paths and log names are not restrictions.
+    r"\b(?:http(?:\s+error)?|status(?:[\s_-]*code)?|error|response|code)\s*[:=\-]?\s*(?:401|403|407|429|451)(?![A-Za-z0-9_.\-])",
+    r"(?<![A-Za-z0-9_])(?:401|403|407|429|451)\s*[-:]?\s*(?:Forbidden|Unauthorized|Proxy\s+Authentication\s+Required|Too\s+Many\s+Requests|Unavailable\s+For\s+Legal\s+Reasons)\b",
+    r"\bredirect(?:ed|s|ion|ing)?\b",
+    r"\bconsent\b|consent\.youtube\.com|youtube\.com/consent",
+    r"\bcaptcha\b|\bbot\s+check\b|\bnot\s+a\s+bot\b|\bverify\s+you\s+are\s+human\b|\bhuman\s+verification\b",
+    r"\bsign[-\s]?in\b|\blog[-\s]?in\b|\bauthentication\b",
+    r"\bpaywall\b|\bsubscription\b",
+    r"\bmember(?:s)?[-\s]?only\b|\b(?:this\s+)?channel(?:['’]s)?\s+members?\b|\bmembers?\s+of\s+this\s+channel\b|\bavailable\s+to\s+(?:this\s+)?(?:channel(?:['’]s)?\s+)?members?\b",
+    r"\b(?:this\s+)?(?:video|content|stream)\s+is\s+private\b|\bprivate\s+(?:video|content|stream)\b",
+    r"\bage[-\s]?restricted\b|\bage[-\s]?gate\b",
+    r"\bgeo(?:[-\s]?block(?:ed)?|[-\s]?restrict(?:ed|ion)?)\b|\bgeo[-\s]?block(?:ed)?\b",
+    r"\bregion[-\s]?(?:block(?:ed)?|restrict(?:ed|ion)?|lock(?:ed)?)\b",
+    r"\bnot\s+available\s+in\s+(?:your|this)\s+country\b|\bunavailable\s+in\s+(?:your|this)\s+country\b",
+    r"\b(?:this\s+video\s+is\s+)?blocked\s+in\s+(?:this|your)\s+country\b",
+    r"\b(?:not\s+available|unavailable|blocked)\s+in\s+(?:your|this)\s+region\b",
+    r"\bdrm\b|\bprotected\s+content\b|\bcontent\s+protection\b",
+    r"\brate[-\s]?limit(?:ed|ing)?\b|\btoo\s+many\s+requests\b",
+    r"\baccess\s+(?:is\s+)?(?:restricted|denied|forbidden|unauthorized|blocked)\b|\brestricted\s+access\b|\baccess\s+restriction\b",
+    r"\bforbidden\b|\bunauthorized\b",
+    r"\byoutube\s+is\s+blocking\s+(?:requests?\s+from\s+your\s+ip|your\s+requests?)\b",
+    r"\bblocking\s+(?:requests?\s+from\s+your\s+ip|your\s+requests?)\b",
+    r"\b(?:RequestBlocked|IpBlocked)",
+    r"\b(?:ip(?:\s+address)?|requests?|account|source)\s+(?:is\s+|are\s+|has\s+been\s+|have\s+been\s+)?block(?:ed|ing)\b",
+    r"\bunavailable\s+for\s+legal\s+reasons\b",
+))
+
+# Runs in an isolated child process for the default production local-ASR path.
+# It uses only local model files, CPU int8, bounded threads/workers and transcribe mode.
+ASR_WORKER_SCRIPT = r'''
+import json, math, os, sys
+
+def emit(value):
+    sys.stdout.write(json.dumps(value, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+def error_payload(kind, exc):
+    message = str(exc)
+    if len(message) > 2048:
+        message = message[:2048]
+    return {
+        "ok": False,
+        "kind": kind,
+        "errorType": type(exc).__name__[:128],
+        "errorMessage": message,
+    }
+
+def write_result(path, value):
+    serialized = json.dumps(value, ensure_ascii=False)
+    if len(serialized.encode("utf-8")) > 32 * 1024 * 1024:
+        raise ValueError("bounds")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(serialized)
+
+def main():
+    if len(sys.argv) < 6:
+        emit({"ok": False, "kind": "invalid-input",
+              "errorType": "ValueError", "errorMessage": "worker arguments"})
+        return 5
+    mode, model_dir, language, audio_path, result_path = (
+        sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    if mode not in ("probe", "transcribe"):
+        emit({"ok": False, "kind": "invalid-input",
+              "errorType": "ValueError", "errorMessage": "worker mode"})
+        return 5
+    try:
+        import faster_whisper
+        model_class = getattr(faster_whisper, "WhisperModel", None)
+        if model_class is None:
+            raise ImportError("faster_whisper.WhisperModel unavailable")
+    except Exception as exc:
+        emit(error_payload("missing-tool", exc))
+        return 2
+    try:
+        model = model_class(
+            model_dir,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=max(1, min(4, os.cpu_count() or 1)),
+            num_workers=1,
+            local_files_only=True,
+        )
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        emit(error_payload("invalid-input", exc))
+        return 3
+    except Exception as exc:
+        emit(error_payload("transient", exc))
+        return 4
+    if mode == "probe":
+        emit({"ok": True})
+        return 0
+    try:
+        result = model.transcribe(audio_path, language=language, task="transcribe")
+        if isinstance(result, tuple) and len(result) == 2:
+            segments, info = result
+        else:
+            segments, info = result, None
+        info_language = getattr(info, "language", None) if info is not None else None
+        if not isinstance(info_language, str):
+            info_language = None
+        data = []
+        total = 0
+        for segment in segments:
+            if isinstance(segment, dict):
+                start = segment.get("start")
+                end = segment.get("end")
+                text = segment.get("text")
+            else:
+                start = getattr(segment, "start", None)
+                end = getattr(segment, "end", None)
+                text = getattr(segment, "text", None)
+            if (isinstance(start, bool) or isinstance(end, bool) or
+                    not isinstance(start, (int, float)) or not isinstance(end, (int, float))):
+                raise ValueError("timestamps")
+            start, end = float(start), float(end)
+            if (not math.isfinite(start) or not math.isfinite(end) or
+                    start < 0 or end < start or end > 7 * 86400):
+                raise ValueError("timestamps")
+            if not isinstance(text, str):
+                raise ValueError("text")
+            text = " ".join(text.split())
+            if not text or any(ord(char) < 32 for char in text):
+                raise ValueError("text")
+            data.append({"start": start, "end": end, "text": text})
+            if len(data) > 100000:
+                raise ValueError("bounds")
+            total += len(text.encode("utf-8"))
+            if total > 16 * 1024 * 1024:
+                raise ValueError("bounds")
+        if not result_path:
+            raise ValueError("result path")
+        write_result(result_path, {"ok": True, "language": info_language, "segments": data})
+        emit({"ok": True})
+        return 0
+    except ValueError as exc:
+        emit(error_payload("invalid-input", exc))
+        return 6
+    except Exception as exc:
+        emit(error_payload("transient", exc))
+        return 7
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
 
 
 def default_store() -> Path:
@@ -279,7 +447,7 @@ def _caption_http_session(requests_module):
     return TimedSession()
 
 
-def fetch_captions(video_id: str, languages: tuple[str, ...]):
+def fetch_captions(video_id: str, languages: tuple[str, ...], *, strict: bool = False):
     import requests
     from youtube_transcript_api import YouTubeTranscriptApi
 
@@ -290,7 +458,11 @@ def fetch_captions(video_id: str, languages: tuple[str, ...]):
         if not available:
             raise ValueError("No captions are available for this video.")
         selected = next((t for language in languages for t in available
-                         if t.language_code == language), available[0])
+                         if t.language_code == language), None)
+        if selected is None:
+            if strict:
+                raise ValueError("No captions are available for the requested original language.")
+            selected = available[0]
         return selected.fetch()
 
 
@@ -606,11 +778,25 @@ def summary(directory: Path, record: dict) -> dict:
     return result
 
 
+def _record_type_label(record: dict) -> str:
+    provenance = record.get("provenance")
+    kind = provenance.get("kind") if isinstance(provenance, dict) else None
+    if kind == "local-asr-transcription":
+        return "local ASR transcription (not native captions)"
+    if kind == "official-transcript-panel-html":
+        return "imported web transcript panel (not native captions)"
+    if kind == "native-manual-captions":
+        return "native manual captions"
+    if kind == "native-automatic-captions":
+        return "native automatic captions"
+    return "automatic captions" if record["isGenerated"] else "manual captions"
+
+
 def _render_record(record: dict) -> tuple[str, str, str]:
     language = record["languageCode"]
     md = [f"# Video transcript: {record['videoId']}", "", f"Source: {record['source']}",
           f"Language: {record['language']} ({language})",
-          f"Type: {'automatic captions' if record['isGenerated'] else 'manual captions'}",
+          f"Type: {_record_type_label(record)}",
           f"Completeness: {record.get('completeness', 'unknown')}", ""]
     srt = []
     for i, item in enumerate(record["snippets"], 1):
@@ -715,19 +901,51 @@ def _validated_snippets(items) -> list[dict]:
     return snippets
 
 
-def save_captions(store: Path, video_id: str, transcript) -> tuple[Path, dict]:
-    """Internal caption writer; callers must hold video_lock for serialization."""
-    _require_lock_backend()
-    if transcript.video_id != video_id or not VIDEO.fullmatch(video_id):
+def _transcript_field(item, name: str):
+    if isinstance(item, dict):
+        if name not in item:
+            raise ValueError("Caption response contains an invalid segment.")
+        return item.get(name)
+    child = getattr(item, name, None)
+    if child is None and not hasattr(item, name):
+        raise ValueError("Caption response contains an invalid segment.")
+    return child
+
+
+def _validate_caption_transcript(video_id: str, transcript) -> tuple[str, str, bool, list[dict]]:
+    if not VIDEO.fullmatch(video_id):
         raise ValueError("Caption response video identity does not match the request.")
-    language = checked_language(transcript.language_code)
+    if getattr(transcript, "video_id", None) != video_id:
+        raise ValueError("Caption response video identity does not match the request.")
+    language = checked_language(getattr(transcript, "language_code", None))
+    language_name = getattr(transcript, "language", None)
+    if not isinstance(language_name, str) or not language_name.strip() or len(language_name) > 100:
+        raise ValueError("Caption response contains an invalid language name.")
+    generated = getattr(transcript, "is_generated", None)
+    if not isinstance(generated, bool):
+        raise ValueError("Caption response contains an invalid caption type.")
+    try:
+        iterator = iter(transcript)
+    except TypeError as exc:
+        raise ValueError("Caption response contains no iterable segments.") from exc
     snippets = []
     total = 0
     seen = set()
     previous = None
-    for item in transcript:
-        text = item.text.strip()
-        start, duration = float(item.start), float(item.duration)
+    for item in iterator:
+        text_raw = _transcript_field(item, "text")
+        start_raw = _transcript_field(item, "start")
+        duration_raw = _transcript_field(item, "duration")
+        if not isinstance(text_raw, str):
+            raise ValueError("Caption response contains invalid segment text.")
+        if isinstance(start_raw, bool) or isinstance(duration_raw, bool):
+            raise ValueError("Caption response contains invalid timestamps.")
+        if not isinstance(start_raw, (int, float)) or not isinstance(duration_raw, (int, float)):
+            raise ValueError("Caption response contains invalid timestamps.")
+        text = text_raw.strip()
+        if not text:
+            raise ValueError("Caption response contains an empty or malformed segment.")
+        start, duration = float(start_raw), float(duration_raw)
         if (not math.isfinite(start) or not math.isfinite(duration) or
                 start < 0 or duration < 0 or start + duration > 7 * 86400):
             raise ValueError("Caption response contains invalid timestamps.")
@@ -744,14 +962,30 @@ def save_captions(store: Path, video_id: str, transcript) -> tuple[Path, dict]:
         snippets.append({"start": start, "duration": duration, "text": text})
     if not snippets:
         raise ValueError("Caption response contains no segments.")
+    return language, language_name.strip(), generated, snippets
+
+
+def _stored_caption_transcript(store: Path, video_id: str, transcript, *,
+                               provenance: dict | None = None) -> tuple[str, Path, dict]:
+    _require_lock_backend()
+    language, language_name, generated, snippets = _validate_caption_transcript(
+        video_id, transcript)
     record = {"schemaVersion": SCHEMA, "videoId": video_id,
               "source": f"https://www.youtube.com/watch?v={video_id}",
-              "language": str(transcript.language), "languageCode": language,
-              "isGenerated": bool(transcript.is_generated), "retrievedAt":
+              "language": language_name, "languageCode": language,
+              "isGenerated": generated, "retrievedAt":
               datetime.now(timezone.utc).isoformat(),
               "complete": False, "completeness": "unknown",
               "snippets": snippets}
-    _, target, saved = _publish_record(store, record)
+    if provenance is not None:
+        record["provenance"] = provenance
+    status, target, saved = _publish_record(store, record)
+    return status, target, saved
+
+
+def save_captions(store: Path, video_id: str, transcript) -> tuple[Path, dict]:
+    """Internal caption writer; callers must hold video_lock for serialization."""
+    _, target, saved = _stored_caption_transcript(store, video_id, transcript)
     return target, saved
 
 
@@ -807,6 +1041,1505 @@ def fetch_archive(store: Path, video_id: str, preferences: tuple[str, ...],
             return "cached", *selected
         directory, record = save_captions(store, video_id, fetch_captions(video_id, preferences))
         return "saved", directory, record
+
+
+# --- Tiered acquisition workflow (cache -> native captions -> authorized audio/ASR -> browser handoff) ---
+
+class _StageFailure(Exception):
+    def __init__(self, code: str, detail: str):
+        if code not in ACQUIRE_FAILURE_CODES:
+            code = "TRANSIENT_FAILURE"
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
+
+
+_OUTCOME_BY_CODE = {
+    "NO_CAPTIONS": "no-captions",
+    "BLOCKED": "blocked",
+    "MISSING_TOOL": "missing-tool",
+    "INVALID_INPUT": "invalid-input",
+    "TRANSIENT_FAILURE": "transient-failure",
+}
+
+_ACQUIRE_MESSAGES = {
+    "NO_CAPTIONS": "No eligible captions or authorized local transcript were acquired.",
+    "BLOCKED": "Access restriction or barrier detected; stopped without retry or fallback.",
+    "MISSING_TOOL": "A required local tool, package, or model is unavailable.",
+    "INVALID_INPUT": "Input, cache state, or acquired output was invalid.",
+    "TRANSIENT_FAILURE": "A tool or session failed before producing a transcript.",
+}
+
+_CAPTION_STAGE_DETAIL = {
+    "NO_CAPTIONS": "No eligible native captions were available from the attempted caption methods.",
+    "MISSING_TOOL": "A required caption tool or package was unavailable and no captions were acquired.",
+    "INVALID_INPUT": "Native caption output was malformed, ambiguous, or conflicted with the cache.",
+    "TRANSIENT_FAILURE": "Caption methods failed before producing a transcript.",
+}
+
+_AUDIO_EXTENSIONS = {".m4a", ".mp3", ".opus", ".ogg", ".wav", ".flac", ".aac", ".weba", ".webm"}
+_VIDEO_EXTENSIONS = {".mp4", ".mkv", ".mov", ".avi", ".flv", ".ts", ".m4v"}
+_AUDIO_UNAVAILABLE_MARKERS = (
+    "requested format is not available", "no audio", "no video formats found",
+    "no formats found", "requested format not available",
+)
+
+
+class AcquireDeps:
+    """Injectable deterministic seams for tiered acquisition tests and hosts.
+
+    ``asr_engine_factory`` is an optional host-controlled in-process test seam.
+    The default production ASR path instead runs probe and transcribe work in a
+    bounded child process with an externally enforced timeout.
+    """
+
+    def __init__(self, *, caption_fetcher=None, which=None, runner=None,
+                 asr_engine_factory=None, clock_monotonic=None,
+                 caption_timeout=None, audio_timeout=None, asr_timeout=None,
+                 probe_timeout=None, python_executable=None):
+        self.caption_fetcher = caption_fetcher or (
+            lambda video_id, languages: fetch_captions(video_id, languages, strict=True))
+        self.which = which or (lambda name: shutil.which(name))
+        self.runner = runner or (
+            lambda argv, *, cwd, env, timeout: _run_subprocess(
+                argv, cwd=cwd, env=env, timeout=timeout))
+        self.asr_engine_factory = asr_engine_factory
+        self.python_executable = python_executable or sys.executable
+        self.clock = clock_monotonic or time.monotonic
+        self.caption_timeout = (CAPTION_TOOL_TIMEOUT_SECONDS
+                                if caption_timeout is None else float(caption_timeout))
+        self.audio_timeout = (AUDIO_TOOL_TIMEOUT_SECONDS
+                              if audio_timeout is None else float(audio_timeout))
+        self.asr_timeout = (ASR_TIMEOUT_SECONDS
+                            if asr_timeout is None else float(asr_timeout))
+        self.probe_timeout = (PROBE_TIMEOUT_SECONDS
+                              if probe_timeout is None else float(probe_timeout))
+
+
+def _attempt(stage: str, method: str, outcome: str, detail: str | None = None, **extra) -> dict:
+    entry = {"stage": stage, "method": method, "outcome": outcome}
+    if detail:
+        entry["detail"] = detail
+    entry.update(extra)
+    return entry
+
+
+def _browser_fallback_action(video_id: str, language_code: str) -> dict:
+    return {
+        "kind": "manual-browser-transcript-fallback",
+        "description": ("Last resort after lightweight/local methods: if you can already see the "
+                        "official Transcript panel or visible captions in your browser, save the "
+                        "panel HTML locally and run the offline import command. No browser "
+                        "automation, playback, or access bypass is performed; imported panel "
+                        "completeness remains unknown."),
+        "command": (f"python3 skills/video-transcript/scripts/video_transcript.py --store <STORE> "
+                    f"import panel.html --video {video_id} --language-code {language_code}"),
+        "completeness": "unknown",
+    }
+
+
+def _stop_action() -> dict:
+    return {
+        "kind": "stop",
+        "description": ("Access restriction or barrier detected. Stop immediately; do not retry, "
+                        "use cookies/proxies/alternate endpoints, or attempt a browser fallback."),
+    }
+
+
+def _fix_input_action() -> dict:
+    return {
+        "kind": "fix-input",
+        "description": ("Correct the invalid input and retry with a valid HTTPS YouTube URL or "
+                        "11-character video ID and language code."),
+    }
+
+
+def _acquire_failure(code: str, detail: str, attempts: list[dict], video_id: str, *,
+                     stage: str | None = None, next_action: dict | None = None,
+                     language_code: str = "en") -> dict:
+    if code not in ACQUIRE_FAILURE_CODES:
+        code = "TRANSIENT_FAILURE"
+    if next_action is None:
+        next_action = (_stop_action() if code == "BLOCKED"
+                       else _browser_fallback_action(video_id, language_code))
+    return {
+        "schemaVersion": SCHEMA,
+        "status": "failed",
+        "reason": code,
+        "message": _ACQUIRE_MESSAGES[code],
+        "error": {
+            "code": code,
+            "stage": stage,
+            "detail": detail,
+            "retryable": code == "TRANSIENT_FAILURE",
+        },
+        "attempts": attempts,
+        "nextAction": next_action,
+    }
+
+
+def _acquire_success(status: str, directory: Path, record: dict,
+                     attempts: list[dict]) -> dict:
+    return {
+        "schemaVersion": SCHEMA,
+        "status": status,
+        **summary(directory, record),
+        "attempts": attempts,
+    }
+
+
+@contextlib.contextmanager
+def _owned_scratch(store: Path):
+    scratch = Path(tempfile.mkdtemp(prefix=".acquire-", dir=str(store)))
+    try:
+        yield scratch
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _safe_tool_environment(scratch: Path) -> dict:
+    root = scratch / "env"
+    home = root / "home"
+    temporary = root / "tmp"
+    cache = root / "cache"
+    config = root / "config"
+    for directory in (home, temporary, cache, config):
+        directory.mkdir(parents=True, exist_ok=True)
+    env = {}
+    for key in ("PATH", "SYSTEMROOT", "COMSPEC", "WINDIR"):
+        value = os.environ.get(key)
+        if value:
+            env[key] = value
+    env.update({
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "TMPDIR": str(temporary),
+        "TEMP": str(temporary),
+        "TMP": str(temporary),
+        "XDG_CACHE_HOME": str(cache),
+        "XDG_CONFIG_HOME": str(config),
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "HF_DATASETS_OFFLINE": "1",
+        "HF_HUB_DISABLE_TELEMETRY": "1",
+    })
+    return env
+
+
+def _terminate_process_tree(process) -> None:
+    if os.name == "posix" and hasattr(os, "killpg"):
+        pid = getattr(process, "pid", None)
+        if isinstance(pid, int) and pid > 0:
+            try:
+                os.killpg(pid, getattr(signal, "SIGKILL", 9))
+                return
+            except (OSError, ProcessLookupError):
+                pass
+    try:
+        process.kill()
+    except OSError:
+        pass
+
+
+def _run_subprocess(argv, *, cwd, env, timeout):
+    if (not isinstance(argv, (list, tuple)) or not argv or
+            not all(isinstance(item, str) and item for item in argv)):
+        raise ValueError("Tool command must be a non-empty argument list.")
+    popen_kwargs = {
+        "cwd": str(cwd), "env": dict(env), "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "shell": False,
+    }
+    if os.name == "posix":
+        popen_kwargs["start_new_session"] = True
+    elif os.name == "nt":
+        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        if creationflags:
+            popen_kwargs["creationflags"] = creationflags
+    process = subprocess.Popen(list(argv), **popen_kwargs)
+    limit = MAX_TOOL_OUTPUT_BYTES
+    overflow_event = threading.Event()
+    overflow_lock = threading.Lock()
+
+    def drain(stream, name):
+        kept = bytearray()
+        exceeded = False
+        total = 0
+        try:
+            while True:
+                chunk = stream.read(8192)
+                if not chunk:
+                    break
+                if isinstance(chunk, str):
+                    chunk = chunk.encode("utf-8", "replace")
+                total += len(chunk)
+                if len(kept) < limit:
+                    kept.extend(chunk[:limit - len(kept)])
+                if total > limit:
+                    exceeded = True
+                    with overflow_lock:
+                        if not overflow_event.is_set():
+                            overflow_event.set()
+                            _terminate_process_tree(process)
+                    break
+        finally:
+            try:
+                stream.close()
+            except Exception:
+                pass
+            results[name] = (bytes(kept), exceeded)
+
+    results = {}
+    threads = []
+    for name in ("stdout", "stderr"):
+        stream = getattr(process, name, None)
+        if stream is None:
+            results[name] = (b"", False)
+            continue
+        thread = threading.Thread(
+            target=lambda key=name, handle=stream: drain(handle, key), daemon=True)
+        thread.start()
+        threads.append(thread)
+    timed_out = False
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _terminate_process_tree(process)
+        try:
+            process.wait(timeout=5)
+        except Exception:
+            pass
+    for thread in threads:
+        thread.join(timeout=READER_JOIN_TIMEOUT_SECONDS)
+    stdout_bytes, out_exceeded = results.get("stdout", (b"", False))
+    stderr_bytes, err_exceeded = results.get("stderr", (b"", False))
+    return type("ToolResult", (), {
+        "returncode": getattr(process, "returncode", None),
+        "stdout": stdout_bytes.decode("utf-8", "replace"),
+        "stderr": stderr_bytes.decode("utf-8", "replace"),
+        "outputExceeded": bool(out_exceeded or err_exceeded or overflow_event.is_set()),
+        "timedOut": timed_out,
+    })()
+
+
+def _invoke_tool(deps: AcquireDeps, argv, *, cwd: Path, scratch: Path, timeout: float):
+    env = _safe_tool_environment(scratch)
+    try:
+        return deps.runner(list(argv), cwd=cwd, env=env, timeout=timeout)
+    except _StageFailure:
+        raise
+    except (TimeoutError, subprocess.TimeoutExpired):
+        raise _StageFailure("TRANSIENT_FAILURE", "Tool execution timed out.")
+    except (FileNotFoundError, PermissionError):
+        raise _StageFailure("MISSING_TOOL", "Tool executable could not be started.")
+    except (OSError, subprocess.SubprocessError):
+        raise _StageFailure("TRANSIENT_FAILURE", "Tool execution failed.")
+
+
+def _tool_result_text(result) -> str:
+    parts = []
+    for key in ("stdout", "stderr"):
+        value = getattr(result, key, None)
+        if isinstance(value, str) and value:
+            parts.append(value)
+    return "\n".join(parts)[:MAX_TOOL_OUTPUT_BYTES * 2]
+
+
+def _is_access_restriction_text(value: str) -> bool:
+    text = value if isinstance(value, str) else ""
+    return any(pattern.search(text) for pattern in ACCESS_RESTRICTION_PATTERNS)
+
+
+def _check_tool_result(result, tool_name: str) -> str:
+    text = _tool_result_text(result)
+    if _is_access_restriction_text(text):
+        raise _StageFailure("BLOCKED", "Access restriction or barrier detected; stopped without retry.")
+    if getattr(result, "timedOut", False):
+        raise _StageFailure("TRANSIENT_FAILURE", f"{tool_name} execution timed out.")
+    if getattr(result, "outputExceeded", False):
+        raise _StageFailure("TRANSIENT_FAILURE", f"{tool_name} output exceeded its size bound.")
+    return text
+
+
+def _resolve_tool(which, name: str) -> str | None:
+    try:
+        path = which(name)
+    except OSError:
+        return None
+    if isinstance(path, str) and path.strip():
+        return path
+    return None
+
+
+def _sha256_file(path: Path, limit: int) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    total = 0
+    with path.open("rb") as stream:
+        while True:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > limit:
+                raise ValueError("File exceeds its size bound.")
+            digest.update(chunk)
+    return digest.hexdigest(), total
+
+
+def _validate_local_model_dir(model_arg) -> tuple[Path, dict]:
+    if model_arg is None or (isinstance(model_arg, str) and not model_arg.strip()):
+        raise _StageFailure("INVALID_INPUT", "Local ASR model directory is missing or invalid.")
+    try:
+        base = Path(model_arg).expanduser()
+        if base.is_symlink() or not base.exists() or not base.is_dir():
+            raise _StageFailure("INVALID_INPUT", "Local ASR model directory is missing or invalid.")
+        files = []
+        total = 0
+        has_content = False
+        for directory, child_dirs, names in os.walk(base, followlinks=False):
+            current = Path(directory)
+            for child in child_dirs:
+                if (current / child).is_symlink():
+                    raise _StageFailure("INVALID_INPUT", "Local ASR model directory contains a symbolic link.")
+            for name in names:
+                path = current / name
+                if path.is_symlink() or not path.is_file():
+                    raise _StageFailure("INVALID_INPUT", "Local ASR model directory contains an invalid entry.")
+                size = path.stat().st_size
+                if len(files) >= MAX_ASR_MODEL_FILES:
+                    raise _StageFailure("INVALID_INPUT", "Local ASR model directory exceeds its file bound.")
+                total += size
+                if total > MAX_ASR_MODEL_BYTES:
+                    raise _StageFailure("INVALID_INPUT", "Local ASR model directory exceeds its size bound.")
+                if size > 0:
+                    has_content = True
+                files.append(path)
+        if not files or not has_content:
+            raise _StageFailure("INVALID_INPUT", "Local ASR model directory is empty or invalid.")
+    except _StageFailure:
+        raise
+    except (OSError, TypeError, RuntimeError, ValueError) as exc:
+        raise _StageFailure("INVALID_INPUT", "Local ASR model directory is missing or invalid.") from exc
+    files.sort(key=lambda path: path.relative_to(base).as_posix())
+    digest = hashlib.sha256()
+    try:
+        for path in files:
+            inner, _ = _sha256_file(path, MAX_ASR_MODEL_BYTES)
+            digest.update(path.relative_to(base).as_posix().encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(bytes.fromhex(inner))
+    except (OSError, ValueError) as exc:
+        raise _StageFailure("INVALID_INPUT", "Local ASR model files could not be read.") from exc
+    return base, {"modelName": base.name or "model", "modelDigest": digest.hexdigest()}
+
+
+def _load_faster_whisper_engine(model_dir: Path):
+    """Lazy, local-only faster-whisper loader; never downloads a model."""
+    import faster_whisper
+
+    model_class = getattr(faster_whisper, "WhisperModel", None)
+    if model_class is None:
+        raise ImportError("faster_whisper.WhisperModel is unavailable")
+    return model_class(
+        str(model_dir),
+        device="cpu",
+        compute_type="int8",
+        cpu_threads=max(1, min(4, os.cpu_count() or 1)),
+        num_workers=1,
+        local_files_only=True,
+    )
+
+
+def _language_matches(value: str, requested: str) -> bool:
+    left = value.strip().casefold()
+    right = requested.strip().casefold()
+    if not left or not right:
+        return False
+    return left == right or left.split("-")[0] == right.split("-")[0]
+
+
+def _caption_provenance(method: str, is_generated: bool, language_code: str) -> dict:
+    kind = "native-automatic-captions" if is_generated else "native-manual-captions"
+    return {
+        "kind": kind,
+        "origin": "native-captions",
+        "method": method,
+        "isGenerated": bool(is_generated),
+        "languageCode": language_code,
+        "source": "official-captions",
+        "importedAt": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _acquire_record(video_id: str, language_code: str, is_generated: bool,
+                    snippets: list[dict], provenance: dict) -> dict:
+    return {
+        "schemaVersion": SCHEMA,
+        "videoId": video_id,
+        "source": f"https://www.youtube.com/watch?v={video_id}",
+        "language": language_code,
+        "languageCode": language_code,
+        "isGenerated": bool(is_generated),
+        "retrievedAt": datetime.now(timezone.utc).isoformat(),
+        "complete": False,
+        "completeness": "unknown",
+        "provenance": provenance,
+        "snippets": _validated_snippets(snippets),
+    }
+
+
+def _clean_srt_text(raw: str) -> str:
+    value = html_lib.unescape(raw)
+    forbidden = ("script", "style", "iframe", "object", "embed", "form", "input",
+                 "video", "audio", "img", "svg", "link", "meta", "button", "textarea")
+    for tag in forbidden:
+        if re.search(r"(?i)<\s*/?\s*" + tag + r"\b", value):
+            raise ValueError("Subtitle output contains a forbidden tag.")
+    value = re.sub(r"(?i)<br\s*/?>", " ", value)
+    value = re.sub(r"</?[A-Za-z][^<>]{0,200}>", "", value)
+    if re.search(r"<[A-Za-z/!]", value):
+        raise ValueError("Subtitle output contains a malformed tag.")
+    value = re.sub(r"\s+", " ", value).strip()
+    if not value or any(ord(char) < 32 for char in value):
+        raise ValueError("Subtitle output contains malformed text.")
+    return value
+
+
+def _srt_time_ms(hours: str, minutes: str, seconds: str, millis: str) -> int:
+    minute, second = int(minutes), int(seconds)
+    if minute >= 60 or second >= 60:
+        raise ValueError("Malformed SRT timestamp.")
+    total = int(hours) * 3600000 + minute * 60000 + second * 1000 + int(millis)
+    if total > 7 * 86400000:
+        raise ValueError("SRT timestamp is outside the allowed range.")
+    return total
+
+
+def parse_srt(source) -> list[dict]:
+    """Parse bounded SRT text into validated monotonic snippets."""
+    if isinstance(source, bytes):
+        try:
+            source = source.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Subtitle output is not valid UTF-8.") from exc
+    if not isinstance(source, str):
+        raise ValueError("Subtitle output must be text.")
+    source = source.lstrip("\ufeff")
+    if not source.strip() or "\x00" in source:
+        raise ValueError("Subtitle output is empty or malformed.")
+    if any(ord(char) < 32 and char not in "\n\r\t" for char in source):
+        raise ValueError("Subtitle output contains control characters.")
+    if len(source.encode("utf-8")) > MAX_SRT_BYTES:
+        raise ValueError("Subtitle output exceeds its size bound.")
+    normalized = source.replace("\r\n", "\n").replace("\r", "\n").strip()
+    blocks = re.split(r"\n[ \t]*\n", normalized)
+    snippets = []
+    total = 0
+    for block in blocks:
+        lines = block.split("\n")
+        if not lines or not any(line.strip() for line in lines):
+            raise ValueError("Subtitle output contains an empty block.")
+        index = 0
+        if len(lines) >= 2 and lines[0].strip().isdigit() and "-->" in lines[1]:
+            index = 1
+        timing = lines[index].strip()
+        matched = SRT_TIMING_RE.fullmatch(timing)
+        if not matched:
+            raise ValueError("Subtitle output contains a malformed timing line.")
+        start_ms = _srt_time_ms(*matched.groups()[:4])
+        end_ms = _srt_time_ms(*matched.groups()[4:])
+        if end_ms < start_ms:
+            raise ValueError("Subtitle timing is reversed.")
+        raw_text = " ".join(line.strip() for line in lines[index + 1:] if line.strip())
+        if not raw_text:
+            raise ValueError("Subtitle cue text is missing.")
+        text = _clean_srt_text(raw_text)
+        total += len(text.encode("utf-8"))
+        if total > MAX_BYTES or len(snippets) >= MAX_SNIPPETS:
+            raise ValueError("Subtitle output exceeds archive limits.")
+        snippets.append({
+            "start": start_ms / 1000.0,
+            "duration": (end_ms - start_ms) / 1000.0,
+            "text": text,
+        })
+    if not snippets:
+        raise ValueError("Subtitle output contains no cues.")
+    return _validated_snippets(snippets)
+
+
+def _list_owned_files(root: Path) -> list[Path]:
+    files = []
+    for directory, child_dirs, names in os.walk(root, followlinks=False):
+        current = Path(directory)
+        for child in child_dirs:
+            if (current / child).is_symlink():
+                raise _StageFailure("INVALID_INPUT", "Tool output contained a symbolic link.")
+        for name in names:
+            path = current / name
+            if path.is_symlink() or not path.is_file():
+                raise _StageFailure("INVALID_INPUT", "Tool output contained an invalid entry.")
+            files.append(path)
+            if len(files) > MAX_TOOL_FILES:
+                raise _StageFailure("INVALID_INPUT", "Tool output contained too many files.")
+    return sorted(files)
+
+
+def _subtitle_filename_language_ok(path: Path, video_id: str, language_code: str) -> bool:
+    stem = path.name[:-4] if path.name.casefold().endswith(".srt") else path.name
+    parts = stem.split(".")
+    if len(parts) < 2:
+        return False
+    candidate = parts[-1].strip()
+    if not LANGUAGE.fullmatch(candidate):
+        return False
+    return _language_matches(candidate, language_code)
+
+
+def _ytdlp_subtitle_argv(executable: str, track_dir: Path, language_code: str,
+                         *, automatic: bool, ffmpeg_available: bool, video_id: str) -> list[str]:
+    argv = [
+        executable, "--ignore-config", "--no-cookies", "--no-playlist",
+        "--no-progress", "--no-mark-watched", "--retries", "0",
+        "--skip-download", "--write-auto-subs" if automatic else "--write-subs",
+        "--sub-langs", language_code, "--sub-format", "srt",
+    ]
+    if ffmpeg_available:
+        argv.extend(["--convert-subs", "srt"])
+    argv.extend([
+        "--output", str(track_dir / "subtitles.%(ext)s"),
+        "--", f"https://www.youtube.com/watch?v={video_id}",
+    ])
+    return argv
+
+
+def _ytdlp_audio_argv(executable: str, work_dir: Path, video_id: str) -> list[str]:
+    return [
+        executable, "--ignore-config", "--no-cookies", "--no-playlist",
+        "--no-progress", "--no-mark-watched", "--retries", "0",
+        "-f", "bestaudio", "--max-filesize", str(MAX_AUDIO_BYTES),
+        "--output", str(work_dir / "audio.%(ext)s"),
+        "--", f"https://www.youtube.com/watch?v={video_id}",
+    ]
+
+
+def _is_no_subtitle_text(text: str) -> bool:
+    lowered = (text or "").casefold()
+    return any(marker in lowered for marker in (
+        "no subtitles", "there are no subtitles", "no subtitle", "no automatic captions",
+        "no manually created captions", "subtitles are not available", "has no subtitles",
+        "no captions",
+    ))
+
+
+def _single_subtitle_file(files: list[Path], video_id: str, language_code: str) -> Path:
+    if not files:
+        raise _StageFailure("NO_CAPTIONS", "No subtitle file was produced.")
+    if len(files) != 1:
+        raise _StageFailure("INVALID_INPUT", "Subtitle output was ambiguous.")
+    path = files[0]
+    if path.suffix.casefold() != ".srt":
+        raise _StageFailure("INVALID_INPUT", "Subtitle output was not in SRT format.")
+    if not _subtitle_filename_language_ok(path, video_id, language_code):
+        raise _StageFailure("INVALID_INPUT", "Subtitle output language did not match the requested original language.")
+    return path
+
+
+def _single_audio_file(files: list[Path]) -> Path:
+    if not files:
+        raise _StageFailure("NO_CAPTIONS", "No audio-only output was produced.")
+    for path in files:
+        extension = path.suffix.casefold()
+        if extension in _VIDEO_EXTENSIONS:
+            raise _StageFailure("INVALID_INPUT", "Audio stage produced unexpected video output.")
+        if extension not in _AUDIO_EXTENSIONS:
+            raise _StageFailure("INVALID_INPUT", "Audio stage produced unexpected non-audio output.")
+    if len(files) != 1:
+        raise _StageFailure("INVALID_INPUT", "Audio-only output was ambiguous.")
+    return files[0]
+
+
+def _validate_provenance_value(value, depth: int, nodes: list[int]) -> None:
+    nodes[0] += 1
+    if nodes[0] > 5000 or depth > 8:
+        raise ValueError("Cached caption record has invalid provenance.")
+    if value is None or isinstance(value, (bool, str)):
+        if isinstance(value, str) and len(value) > 4096:
+            raise ValueError("Cached caption record has invalid provenance.")
+        return
+    if isinstance(value, (int, float)):
+        if not math.isfinite(float(value)):
+            raise ValueError("Cached caption record has invalid provenance.")
+        return
+    if isinstance(value, (list, tuple)):
+        if len(value) > 1000:
+            raise ValueError("Cached caption record has invalid provenance.")
+        for item in value:
+            _validate_provenance_value(item, depth + 1, nodes)
+        return
+    if isinstance(value, dict):
+        if len(value) > 1000:
+            raise ValueError("Cached caption record has invalid provenance.")
+        for key, item in value.items():
+            if not isinstance(key, str) or not key or len(key) > 128:
+                raise ValueError("Cached caption record has invalid provenance.")
+            _validate_provenance_value(item, depth + 1, nodes)
+        return
+    raise ValueError("Cached caption record has invalid provenance.")
+
+
+def _validate_cached_provenance(provenance, record: dict) -> None:
+    if not isinstance(provenance, dict):
+        raise ValueError("Cached caption record has invalid provenance.")
+    try:
+        _validate_provenance_value(provenance, 0, [0])
+        serialized = json.dumps(provenance, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError, OverflowError, RecursionError) as exc:
+        raise ValueError("Cached caption record has invalid provenance.") from exc
+    if len(serialized.encode("utf-8")) > MAX_PROVENANCE_BYTES:
+        raise ValueError("Cached caption record has invalid provenance.")
+    kind = provenance.get("kind")
+    if kind is not None and (not isinstance(kind, str) or not kind.strip() or len(kind) > 100):
+        raise ValueError("Cached caption record has invalid provenance.")
+    if "languageCode" in provenance:
+        code = checked_language(provenance.get("languageCode"))
+        if code != record["languageCode"]:
+            raise ValueError("Cached caption record has contradictory provenance.")
+    if "isGenerated" in provenance and not isinstance(provenance["isGenerated"], bool):
+        raise ValueError("Cached caption record has invalid provenance.")
+    if "importedAt" in provenance:
+        checked_retrieved_at(provenance["importedAt"])
+    for field in ("origin", "method"):
+        if field in provenance and (not isinstance(provenance[field], str) or
+                                    not provenance[field].strip() or
+                                    len(provenance[field]) > 100):
+            raise ValueError("Cached caption record has invalid provenance.")
+    if kind in ("native-manual-captions", "native-automatic-captions"):
+        if ("languageCode" not in provenance or
+                provenance.get("languageCode") != record["languageCode"]):
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if "importedAt" not in provenance:
+            raise ValueError("Cached caption record has contradictory provenance.")
+        expected_generated = kind == "native-automatic-captions"
+        if record["isGenerated"] is not expected_generated:
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if provenance.get("origin") != "native-captions":
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if "isGenerated" in provenance and provenance["isGenerated"] is not expected_generated:
+            raise ValueError("Cached caption record has contradictory provenance.")
+    elif kind == "local-asr-transcription":
+        if ("languageCode" not in provenance or
+                provenance.get("languageCode") != record["languageCode"]):
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if "importedAt" not in provenance:
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if provenance.get("task") != "transcribe":
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if provenance.get("origin") != "local-asr":
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if provenance.get("method") != "local-asr":
+            raise ValueError("Cached caption record has contradictory provenance.")
+        if record["isGenerated"] is not False:
+            raise ValueError("Cached caption record has contradictory provenance.")
+        engine = provenance.get("engine")
+        if not isinstance(engine, str) or not engine.strip() or len(engine) > 100:
+            raise ValueError("Cached caption record has invalid provenance.")
+        model_name = provenance.get("modelName")
+        if (not isinstance(model_name, str) or not model_name.strip() or
+                len(model_name) > 255 or "/" in model_name or "\\" in model_name or
+                model_name in (".", "..")):
+            raise ValueError("Cached caption record has invalid provenance.")
+        for digest_key in ("modelDigest", "audioSha256"):
+            digest = provenance.get(digest_key)
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Cached caption record has invalid provenance.")
+        audio_bytes = provenance.get("audioBytes")
+        if (isinstance(audio_bytes, bool) or not isinstance(audio_bytes, int) or
+                audio_bytes <= 0 or audio_bytes > MAX_AUDIO_BYTES):
+            raise ValueError("Cached caption record has invalid provenance.")
+    elif kind == "official-transcript-panel-html":
+        if "sha256" in provenance:
+            digest = provenance["sha256"]
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Cached caption record has invalid provenance.")
+        if "bytes" in provenance:
+            byte_count = provenance["bytes"]
+            if (isinstance(byte_count, bool) or not isinstance(byte_count, int) or
+                    byte_count < 0 or byte_count > MAX_BYTES * 2):
+                raise ValueError("Cached caption record has invalid provenance.")
+
+
+def _validate_cached_record(record: dict, *, expected_video_id: str | None = None,
+                            expected_language_code: str | None = None) -> None:
+    if not isinstance(record, dict) or record.get("schemaVersion") != SCHEMA:
+        raise ValueError("Cached caption record is invalid.")
+    video_id = record.get("videoId")
+    if not isinstance(video_id, str) or not VIDEO.fullmatch(video_id):
+        raise ValueError("Cached caption record has an invalid video identity.")
+    if expected_video_id is not None and video_id != expected_video_id:
+        raise ValueError("Cached caption record has an invalid video identity.")
+    language_code = checked_language(record.get("languageCode"))
+    if expected_language_code is not None and language_code != expected_language_code:
+        raise ValueError("Cached caption record has an invalid language identity.")
+    language = record.get("language")
+    if not isinstance(language, str) or not language.strip() or len(language) > 100:
+        raise ValueError("Cached caption record has an invalid language name.")
+    if not isinstance(record.get("isGenerated"), bool):
+        raise ValueError("Cached caption record has an invalid caption type.")
+    complete = record.get("complete", False)
+    if not isinstance(complete, bool):
+        raise ValueError("Cached caption record has an invalid completeness flag.")
+    completeness = record.get("completeness", "unknown")
+    if completeness not in VALID_COMPLETENESS:
+        raise ValueError("Cached caption record has an invalid completeness declaration.")
+    if complete and completeness != "complete":
+        raise ValueError("Cached caption record has contradictory completeness.")
+    if not complete and completeness == "complete":
+        raise ValueError("Cached caption record has contradictory completeness.")
+    checked_retrieved_at(record.get("retrievedAt"))
+    checked_source_url(record.get("source"), video_id)
+    if "provenance" in record:
+        _validate_cached_provenance(record.get("provenance"), record)
+    if "chapters" in record and (not isinstance(record["chapters"], list) or
+                                 len(record["chapters"]) > MAX_CHAPTERS):
+        raise ValueError("Cached caption record has invalid chapter metadata.")
+    _validated_snippets(record.get("snippets"))
+
+
+def _lookup_cached(store: Path, video_id: str, language_code: str):
+    video_directory = store / video_id
+    language_directory = video_directory / language_code
+    record_path = language_directory / "captions.json"
+    if video_directory.is_symlink():
+        raise ValueError("Cached video directory cannot be a symbolic link.")
+    if video_directory.exists() and not video_directory.is_dir():
+        raise ValueError("Cached video path is not a directory.")
+    if language_directory.is_symlink():
+        raise ValueError("Cached language directory cannot be a symbolic link.")
+    if language_directory.exists() and not language_directory.is_dir():
+        raise ValueError("Cached language path is not a directory.")
+    if record_path.is_symlink():
+        raise ValueError("Cached caption record cannot be a symbolic link.")
+    if not record_path.exists():
+        return None
+    if not record_path.is_file() or record_path.stat().st_size > MAX_BYTES * 2:
+        raise ValueError("Cached caption record is unavailable or too large.")
+    try:
+        record = read_record(record_path)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("Cached caption record is invalid.") from exc
+    _validate_cached_record(record, expected_video_id=video_id,
+                            expected_language_code=language_code)
+    return language_directory, record
+
+
+def _classify_caption_exception(exc: Exception) -> tuple[str, str]:
+    if _is_access_restriction(exc):
+        return "BLOCKED", "Access restriction or barrier detected; stopped without retry."
+    if isinstance(exc, (ImportError, ModuleNotFoundError)):
+        return "MISSING_TOOL", "Caption API dependency is not installed."
+    haystack = (type(exc).__name__ + " " + str(exc)).casefold()
+    markers = (
+        "no captions", "no transcript", "no subtitle", "no subtitles", "transcriptsdisabled",
+        "transcript disabled", "subtitles are disabled", "transcript is not available",
+        "notranscriptfound", "notranscriptavailable", "no transcriptions",
+        "there are no subtitles", "captions are not available",
+        "subtitles are not available",
+    )
+    if any(marker in haystack for marker in markers):
+        return "NO_CAPTIONS", "No eligible native captions were available from the caption API."
+    return "TRANSIENT_FAILURE", "Caption API request failed before producing a transcript."
+
+
+def _caption_api_attempt(store: Path, video_id: str, original_language: str,
+                         deps: AcquireDeps, attempts: list[dict]):
+    try:
+        transcript = deps.caption_fetcher(video_id, (original_language,))
+    except Exception as exc:
+        code, detail = _classify_caption_exception(exc)
+        attempts.append(_attempt("native-captions", "caption-api", _OUTCOME_BY_CODE[code], detail))
+        return None, code
+    language_code = getattr(transcript, "language_code", None)
+    if not isinstance(language_code, str) or language_code != original_language:
+        detail = "Requested original language was not returned by the caption API."
+        attempts.append(_attempt("native-captions", "caption-api", "no-captions", detail))
+        return None, "NO_CAPTIONS"
+    generated = getattr(transcript, "is_generated", None)
+    try:
+        _validate_caption_transcript(video_id, transcript)
+    except (AttributeError, TypeError, KeyError, ValueError, OverflowError):
+        detail = "Caption API transcript was invalid or conflicted with cached content."
+        attempts.append(_attempt("native-captions", "caption-api", "invalid-input", detail))
+        return None, "INVALID_INPUT"
+    try:
+        provenance = _caption_provenance("caption-api", generated, language_code)
+        status, directory, record = _stored_caption_transcript(
+            store, video_id, transcript, provenance=provenance)
+    except (AttributeError, TypeError, KeyError, ValueError, OverflowError):
+        detail = "Caption API transcript was invalid or conflicted with cached content."
+        attempts.append(_attempt("native-captions", "caption-api", "invalid-input", detail))
+        return None, "INVALID_INPUT"
+    except Exception:
+        detail = "Caption API transcript could not be saved."
+        attempts.append(_attempt("native-captions", "caption-api", "transient-failure", detail))
+        return None, "TRANSIENT_FAILURE"
+    attempts.append(_attempt("native-captions", "caption-api", "saved",
+                             captionType="automatic" if generated else "manual"))
+    return (status, directory, record), "SAVED"
+
+
+def _ytdlp_subtitles_attempt(store: Path, video_id: str, language_code: str,
+                             deps: AcquireDeps, attempts: list[dict]):
+    executable = _resolve_tool(deps.which, "yt-dlp")
+    if executable is None:
+        detail = "yt-dlp executable was not found on PATH."
+        attempts.append(_attempt("native-captions", "yt-dlp-subtitles", "missing-tool", detail))
+        return None, "MISSING_TOOL"
+    ffmpeg_available = _resolve_tool(deps.which, "ffmpeg") is not None
+    with _owned_scratch(store) as scratch:
+        work = scratch / "work"
+        work.mkdir()
+        for automatic, method, label in (
+                (False, "yt-dlp-subtitles-manual", "manual"),
+                (True, "yt-dlp-subtitles-auto", "automatic")):
+            track_dir = work / label
+            track_dir.mkdir()
+            argv = _ytdlp_subtitle_argv(
+                executable, track_dir, language_code, automatic=automatic,
+                ffmpeg_available=ffmpeg_available, video_id=video_id)
+            try:
+                result = _invoke_tool(deps, argv, cwd=track_dir, scratch=scratch,
+                                      timeout=deps.caption_timeout)
+                text = _check_tool_result(result, "yt-dlp")
+                files = _list_owned_files(track_dir)
+            except _StageFailure as failure:
+                attempts.append(_attempt("native-captions", method,
+                                         _OUTCOME_BY_CODE[failure.code], failure.detail))
+                return None, failure.code
+            returncode = getattr(result, "returncode", None)
+            if not isinstance(returncode, int) or returncode != 0:
+                if isinstance(returncode, int) and _is_no_subtitle_text(text):
+                    detail = f"No {label} subtitle track was available."
+                    attempts.append(_attempt("native-captions", method, "no-captions", detail))
+                    if not automatic:
+                        continue
+                    return None, "NO_CAPTIONS"
+                detail = (f"yt-dlp exited with status {returncode}." if isinstance(returncode, int)
+                          else "yt-dlp did not complete.")
+                attempts.append(_attempt("native-captions", method, "transient-failure", detail))
+                return None, "TRANSIENT_FAILURE"
+            if not files:
+                detail = f"No {label} subtitle track was available."
+                attempts.append(_attempt("native-captions", method, "no-captions", detail))
+                if not automatic:
+                    continue
+                return None, "NO_CAPTIONS"
+            try:
+                srt_path = _single_subtitle_file(files, video_id, language_code)
+                if srt_path.stat().st_size > MAX_SRT_BYTES:
+                    raise _StageFailure("INVALID_INPUT", "Subtitle output exceeds its size bound.")
+                with srt_path.open("rb") as stream:
+                    raw = stream.read(MAX_SRT_BYTES + 1)
+                if len(raw) > MAX_SRT_BYTES:
+                    raise _StageFailure("INVALID_INPUT", "Subtitle output exceeds its size bound.")
+                snippets = parse_srt(raw)
+            except _StageFailure as failure:
+                attempts.append(_attempt("native-captions", method,
+                                         _OUTCOME_BY_CODE[failure.code], failure.detail))
+                return None, failure.code
+            except (OSError, ValueError):
+                detail = "Subtitle output was malformed, ambiguous, or translated."
+                attempts.append(_attempt("native-captions", method, "invalid-input", detail))
+                return None, "INVALID_INPUT"
+            provenance = _caption_provenance("yt-dlp-subtitles", automatic, language_code)
+            record = _acquire_record(video_id, language_code, automatic, snippets, provenance)
+            try:
+                status, directory, saved = _publish_record(store, record)
+            except ValueError:
+                detail = "Subtitle output conflicted with cached content or could not be saved."
+                attempts.append(_attempt("native-captions", method, "invalid-input", detail))
+                return None, "INVALID_INPUT"
+            attempts.append(_attempt("native-captions", method, "saved",
+                                     captionType="automatic" if automatic else "manual"))
+            return (status, directory, saved), "SAVED"
+    return None, "NO_CAPTIONS"
+
+
+def _asr_segment_values(segment) -> tuple[float, float, str]:
+    if isinstance(segment, dict):
+        start, end, text = segment.get("start"), segment.get("end"), segment.get("text")
+    else:
+        start = getattr(segment, "start", None)
+        end = getattr(segment, "end", None)
+        text = getattr(segment, "text", None)
+    if (isinstance(start, bool) or isinstance(end, bool) or
+            not isinstance(start, (int, float)) or not isinstance(end, (int, float))):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned invalid timestamps.")
+    start, end = float(start), float(end)
+    if (not math.isfinite(start) or not math.isfinite(end) or
+            start < 0 or end < start or end > 7 * 86400):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned invalid timestamps.")
+    if not isinstance(text, str):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned malformed text.")
+    normalized = _normalize(text)
+    if not normalized or any(ord(char) < 32 for char in normalized):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned malformed text.")
+    return start, end, normalized
+
+
+def _validate_asr_segment_list(segments, info_language, language_code: str) -> list[dict]:
+    if info_language is not None and not isinstance(info_language, str):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned malformed language metadata.")
+    if (isinstance(info_language, str) and info_language.strip() and
+            not _language_matches(info_language, language_code)):
+        raise _StageFailure("INVALID_INPUT",
+                            "Local ASR output language did not match the requested original language.")
+    if not isinstance(segments, list):
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned an invalid segment stream.")
+    snippets = []
+    total = 0
+    seen = set()
+    previous = None
+    for segment in segments:
+        start, end, normalized = _asr_segment_values(segment)
+        start_ms = int(round(start * 1000))
+        if start_ms in seen or (previous is not None and start_ms <= previous):
+            raise _StageFailure("INVALID_INPUT", "Local ASR timestamps must be strictly increasing.")
+        seen.add(start_ms)
+        previous = start_ms
+        total += len(normalized.encode("utf-8"))
+        if total > MAX_BYTES or len(snippets) >= MAX_SNIPPETS:
+            raise _StageFailure("INVALID_INPUT", "Local ASR output exceeded its size or segment bound.")
+        snippets.append({"start": start, "duration": end - start, "text": normalized})
+    if not snippets:
+        raise _StageFailure("INVALID_INPUT", "Local ASR produced no valid segments.")
+    return _validated_snippets(snippets)
+
+
+def _transcribe_local_asr(engine, audio_path: Path, language_code: str,
+                          timeout: float, clock_fn) -> list[dict]:
+    """Host-controlled in-process ASR seam; timeout is cooperative between segments."""
+    deadline = clock_fn() + max(0.0, float(timeout))
+    try:
+        result = engine.transcribe(str(audio_path), language=language_code, task="transcribe")
+    except _StageFailure:
+        raise
+    except Exception as exc:
+        if _is_access_restriction(exc):
+            raise _StageFailure("BLOCKED", "Access restriction or barrier detected; stopped without retry.") from exc
+        if isinstance(exc, (ImportError, ModuleNotFoundError)):
+            raise _StageFailure("MISSING_TOOL", "Local ASR dependency became unavailable.") from exc
+        if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError, OverflowError)):
+            raise _StageFailure("INVALID_INPUT", "Local ASR rejected its input, model, or output.") from exc
+        if isinstance(exc, TimeoutError):
+            raise _StageFailure("TRANSIENT_FAILURE", "Local ASR transcription timed out.") from exc
+        raise _StageFailure("TRANSIENT_FAILURE", "Local ASR transcription failed.") from exc
+    info = None
+    if isinstance(result, tuple) and len(result) == 2:
+        segments, info = result
+    else:
+        segments = result
+    if info is not None:
+        detected = getattr(info, "language", None)
+        if (isinstance(detected, str) and detected.strip() and
+                not _language_matches(detected, language_code)):
+            raise _StageFailure("INVALID_INPUT",
+                                "Local ASR output language did not match the requested original language.")
+    try:
+        iterator = iter(segments)
+    except TypeError as exc:
+        raise _StageFailure("INVALID_INPUT", "Local ASR returned an invalid segment stream.") from exc
+    snippets = []
+    total = 0
+    seen = set()
+    previous = None
+    while True:
+        if clock_fn() > deadline:
+            raise _StageFailure("TRANSIENT_FAILURE", "Local ASR transcription exceeded its time bound.")
+        try:
+            segment = next(iterator)
+        except StopIteration:
+            break
+        except _StageFailure:
+            raise
+        except Exception as exc:
+            if _is_access_restriction(exc):
+                raise _StageFailure("BLOCKED", "Access restriction or barrier detected; stopped without retry.") from exc
+            if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError, OverflowError)):
+                raise _StageFailure("INVALID_INPUT", "Local ASR rejected its input, model, or output.") from exc
+            raise _StageFailure("TRANSIENT_FAILURE", "Local ASR transcription failed.") from exc
+        start, end, normalized = _asr_segment_values(segment)
+        start_ms = int(round(start * 1000))
+        if start_ms in seen or (previous is not None and start_ms <= previous):
+            raise _StageFailure("INVALID_INPUT", "Local ASR timestamps must be strictly increasing.")
+        seen.add(start_ms)
+        previous = start_ms
+        total += len(normalized.encode("utf-8"))
+        if total > MAX_BYTES or len(snippets) >= MAX_SNIPPETS:
+            raise _StageFailure("INVALID_INPUT", "Local ASR output exceeded its size or segment bound.")
+        snippets.append({"start": start, "duration": end - start, "text": normalized})
+    if not snippets:
+        raise _StageFailure("INVALID_INPUT", "Local ASR produced no valid segments.")
+    return _validated_snippets(snippets)
+
+
+def _classify_asr_child_result(result, mode: str):
+    stderr_value = getattr(result, "stderr", "")
+    stdout_value = getattr(result, "stdout", "")
+    stderr_text = stderr_value if isinstance(stderr_value, str) else ""
+    stdout_text = stdout_value if isinstance(stdout_value, str) else ""
+    if _is_access_restriction_text(stderr_text):
+        return None, ("BLOCKED", "Access restriction or barrier detected; stopped without retry.")
+    if getattr(result, "timedOut", False):
+        detail = ("Local ASR model probe timed out." if mode == "probe"
+                  else "Local ASR transcription timed out.")
+        return None, ("TRANSIENT_FAILURE", detail)
+    if getattr(result, "outputExceeded", False):
+        detail = ("Local ASR model probe output exceeded its size bound." if mode == "probe"
+                  else "Local ASR transcription output exceeded its size bound.")
+        return None, ("TRANSIENT_FAILURE", detail)
+    returncode = getattr(result, "returncode", None)
+    payload = None
+    text = stdout_text.strip()
+    if text:
+        try:
+            candidate = json.loads(text)
+        except (ValueError, TypeError):
+            candidate = None
+        if isinstance(candidate, dict):
+            payload = candidate
+    if payload is None:
+        combined = stderr_text + "\n" + stdout_text
+        if _is_access_restriction_text(combined):
+            return None, ("BLOCKED", "Access restriction or barrier detected; stopped without retry.")
+        if ("no module named" in combined.casefold() or
+                "modulenotfounderror" in combined.casefold()):
+            return None, ("MISSING_TOOL", "Local ASR package faster-whisper is not installed.")
+        if not isinstance(returncode, int) or returncode != 0:
+            return None, ("TRANSIENT_FAILURE", "Local ASR worker exited abnormally.")
+        return None, ("INVALID_INPUT", "Local ASR worker returned malformed output.")
+    if payload.get("ok") is not True:
+        error_parts = [stderr_text]
+        for key in ("errorType", "errorMessage", "kind", "message"):
+            value = payload.get(key)
+            if isinstance(value, str):
+                error_parts.append(value)
+        if _is_access_restriction_text("\n".join(error_parts)):
+            return None, ("BLOCKED", "Access restriction or barrier detected; stopped without retry.")
+        kind = payload.get("kind")
+        if kind == "blocked":
+            return None, ("BLOCKED", "Access restriction or barrier detected; stopped without retry.")
+        if kind == "missing-tool":
+            return None, ("MISSING_TOOL", "Local ASR package faster-whisper is not installed.")
+        if kind == "invalid-input":
+            return None, ("INVALID_INPUT", "Local ASR rejected its input, model, or output.")
+        if kind == "transient":
+            return None, ("TRANSIENT_FAILURE", "Local ASR worker failed.")
+        if not isinstance(returncode, int) or returncode != 0:
+            return None, ("TRANSIENT_FAILURE", "Local ASR worker exited abnormally.")
+        return None, ("INVALID_INPUT", "Local ASR worker returned malformed output.")
+    if not isinstance(returncode, int) or returncode != 0:
+        return None, ("TRANSIENT_FAILURE", "Local ASR worker exited abnormally.")
+    return payload, None
+
+
+def _run_asr_child(scratch: Path, model_dir: Path, language_code: str,
+                   audio_path, mode: str, deps: AcquireDeps):
+    work = scratch / "asr-work"
+    work.mkdir(parents=True, exist_ok=True)
+    audio_argument = str(audio_path) if audio_path is not None else ""
+    result_path = work / "asr-result.json" if mode == "transcribe" else None
+    argv = [
+        deps.python_executable, "-I", "-B", "-c", ASR_WORKER_SCRIPT, mode,
+        str(model_dir), language_code, audio_argument,
+        str(result_path) if result_path is not None else "",
+    ]
+    return _invoke_tool(deps, argv, cwd=work, scratch=scratch, timeout=deps.asr_timeout)
+
+
+def _probe_local_asr_subprocess(scratch: Path, model_dir: Path,
+                                language_code: str, deps: AcquireDeps) -> None:
+    result = _run_asr_child(scratch, model_dir, language_code, None, "probe", deps)
+    _, failure = _classify_asr_child_result(result, "probe")
+    if failure is not None:
+        raise _StageFailure(*failure)
+
+
+def _read_asr_result_document(result_path: Path, limit: int) -> dict:
+    if result_path.is_symlink() or not result_path.is_file():
+        raise _StageFailure("INVALID_INPUT", "Local ASR worker did not produce a valid result file.")
+    try:
+        if result_path.stat().st_size > limit:
+            raise _StageFailure("INVALID_INPUT", "Local ASR result exceeded its size bound.")
+        with result_path.open("rb") as stream:
+            raw = stream.read(limit + 1)
+    except _StageFailure:
+        raise
+    except OSError as exc:
+        raise _StageFailure("INVALID_INPUT", "Local ASR result file could not be read.") from exc
+    if len(raw) > limit:
+        raise _StageFailure("INVALID_INPUT", "Local ASR result exceeded its size bound.")
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, TypeError) as exc:
+        raise _StageFailure("INVALID_INPUT", "Local ASR result file was malformed.") from exc
+    if not isinstance(document, dict) or document.get("ok") is not True:
+        raise _StageFailure("INVALID_INPUT", "Local ASR result file was malformed.")
+    return document
+
+
+def _transcribe_local_asr_subprocess(scratch: Path, model_dir: Path, language_code: str,
+                                     audio_path: Path, deps: AcquireDeps) -> list[dict]:
+    result = _run_asr_child(scratch, model_dir, language_code, audio_path, "transcribe", deps)
+    payload, failure = _classify_asr_child_result(result, "transcribe")
+    if failure is not None:
+        raise _StageFailure(*failure)
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        raise _StageFailure("INVALID_INPUT", "Local ASR worker returned malformed output.")
+    result_path = scratch / "asr-work" / "asr-result.json"
+    document = _read_asr_result_document(result_path, MAX_ASR_RESULT_BYTES)
+    segments = document.get("segments")
+    if not isinstance(segments, list):
+        raise _StageFailure("INVALID_INPUT", "Local ASR worker returned malformed segment output.")
+    return _validate_asr_segment_list(segments, document.get("language"), language_code)
+
+
+def _probe_audio_only(deps: AcquireDeps, scratch: Path, work: Path,
+                      audio_path: Path, attempts: list[dict]) -> None:
+    ffprobe = _resolve_tool(deps.which, "ffprobe")
+    if ffprobe is None:
+        attempts.append(_attempt(
+            "audio-asr", "ffprobe", "skipped",
+            "ffprobe was not found on PATH; relied on bestaudio format selection and extension checks."))
+        return
+
+    def fail(code: str, detail: str):
+        attempts.append(_attempt("audio-asr", "ffprobe", _OUTCOME_BY_CODE[code], detail))
+        raise _StageFailure(code, detail)
+
+    argv = [
+        ffprobe, "-v", "error", "-show_entries",
+        "stream=codec_type:stream_disposition=attached_pic", "-of", "json",
+        str(audio_path),
+    ]
+    try:
+        result = _invoke_tool(deps, argv, cwd=work, scratch=scratch, timeout=deps.probe_timeout)
+        _check_tool_result(result, "ffprobe")
+    except _StageFailure as failure:
+        attempts.append(_attempt("audio-asr", "ffprobe",
+                                 _OUTCOME_BY_CODE[failure.code], failure.detail))
+        raise
+    returncode = getattr(result, "returncode", None)
+    if not isinstance(returncode, int) or returncode != 0:
+        fail("INVALID_INPUT", "Audio-only output could not be verified by ffprobe.")
+    stdout_value = getattr(result, "stdout", "")
+    try:
+        document = json.loads(stdout_value if isinstance(stdout_value, str) else "")
+    except (ValueError, TypeError):
+        fail("INVALID_INPUT", "ffprobe returned malformed output.")
+    streams = document.get("streams") if isinstance(document, dict) else None
+    if not isinstance(streams, list) or not streams or len(streams) > MAX_TOOL_FILES:
+        fail("INVALID_INPUT", "ffprobe returned malformed stream metadata.")
+    for stream in streams:
+        if not isinstance(stream, dict):
+            fail("INVALID_INPUT", "ffprobe returned malformed stream metadata.")
+        codec_type = stream.get("codec_type")
+        disposition = stream.get("disposition")
+        attached_picture = (bool(disposition.get("attached_pic"))
+                            if isinstance(disposition, dict) else bool(stream.get("attached_pic")))
+        if codec_type == "video" or attached_picture:
+            fail("INVALID_INPUT", "Audio-only output contains a video or attached-picture stream.")
+        if codec_type != "audio":
+            fail("INVALID_INPUT", "Audio-only output contains a non-audio stream.")
+    attempts.append(_attempt("audio-asr", "ffprobe", "saved",
+                             detail="Audio-only stream verified with ffprobe."))
+
+
+def _audio_asr_attempt(store: Path, video_id: str, language_code: str,
+                       model_arg, deps: AcquireDeps, attempts: list[dict]):
+    try:
+        model_dir, model_meta = _validate_local_model_dir(model_arg)
+    except _StageFailure as failure:
+        attempts.append(_attempt("audio-asr", "local-asr",
+                                 _OUTCOME_BY_CODE[failure.code], failure.detail))
+        return "failed", (failure.code, failure.detail)
+    engine = None
+    if deps.asr_engine_factory is not None:
+        try:
+            engine = deps.asr_engine_factory(model_dir)
+        except _StageFailure as failure:
+            attempts.append(_attempt("audio-asr", "local-asr",
+                                     _OUTCOME_BY_CODE[failure.code], failure.detail))
+            return "failed", (failure.code, failure.detail)
+        except Exception as exc:
+            if _is_access_restriction(exc):
+                detail = "Access restriction or barrier detected; stopped without retry."
+                attempts.append(_attempt("audio-asr", "local-asr", "blocked", detail))
+                return "failed", ("BLOCKED", detail)
+            if isinstance(exc, (ImportError, ModuleNotFoundError)):
+                detail = "Local ASR package faster-whisper is not installed."
+                attempts.append(_attempt("audio-asr", "local-asr", "missing-tool", detail))
+                return "failed", ("MISSING_TOOL", detail)
+            if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError,
+                                OverflowError, FileNotFoundError, OSError)):
+                detail = "Local ASR model directory could not be loaded locally."
+                attempts.append(_attempt("audio-asr", "local-asr", "invalid-input", detail))
+                return "failed", ("INVALID_INPUT", detail)
+            detail = "Local ASR engine failed to initialize."
+            attempts.append(_attempt("audio-asr", "local-asr", "transient-failure", detail))
+            return "failed", ("TRANSIENT_FAILURE", detail)
+    executable = _resolve_tool(deps.which, "yt-dlp")
+    if executable is None:
+        detail = "yt-dlp executable was not found on PATH."
+        attempts.append(_attempt("audio-asr", "yt-dlp-audio-only", "missing-tool", detail))
+        return "failed", ("MISSING_TOOL", detail)
+    with _owned_scratch(store) as scratch:
+        work = scratch / "work"
+        work.mkdir()
+        if deps.asr_engine_factory is None:
+            try:
+                _probe_local_asr_subprocess(scratch, model_dir, language_code, deps)
+            except _StageFailure as failure:
+                attempts.append(_attempt("audio-asr", "local-asr-probe",
+                                         _OUTCOME_BY_CODE[failure.code], failure.detail))
+                return "failed", (failure.code, failure.detail)
+            attempts.append(_attempt("audio-asr", "local-asr-probe", "saved",
+                                     detail="Local ASR model probe passed in bounded child process."))
+        argv = _ytdlp_audio_argv(executable, work, video_id)
+        try:
+            result = _invoke_tool(deps, argv, cwd=work, scratch=scratch,
+                                  timeout=deps.audio_timeout)
+            text = _check_tool_result(result, "yt-dlp")
+        except _StageFailure as failure:
+            attempts.append(_attempt("audio-asr", "yt-dlp-audio-only",
+                                     _OUTCOME_BY_CODE[failure.code], failure.detail))
+            return "failed", (failure.code, failure.detail)
+        returncode = getattr(result, "returncode", None)
+        if not isinstance(returncode, int) or returncode != 0:
+            if (isinstance(returncode, int) and
+                    any(marker in text.casefold() for marker in _AUDIO_UNAVAILABLE_MARKERS)):
+                detail = "No eligible audio-only stream was available."
+                attempts.append(_attempt("audio-asr", "yt-dlp-audio-only", "no-captions", detail))
+                return "failed", ("NO_CAPTIONS", detail)
+            detail = (f"yt-dlp audio-only download failed with status {returncode}."
+                      if isinstance(returncode, int)
+                      else "yt-dlp audio-only download did not complete.")
+            attempts.append(_attempt("audio-asr", "yt-dlp-audio-only", "transient-failure", detail))
+            return "failed", ("TRANSIENT_FAILURE", detail)
+        try:
+            files = _list_owned_files(work)
+            audio_path = _single_audio_file(files)
+            size = audio_path.stat().st_size
+            if size <= 0 or size > MAX_AUDIO_BYTES:
+                raise _StageFailure("INVALID_INPUT", "Audio-only output is empty or exceeds its size bound.")
+            audio_hash, actual_size = _sha256_file(audio_path, MAX_AUDIO_BYTES)
+            size = actual_size
+        except _StageFailure as failure:
+            attempts.append(_attempt("audio-asr", "yt-dlp-audio-only",
+                                     _OUTCOME_BY_CODE[failure.code], failure.detail))
+            return "failed", (failure.code, failure.detail)
+        except (OSError, ValueError):
+            detail = "Audio-only output could not be read within its size bound."
+            attempts.append(_attempt("audio-asr", "yt-dlp-audio-only", "invalid-input", detail))
+            return "failed", ("INVALID_INPUT", detail)
+        try:
+            _probe_audio_only(deps, scratch, work, audio_path, attempts)
+        except _StageFailure as failure:
+            return "failed", (failure.code, failure.detail)
+        attempts.append(_attempt("audio-asr", "yt-dlp-audio-only", "saved",
+                                 detail="Audio-only stream acquired in owned scratch."))
+        try:
+            if deps.asr_engine_factory is None:
+                snippets = _transcribe_local_asr_subprocess(
+                    scratch, model_dir, language_code, audio_path, deps)
+            else:
+                snippets = _transcribe_local_asr(engine, audio_path, language_code,
+                                                 deps.asr_timeout, deps.clock)
+        except _StageFailure as failure:
+            attempts.append(_attempt("audio-asr", "local-asr",
+                                     _OUTCOME_BY_CODE[failure.code], failure.detail))
+            return "failed", (failure.code, failure.detail)
+        provenance = {
+            "kind": "local-asr-transcription",
+            "origin": "local-asr",
+            "method": "local-asr",
+            "engine": "faster-whisper",
+            "task": "transcribe",
+            "languageCode": language_code,
+            "modelName": model_meta["modelName"],
+            "modelDigest": model_meta["modelDigest"],
+            "audioSha256": audio_hash,
+            "audioBytes": size,
+            "importedAt": datetime.now(timezone.utc).isoformat(),
+        }
+        record = _acquire_record(video_id, language_code, False, snippets, provenance)
+        try:
+            status, directory, saved = _publish_record(store, record)
+        except ValueError:
+            detail = "Local ASR output conflicted with cached content or could not be saved."
+            attempts.append(_attempt("audio-asr", "local-asr", "invalid-input", detail))
+            return "failed", ("INVALID_INPUT", detail)
+        attempts.append(_attempt("audio-asr", "local-asr", "saved", captionType="local-asr"))
+        return "saved", (status, directory, saved)
+
+
+def _combine_caption_codes(codes: list[str]) -> str:
+    for code in ("INVALID_INPUT", "TRANSIENT_FAILURE", "MISSING_TOOL", "NO_CAPTIONS"):
+        if code in codes:
+            return code
+    return "NO_CAPTIONS"
+
+
+def _acquire_locked(store: Path, video_id: str, original_language: str,
+                    allow_audio_download: bool, local_asr_model,
+                    deps: AcquireDeps, attempts: list[dict]) -> dict:
+    try:
+        cached = _lookup_cached(store, video_id, original_language)
+    except ValueError:
+        attempts.append(_attempt("cache", "cache", "invalid-input",
+                                 "Cached caption record is invalid; refusing to overwrite."))
+        return _acquire_failure(
+            "INVALID_INPUT", "Cached caption record is invalid; refusing to overwrite.",
+            attempts, video_id, stage="cache", next_action=_fix_input_action(),
+            language_code=original_language)
+    if cached is not None:
+        directory, record = cached
+        attempts.append(_attempt("cache", "cache", "hit"))
+        return _acquire_success("cached", directory, record, attempts)
+    attempts.append(_attempt("cache", "cache", "miss"))
+    caption_result, caption_code = _caption_api_attempt(
+        store, video_id, original_language, deps, attempts)
+    if caption_code == "SAVED":
+        status, directory, record = caption_result
+        return _acquire_success(status, directory, record, attempts)
+    if caption_code == "BLOCKED":
+        return _acquire_failure("BLOCKED", "Access restriction or barrier detected; stopped without retry.",
+                                attempts, video_id, stage="native-captions",
+                                language_code=original_language)
+    if caption_code == "INVALID_INPUT":
+        return _acquire_failure("INVALID_INPUT", _CAPTION_STAGE_DETAIL["INVALID_INPUT"],
+                                attempts, video_id, stage="native-captions",
+                                language_code=original_language)
+    subtitle_result, subtitle_code = _ytdlp_subtitles_attempt(
+        store, video_id, original_language, deps, attempts)
+    if subtitle_code == "SAVED":
+        status, directory, record = subtitle_result
+        return _acquire_success(status, directory, record, attempts)
+    if subtitle_code == "BLOCKED":
+        return _acquire_failure("BLOCKED", "Access restriction or barrier detected; stopped without retry.",
+                                attempts, video_id, stage="native-captions",
+                                language_code=original_language)
+    combined = _combine_caption_codes([caption_code, subtitle_code])
+    detail = _CAPTION_STAGE_DETAIL[combined]
+    if combined in ("NO_CAPTIONS", "MISSING_TOOL"):
+        if not allow_audio_download:
+            attempts.append(_attempt("audio-asr", "local-asr", "skipped",
+                                     "Audio-only download was not authorized."))
+            return _acquire_failure(combined, detail, attempts, video_id,
+                                    stage="native-captions", language_code=original_language)
+        if local_asr_model is None:
+            attempts.append(_attempt("audio-asr", "local-asr", "skipped",
+                                     "Local ASR was not requested."))
+            return _acquire_failure(combined, detail, attempts, video_id,
+                                    stage="native-captions", language_code=original_language)
+        outcome, payload = _audio_asr_attempt(
+            store, video_id, original_language, local_asr_model, deps, attempts)
+        if outcome == "saved":
+            status, directory, record = payload
+            return _acquire_success(status, directory, record, attempts)
+        code, audio_detail = payload
+        stage = "audio-asr"
+        return _acquire_failure(code, audio_detail, attempts, video_id, stage=stage,
+                                language_code=original_language)
+    return _acquire_failure(combined, detail, attempts, video_id, stage="native-captions",
+                            language_code=original_language)
+
+
+def acquire_transcript(store: Path, video_id: str, *, languages=None,
+                       allow_audio_download: bool = False, local_asr_model=None,
+                       deps: AcquireDeps | None = None) -> dict:
+    """Run tiered acquisition and return a typed success or failure payload."""
+    deps = deps or AcquireDeps()
+    store = Path(store).expanduser()
+    attempts: list[dict] = []
+    try:
+        video_id = video_id_from(video_id)
+    except ValueError:
+        return _acquire_failure(
+            "INVALID_INPUT", "Video URL or ID is invalid.", attempts, "UNKNOWN",
+            stage="input", next_action=_fix_input_action())
+    original_language = DEFAULT_LANGUAGES[0]
+    if languages is not None:
+        if isinstance(languages, str):
+            raw_languages = (languages,)
+        else:
+            try:
+                raw_languages = tuple(languages)
+            except TypeError:
+                return _acquire_failure(
+                    "INVALID_INPUT", "Caption language code is invalid.", attempts, video_id,
+                    stage="input", next_action=_fix_input_action())
+        if not raw_languages:
+            return _acquire_failure(
+                "INVALID_INPUT", "At least one caption language code is required.", attempts, video_id,
+                stage="input", next_action=_fix_input_action())
+        try:
+            validated_languages = tuple(checked_language(item) for item in raw_languages)
+        except ValueError:
+            return _acquire_failure(
+                "INVALID_INPUT", "Caption language code is invalid.", attempts, video_id,
+                stage="input", next_action=_fix_input_action())
+        if len(validated_languages) > 1:
+            return _acquire_failure(
+                "INVALID_INPUT",
+                "acquire accepts exactly one original language; repeated --language values are not allowed.",
+                attempts, video_id, stage="input", next_action=_fix_input_action())
+        original_language = validated_languages[0]
+    if local_asr_model is not None and not allow_audio_download:
+        return _acquire_failure(
+            "INVALID_INPUT", "Local ASR requires explicit audio download authorization.",
+            attempts, video_id, stage="input", next_action=_fix_input_action())
+    try:
+        cached = _lookup_cached(store, video_id, original_language)
+    except ValueError:
+        attempts.append(_attempt("cache", "cache", "invalid-input",
+                                 "Cached caption record is invalid; refusing to overwrite."))
+        return _acquire_failure(
+            "INVALID_INPUT", "Cached caption record is invalid; refusing to overwrite.",
+            attempts, video_id, stage="cache", next_action=_fix_input_action(),
+            language_code=original_language)
+    if cached is not None:
+        directory, record = cached
+        attempts.append(_attempt("cache", "cache", "hit"))
+        return _acquire_success("cached", directory, record, attempts)
+    try:
+        with video_lock(store, video_id):
+            return _acquire_locked(
+                store, video_id, original_language, allow_audio_download,
+                local_asr_model, deps, attempts)
+    except _StageFailure as failure:
+        return _acquire_failure(failure.code, failure.detail, attempts, video_id,
+                                language_code=original_language)
+    except ValueError:
+        return _acquire_failure(
+            "INVALID_INPUT", "Archive cache is invalid or conflicts with the acquired record.",
+            attempts, video_id, stage="archive", language_code=original_language)
+    except RuntimeError as exc:
+        message = str(exc).casefold()
+        if "locking" in message or "fail closed" in message or "msvcrt" in message:
+            return _acquire_failure(
+                "MISSING_TOOL", "Safe archive locking is unavailable on this platform.",
+                attempts, video_id, stage="archive", language_code=original_language)
+        return _acquire_failure(
+            "TRANSIENT_FAILURE", "Archive operation failed before publication.",
+            attempts, video_id, stage="archive", language_code=original_language)
+    except OSError:
+        return _acquire_failure(
+            "TRANSIENT_FAILURE", "Archive operation failed before publication.",
+            attempts, video_id, stage="archive", language_code=original_language)
 
 
 # --- Strict official visible transcript panel HTML parser (stdlib only) ---
@@ -1972,17 +3705,12 @@ def _import_command(args, store: Path) -> dict:
 
 
 def _is_access_restriction(exc: Exception) -> bool:
-    markers = ("401", "403", "407", "429", "451", "captcha", "forbidden", "unauthorized",
-               "access denied", "restricted", "restriction", "paywall", "sign in", "sign-in",
-               "login", "log in", "geoblock", "geo-restrict", "geo restrict", "region",
-               "blocked", "permission", "not authorized", "consent",
-               "unavailable for legal reasons", "legal reasons")
     seen = set()
     current = exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
-        haystack = (type(current).__name__ + " " + str(current)).casefold()
-        if any(marker in haystack for marker in markers):
+        haystack = type(current).__name__ + " " + str(current)
+        if _is_access_restriction_text(haystack):
             return True
         response = getattr(current, "response", None)
         status = getattr(response, "status_code", None)
@@ -2000,6 +3728,14 @@ def main(argv=None) -> int:
     fetch = sub.add_parser("fetch", help="Fetch existing official captions and reuse a matching local archive")
     fetch.add_argument("video", help="YouTube URL or video ID")
     fetch.add_argument("--language", action="append", help="Preferred language code, repeat in priority order")
+    acquire = sub.add_parser("acquire", help="Tiered acquisition: cache, native captions, authorized local ASR, browser-last handoff")
+    acquire.add_argument("video", help="YouTube URL or video ID")
+    acquire.add_argument("--language", action="append",
+                         help="Single original caption language code; repeated values are rejected")
+    acquire.add_argument("--allow-audio-download", action="store_true",
+                         help="Explicit authorization for audio-only download when captions are unavailable")
+    acquire.add_argument("--local-asr", metavar="MODEL_DIR",
+                         help="Optional local faster-whisper ASR using an existing local model directory")
     imp = sub.add_parser("import", aliases=["import-panel", "import-html", "import-archive"],
                          help="Import a local official Transcript panel HTML or archive JSON record")
     imp.add_argument("source", type=Path)
@@ -2023,7 +3759,18 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     store = args.store.expanduser()
     try:
-        if args.command == "fetch":
+        if args.command == "acquire":
+            result = acquire_transcript(
+                store, args.video,
+                languages=tuple(args.language) if args.language is not None else None,
+                allow_audio_download=args.allow_audio_download,
+                local_asr_model=args.local_asr)
+            if result["status"] == "failed":
+                print(f"Error ({result['reason']}): {result['error']['detail']}", file=sys.stderr)
+                emit(result)
+                return 1
+            emit(result)
+        elif args.command == "fetch":
             video_id = video_id_from(args.video)
             preferences = tuple(checked_language(x) for x in (args.language or DEFAULT_LANGUAGES))
             status, directory, record = fetch_archive(store, video_id, preferences, bool(args.language))

@@ -1,12 +1,12 @@
 # Official transcript panel fallback
 
-Local panel import is a fallback only when the owner can already see and access the official visible Transcript panel. Save the panel HTML locally, then run (direct entrypoint shown):
+Local panel import is a fallback only when the owner can already see and access the official visible Transcript panel or visible captions in a browser. It is last in the `acquire` workflow: only after the validated cache, lightweight native caption methods (caption API and/or subtitle-only yt-dlp), and any explicitly authorized local audio/ASR attempt have failed for a non-blocked reason. Save the panel HTML locally, then run (direct entrypoint shown):
 
 ```sh
-python3 skills/video-transcript/scripts/video_transcript.py import panel.html --video VIDEO_ID
+python3 skills/video-transcript/scripts/video_transcript.py import panel.html --video VIDEO_ID --language-code ORIGINAL_LANG
 ```
 
-The importer is silent and offline: it makes no live source calls, starts no background requests, and performs no browser automation or live capture. If the panel is unavailable, hidden behind sign-in, paywall, geo/captcha or any access restriction, stop immediately. Do not request credentials, reuse cookies, change proxies, or try alternate endpoints or access paths, and do not retry after a restriction. The separate live `fetch` client applies the same stop boundary: automatic redirects are disabled, cookies are never persisted, resent, or accepted from caller inputs, and redirects, consent markers (including normalized/escaped forms), and HTTP 401/403/407/429/451 stop immediately before any cookie synthesis, retry, or alternate access.
+`acquire` returns a typed failure with a safe `nextAction` pointing to this manual offline import command, including `--language-code` with the requested original language, when a non-blocked failure reaches the browser-last handoff. Importing a saved panel is silent and offline: it makes no live source calls, starts no background requests, and performs no browser automation, live capture or whole-video playback. No completeness claim is made; panel imports always record `complete: false` and `completeness: "unknown"`. No protected music acquisition or circumvention of paid, member-only or DRM-protected music content is permitted. If the panel is unavailable, hidden behind sign-in, paywall, age/member/DRM restriction, geo/captcha or any access restriction, stop immediately. A `BLOCKED` outcome is terminal: it returns a `stop` next action, offers no browser handoff, and must not be followed by retries, cookies, proxies, account rotation, alternate endpoints, alternate access paths or browser attempts to defeat the restriction. The separate live `fetch` client applies the same stop boundary: automatic redirects are disabled, cookies are never persisted, resent, or accepted from caller inputs, and redirects, consent markers (including normalized/escaped forms), and HTTP 401/403/407/429/451 stop immediately before any cookie synthesis, retry, or alternate access.
 
 ## Structural contract
 

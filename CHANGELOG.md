@@ -2,7 +2,7 @@
 
 ## [0.21.0] - Draft
 
-- Added Video Transcript 1.0.5 (#82) for local import and search. The [candidate notes](docs/releases/0.21.0.md) cover catalog changes and outstanding qualification work.
+- Added Video Transcript 1.1.0 (#82) tiered acquisition: validated exact-original-language offline cache with bounded provenance validation (native/ASR kinds require matching language and importedAt), strict original-language caption API plus yt-dlp 2026.12.12 compatibility-target subtitle-only stage, context/reason-phrase terminal restriction classification including region unavailability, redirecting, `RequestBlocked`/`IpBlocked` and trailing status-punctuation tightening, explicitly authorized audio-only plus optional hard-bounded subprocess local faster-whisper ASR (scratch result-file protocol decoupling valid transcripts from the 256 KiB tool stdout bound) with optional ffprobe audio-only verification, and manual browser-panel fallback last with original language code, typed outcomes and provenance. No protected music acquisition or paid/member/DRM content circumvention is allowed. Existing commands and archive compatibility are preserved; `docs/VERSIONING.md` records 1.1.0. The [candidate notes](docs/releases/0.21.0.md) cover catalog changes and outstanding qualification work.
 
 ## [0.20.2] - Unreleased
 

@@ -1,5 +1,8 @@
 # Optional pinned dependencies for the explicit live official-captions `fetch` and metadata commands.
 # Local archive import and Transcript panel parsing use only the Python standard library.
+# Optional `acquire` tools are not installed or pinned as Python dependencies here:
+# - yt-dlp 2026.12.12 is resolved from PATH as an external executable (subtitle-only and audio-only stages); no binary is bundled.
+# - faster-whisper is an optional local ASR package imported lazily only for `--local-asr`; no model or package is installed or downloaded.
 youtube-transcript-api==1.2.6
 certifi==2026.11.20
 charset-normalizer==3.5.3
