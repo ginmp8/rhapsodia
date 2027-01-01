@@ -1,6 +1,6 @@
 ---
 name: video-transcript
-description: Import and search authorized official video transcripts locally with a deterministic tiered CLI: validated cache, native captions via caption API or subtitle-only yt-dlp, explicitly authorized audio-only plus optional audited local faster-whisper ASR, and manual browser-panel fallback last; preserves provenance, distinguishes manual/auto/ASR/browser evidence, stops on restrictions, and avoids fabricated completeness or live capture.
+description: "Import and search authorized official video transcripts locally with a deterministic tiered CLI: validated cache, native captions via caption API or subtitle-only yt-dlp, explicitly authorized audio-only plus optional audited local faster-whisper ASR, and manual browser-panel fallback last; preserves provenance, distinguishes manual/auto/ASR/browser evidence, stops on restrictions, and avoids fabricated completeness or live capture."
 ---
 # Video transcript workflow
 

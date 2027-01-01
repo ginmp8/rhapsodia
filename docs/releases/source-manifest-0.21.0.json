@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "87bfb3256663812dde819f9d1319843875dd7dd6eb8d7454c98f55197653ab1f",
+  "sha256": "f876913aa20f8a2ae9c443fccd30f804562f2fc36780c1e0e19dcd400c14b130",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -11686,7 +11686,7 @@
     },
     {
       "path": "skills/video-transcript/SKILL.md",
-      "sha256": "81676488327d42366e6f3136e439b82fb3ab1cded2b005eb0a27f14a15be5065"
+      "sha256": "638f10e6e8ea3b0921fb8f42e56d05193e342eeee13dfb365f148c35465c72ef"
     },
     {
       "path": "skills/video-transcript/SOURCE.md",
