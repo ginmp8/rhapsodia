@@ -86,9 +86,16 @@ class ProtocolTests(unittest.TestCase):
         p=self.root/'bad.json';p.write_text('{"a":NaN}')
         with self.assertRaises(ContractError):load_json(p)
     def test_portable_path_rejections(self):
-        for path in ['../escape','/etc/passwd','docs/../escape','docs//a','docs/./a','C:\\temp\\a','docs/.env','docs/key.pem','docs/CON','docs/a.']:
+        cases=[('../escape','INVALID_RELATIVE_PATH'),('/etc/passwd','INVALID_RELATIVE_PATH'),
+               ('docs/../escape','INVALID_RELATIVE_PATH'),('docs//a','INVALID_RELATIVE_PATH'),
+               ('docs/./a','INVALID_RELATIVE_PATH'),('C:\\temp\\a','INVALID_RELATIVE_PATH'),
+               ('docs/.env','PROTECTED_PATH'),('docs/key.pem','PROTECTED_PATH'),
+               ('docs/CON','NONPORTABLE_PATH'),('docs/a.','INVALID_RELATIVE_PATH')]
+        for path,code in cases:
             with self.subTest(path=path):
-                with self.assertRaises(ContractError):confined(self.root,path)
+                with self.assertRaises(ContractError) as caught:confined(self.root,path)
+                self.assertEqual(str(caught.exception),code)
+        self.assertEqual(confined(self.root,self.value['source']['path'],must_exist=True,regular=True),self.source)
     def test_symlink_source_rejected(self):
         self.source.unlink();self.source.symlink_to(self.manifest)
         with self.assertRaises(ContractError):validate_record(self.value,self.root,self.manifest)
