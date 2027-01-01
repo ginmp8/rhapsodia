@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated, source-bound Codex-native metadata projection for Rhapsodia 0.20.1.
+"""Isolated, source-bound Codex-native metadata projection for Rhapsodia.
 
 This is the HOST-SPECIFIC Codex projection path for issue #78.  It accepts only
 the exact 86 released ``agents/openai.yaml`` files supplied for the audit (by
@@ -35,7 +35,7 @@ SUPPORTED_HOST = "codex"
 MAX_INPUT_BYTES = 64 * 1024
 MAX_CATALOG_FILE_BYTES = 2 * 1024 * 1024
 # SHA256 over sorted relative skills paths + NUL + each binary SHA256.
-CATALOG_SOURCE_SHA256 = "a8df06f974c1eeb72d0fea930f1bea422b9b03965b15fb93b953266d7f5dde23"
+CATALOG_SOURCE_SHA256 = "ee12c07a8b529d33a7ce77405ec652decf4e0bac243e656206db6c7808660657"
 
 MANIFEST_SHA256 = "c9417066f76c4769b3457a86fa15ea83fe9c50df4e520f4b53bba20e50502820"
 MANIFEST_PATH = Path(__file__).with_name("codex_metadata_manifest.json")
@@ -335,7 +335,7 @@ def _safe_directory(path: Path, *, must_exist: bool) -> Path:
 
 
 def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
-    """Copy the fixed 0.20.1 skill catalog into a fresh isolated projection."""
+    """Copy the fixed 0.21.0 skill catalog into a fresh isolated projection."""
     source = _safe_directory(Path(source_root), must_exist=True)
     target = _safe_directory(Path(output_dir), must_exist=False)
     if source == target or source in target.parents or target in source.parents:
@@ -366,7 +366,7 @@ def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
             if path.is_symlink() or not path.is_file():
                 raise ProjectionError
             files.append(path)
-    if len(files) != 2844:
+    if len(files) != 2846:
         raise ProjectionError
     metadata_files = {
         path.relative_to(skills).as_posix()

@@ -16,11 +16,13 @@ directory, then writes only under the new output directory:
 ```sh
 python3 -I -S -B scripts/project_codex_skill_metadata.py \
   --catalog-root "$PWD" \
-  --output-dir /tmp/rhapsodia-codex-stage-0.20.1
+  --output-dir /tmp/rhapsodia-codex-stage-0.21.0
 ```
 
 The result contains the full `skills/` catalog so the host can discover every
-skill. It includes 92 skills and 2,844 files; the 86 pinned `openai.yaml`
+skill. The 0.20.2 catalog contained 92 skills and 2,844 files. The 0.21.0
+candidate adds `VERSION` and `CHANGELOG.md` for `security-and-governance-review`,
+bringing the total to 2,846 files across 92 skills. The 86 pinned `openai.yaml`
 metadata files are projected and all other files are copied byte-for-byte.
 The helper rejects an existing output directory, source or output symlinks,
 catalog count drift, any source metadata digest outside the fixed

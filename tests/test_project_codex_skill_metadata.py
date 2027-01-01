@@ -40,7 +40,10 @@ class ManifestAndCatalogTests(unittest.TestCase):
         files = [path for path in SKILLS.rglob("*") if path.is_file()]
         metadata = [path for path in SKILLS.glob("*/agents/openai.yaml") if path.is_file()]
         self.assertEqual(len(skill_dirs), 92)
-        self.assertEqual(len(files), 2844)
+        self.assertEqual(len(files), 2846)
+        # Preserve the 0.20.2 inventory count apart from the two #87 additions.
+        additions = {SKILLS / "security-and-governance-review" / name for name in ("VERSION", "CHANGELOG.md")}
+        self.assertEqual(len(set(files) - additions), 2844)
         self.assertEqual(len(metadata), 86)
         self.assertEqual(sum(entry[3] != "identity" for entry in projection.INVENTORY), 68)
 
@@ -159,9 +162,9 @@ class MaterializationTests(unittest.TestCase):
             parent = Path(directory)
             output = parent / "codex-stage"
             skills, files = projection.materialize_catalog(str(ROOT), str(output))
-            self.assertEqual((skills, files), (92, 2844))
+            self.assertEqual((skills, files), (92, 2846))
             self.assertEqual(len([p for p in (output / "skills").iterdir() if p.is_dir()]), 92)
-            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2844)
+            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2846)
             self.assertEqual(
                 (output / "skills/api-resource-security/agents/openai.yaml").read_bytes(),
                 projection.project_bytes((SKILLS / "api-resource-security/agents/openai.yaml").read_bytes()),

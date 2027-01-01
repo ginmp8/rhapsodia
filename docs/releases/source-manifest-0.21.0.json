@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "0652f9eedb9e59d2d82397fb1478a762b3da54bfd026f5ebf5065661cb4f90ae",
+  "sha256": "c6a039f6215675d1dab1c71e206bc461ce0d16d2378f6e64e1b34303b0093fe0",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -154,7 +154,7 @@
     },
     {
       "path": "docs/runtime/CODEX-METADATA-PROJECTION.md",
-      "sha256": "ffd1dfc25eb92044188f620182ce58b98da89ecb40a0b8dd8416ef435561c021"
+      "sha256": "4de5ecc8ca637b760b35ff8358fbb92edf99a2253f346f35bec56b8a19f434fd"
     },
     {
       "path": "docs/runtime/DEEP-RESEARCH-NATIVE-METADATA.md",
@@ -334,7 +334,7 @@
     },
     {
       "path": "scripts/project_codex_skill_metadata.py",
-      "sha256": "97aaef362d88d76b1a5ef53a2f5cb566b554d20f7655f28daf3e42b7e4adcea9"
+      "sha256": "6416a367dadcd736b246455287a91a93482891a42a673e82f4abb4738b83cbc4"
     },
     {
       "path": "scripts/project_deep_research_native_metadata.py",
@@ -11826,7 +11826,7 @@
     },
     {
       "path": "tests/test_mattpocock_adaptations.py",
-      "sha256": "e6db91f247c29e0e6fbe795b114b2f3668f0d4e6c463aedc4146f13457261f69"
+      "sha256": "f4c1137172f5118f2e94070f29ee9d6934118aece310cc880f96fe0630a0bd2b"
     },
     {
       "path": "tests/test_native_artifacts.py",
@@ -11846,7 +11846,7 @@
     },
     {
       "path": "tests/test_project_codex_skill_metadata.py",
-      "sha256": "f8229766238069c0de37b9210c70eca06d1bd18401f1b4cca06dd5da5b07a1e7"
+      "sha256": "e250dfb270c116194b16a92ff9e1ad510ce6f45913a52412687737a5193b9b0b"
     },
     {
       "path": "tests/test_project_opencode_policy.py",
@@ -11858,7 +11858,7 @@
     },
     {
       "path": "tests/test_release_versions.py",
-      "sha256": "7c8a20b22f9a3230f1aa219bdb48ee7d1713a7b4d4d5f413788a38a06b95d6fc"
+      "sha256": "a3a13737dca9d94be0d23e15640d79607f87ccb69c0e770d2df4cff0a475f74c"
     },
     {
       "path": "tests/test_required_session.py",
@@ -11866,7 +11866,7 @@
     },
     {
       "path": "tests/test_required_session_guards.py",
-      "sha256": "f8f409fe8d9e4010b9d351a3b124382d3347c72b5566037fc1c5d74c8b576289"
+      "sha256": "cfd84373a1069fbd3e3318a169fe03b3b1d37f61efecea3b7733461c6c1d5004"
     },
     {
       "path": "tests/test_runtime_integration.py",
