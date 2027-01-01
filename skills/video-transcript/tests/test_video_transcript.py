@@ -701,6 +701,72 @@ class VideoTranscriptTests(unittest.TestCase):
         self.assertEqual(seen["fetches"], 1)
         self.assertIs(seen["requests"][0][2]["allow_redirects"], False)
 
+    def test_real_requests_session_never_persists_or_sends_or_accepts_cookies(self):
+        try:
+            import requests
+            from email.message import Message
+        except ImportError:
+            self.skipTest("requests is not installed")
+        responses = [
+            ("<html>ordinary first response</html>", {"Set-Cookie": "visitor=abc; Path=/"}),
+            ("<html>ordinary second response</html>", {}),
+        ]
+        sent = []
+
+        class SyntheticAdapter(requests.adapters.BaseAdapter):
+            def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+                sent.append(request)
+                index = len(sent) - 1
+                body, extra_headers = responses[index]
+                response = requests.Response()
+                response.status_code = 200
+                response.url = request.url
+                response.request = request
+                response.headers = requests.structures.CaseInsensitiveDict(
+                    {"Content-Type": "text/html", **extra_headers})
+                message = Message()
+                for key, value in extra_headers.items():
+                    message.add_header(key, value)
+                response.raw = SimpleNamespace(
+                    _original_response=SimpleNamespace(msg=message),
+                    close=lambda: None,
+                    read=lambda *args, **kwargs: b"",
+                )
+                response._content = body.encode("utf-8")
+                response.encoding = "utf-8"
+                return response
+
+            def close(self):
+                pass
+
+        session = vt._caption_http_session(requests)
+        session.trust_env = False
+        session.mount("https://", SyntheticAdapter())
+        try:
+            first = session.get("https://example.invalid/first")
+            self.assertEqual(first.status_code, 200)
+            self.assertIn("ordinary first response", first.text)
+            self.assertEqual(dict(session.cookies), {})
+            second = session.get("https://example.invalid/second")
+            self.assertEqual(second.status_code, 200)
+            self.assertIn("ordinary second response", second.text)
+            self.assertEqual(len(sent), 2)
+            for request in sent:
+                self.assertNotIn("cookie", {key.casefold() for key in request.headers})
+            self.assertEqual(dict(session.cookies), {})
+
+            caller_cookies = {"session": "must-not-send"}
+            before = dict(caller_cookies)
+            with self.assertRaises(ValueError):
+                session.get("https://example.invalid/third", cookies=caller_cookies)
+            self.assertEqual(caller_cookies, before)
+            self.assertEqual(len(sent), 2)
+            with self.assertRaises(ValueError):
+                session.get("https://example.invalid/fourth", headers={"Cookie": "sid=secret"})
+            self.assertEqual(len(sent), 2)
+        finally:
+            session.close()
+
     def test_import_and_export_lookup_video_directory_metadata(self):
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(vt, "fetch_captions", side_effect=AssertionError("live fetch forbidden")), \

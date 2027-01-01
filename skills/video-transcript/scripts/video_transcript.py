@@ -212,29 +212,79 @@ def _reject_live_access_barrier(response) -> None:
         raise RuntimeError("Access restricted: consent barrier detected; stopping without retry.")
 
 
+def _caption_http_session(requests_module):
+    """Build the bounded caption HTTP session without cookie persistence or reuse."""
+    class TimedSession(requests_module.Session):
+        def _clear_cookies(self):
+            jar = getattr(self, "cookies", None)
+            clear = getattr(jar, "clear", None)
+            if callable(clear):
+                clear()
+
+        @staticmethod
+        def _has_cookie_header(headers):
+            if not headers:
+                return False
+            try:
+                return any(str(key).casefold() == "cookie" for key in headers)
+            except TypeError:
+                return False
+
+        def _reject_cookie_material(self, kwargs=None, headers=None):
+            if kwargs is not None and "cookies" in kwargs and kwargs.get("cookies") is not None:
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            candidate = headers if headers is not None else (kwargs or {}).get("headers")
+            if self._has_cookie_header(candidate):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+
+        def prepare_request(self, request):
+            self._reject_cookie_material(headers=getattr(request, "headers", None))
+            if getattr(request, "cookies", None):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            self._clear_cookies()
+            prepared = super().prepare_request(request)
+            if self._has_cookie_header(getattr(prepared, "headers", None)):
+                raise ValueError("Cookie material is not allowed in caption requests.")
+            return prepared
+
+        def send(self, request, **kwargs):
+            self._reject_cookie_material(kwargs, getattr(request, "headers", None))
+            self._clear_cookies()
+            try:
+                return super().send(request, **kwargs)
+            finally:
+                self._clear_cookies()
+
+        def request(self, *args, **kwargs):
+            self._reject_cookie_material(kwargs)
+            kwargs.setdefault("timeout", (10, 30))
+            kwargs["allow_redirects"] = False
+            self._clear_cookies()
+            try:
+                response = super().request(*args, **kwargs)
+                try:
+                    _reject_live_access_barrier(response)
+                except Exception:
+                    close = getattr(response, "close", None)
+                    if callable(close):
+                        try:
+                            close()
+                        except Exception:
+                            pass
+                    raise
+                return response
+            finally:
+                self._clear_cookies()
+
+    return TimedSession()
+
+
 def fetch_captions(video_id: str, languages: tuple[str, ...]):
     import requests
     from youtube_transcript_api import YouTubeTranscriptApi
 
-    class TimedSession(requests.Session):
-        def request(self, *args, **kwargs):
-            kwargs.setdefault("timeout", (10, 30))
-            kwargs["allow_redirects"] = False
-            response = super().request(*args, **kwargs)
-            try:
-                _reject_live_access_barrier(response)
-            except Exception:
-                close = getattr(response, "close", None)
-                if callable(close):
-                    try:
-                        close()
-                    except Exception:
-                        pass
-                raise
-            return response
-
     # No account cookies, proxy, or alternate endpoint is configured.
-    with TimedSession() as http:
+    with _caption_http_session(requests) as http:
         http.trust_env = False
         available = list(YouTubeTranscriptApi(http_client=http).list(video_id))
         if not available:

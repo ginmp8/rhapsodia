@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 - 2027-01-01
+- Hardened the bounded live-captions HTTP session so response `Set-Cookie` values are never persisted or resent; caller-supplied `cookies` kwargs or `Cookie` headers are rejected before transport and left unmutated.
+- Added a synthetic real-`requests` adapter regression test on `.invalid` endpoints proving a `Set-Cookie` response is not retained, the next ordinary request sends no cookie, both responses remain usable, and caller cookie material is unchanged.
+- Preserved the existing consent/redirect restriction stop boundary and offline import behavior.
+
 ## 1.0.4 - 2027-01-01
 - Added a fail-closed live-captions stop boundary in the bounded HTTP session used by `fetch`: redirects are disabled (`allow_redirects=False`) and any 3xx/`Location` redirect, HTTP 401/403/407/429/451 response, or consent/access-barrier marker is rejected before the response is returned to the pinned `youtube-transcript-api` 1.2.6 client.
 - Consent-marker detection normalizes HTML entities, JS/Unicode escapes, percent escapes, comments/tags, and whitespace, preventing the dependency's CONSENT-cookie synthesis and second GET; no cookie synthesis, retry, or alternate route is attempted after a barrier.
