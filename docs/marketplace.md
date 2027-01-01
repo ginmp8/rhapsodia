@@ -697,3 +697,9 @@ The manifest covers every payload file including `skills/index.json`.
   tag pinning. Keep community scanning enabled and honor scanner decisions.
 
 These commands do not publish, install, or configure either host.
+
+For the local OpenCode candidate, pass `--opencode` to both build and verify
+with a separate output directory. This projects explicit invocation metadata
+before computing skill and manifest hashes. The default tree retains canonical
+skill bytes. Do not infer Hermes behavior from the OpenCode projection.
+The Linux exchange helper is isolated from these commands.

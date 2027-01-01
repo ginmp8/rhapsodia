@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "0373e367846d5d47faf2275a1093e14acf29e7d391aaf8162bdde360be60ccd5",
-      "size": 63751
+      "sha256": "868e765db30b1b33111261ee9c04f9937b698c8adb069c0a22c39042b09c2f81",
+      "size": 63936
     },
     {
       "path": "agents/magia.agent.md",
@@ -168,5 +168,5 @@
   ],
   "manifest_version": 1,
   "package": "rhapsodia-agents-vscode",
-  "package_version": "0.20.2"
+  "package_version": "0.21.0"
 }

@@ -13,6 +13,7 @@ import tempfile
 
 import package_policy
 import skill_licenses
+from project_opencode_policy import project_skill_bytes, read_implicit_policy
 from generate_marketplace_manifests import load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +46,7 @@ def raise_error(error):
     raise error
 
 
-def project():
+def project(*, opencode=False):
     # Use Git for membership only. Read working bytes through the ZIP policy.
     listing = subprocess.check_output(["git", "ls-files", "-z", "--", *SOURCES], cwd=ROOT)
     tracked = set(listing.decode().split("\0")[:-1])
@@ -101,11 +102,18 @@ def project():
                     validate(entry)
 
         hashes = {}
+        policy_path = prefix + "agents/openai.yaml"
+        policy = None
+        if opencode and policy_path in tracked:
+            require(policy_path)
+            policy = read_implicit_policy((ROOT / policy_path).read_bytes())
         for file in package_policy.files(package):
             path = file.relative_to(ROOT).as_posix()
             if path in pending:
                 pending.remove(path)
                 data = file.read_bytes()
+                if opencode and path == prefix + "SKILL.md":
+                    data = project_skill_bytes(data, policy, digest(data))
                 add(path, data)
                 hashes[path[len(prefix):]] = digest(data)
         for relative, data in skill_licenses.restore(name, ROOT, registry).items():
@@ -404,7 +412,7 @@ def _promote_verified_pair(parent, active_name, staged_name, active_digest, stag
         os.close(fd)
 
 
-def run(command, output):
+def run(command, output, *, opencode=False):
     if ".." in output.parts:
         raise ValueError("parent traversal in destination")
     output = output.absolute()
@@ -420,7 +428,7 @@ def run(command, output):
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no",
                                 "--", *SOURCES], cwd=ROOT):
         raise ValueError("tracked distribution sources must be clean")
-    tree = project()
+    tree = project(opencode=opencode)
     if command == "verify":
         verify(output, tree)
     elif command == "build":
@@ -442,8 +450,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["build", "verify"])
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--opencode", action="store_true", help="project explicit invocation metadata for OpenCode only")
     args = parser.parse_args()
     try:
-        print("manifest.json SHA256", run(args.command, args.output))
+        print("manifest.json SHA256", run(args.command, args.output, opencode=args.opencode))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

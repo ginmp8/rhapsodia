@@ -1,5 +1,9 @@
 # RhapsodIA
 
+## 0.21.0 — local draft
+
+[Candidate scope and outstanding checks](docs/releases/0.21.0.md) cover dependency review and native skill distribution. Host qualification remains pending.
+
 ## 0.20.2 — Codex native skill metadata
 
 This patch releases the issue #78 Codex metadata projection. Native no-model controls reported 92 canonical skills, 18 native interfaces and 68 policy warnings; the projected catalog retained 92 skills with 86 interfaces and zero policy warnings. All 68 changed files are metadata-only, the synthetic CHATGPT-only policy was absent, explicit `false` did not enter the rendered prompt, and invalid API fallback was observed. All 2,844 canonical skill files remain byte-identical to the pinned 0.20.1 catalog. See the [release notes](docs/releases/0.20.2.md).
