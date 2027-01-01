@@ -110,11 +110,15 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(discover(self.root,['docs','docs/specs']),[self.manifest])
     def test_discovery_missing_optional_root(self):self.assertEqual(discover(self.root,['not-present']),[])
     def test_secret_content_is_not_echoed(self):
+        validate_record(self.value,self.root,self.manifest)
         material='-----BEGIN '+'PRIVATE KEY-----'
-        self.source.write_text(material)
-        try:validate_record(self.value,self.root,self.manifest)
-        except ContractError as exc:self.assertNotIn(material,str(exc))
-        else:self.fail('secret source accepted')
+        content=material.encode()
+        self.source.write_bytes(content)
+        self.value['source']['sha256']=digest(content)
+        with self.assertRaises(ContractError) as caught:
+            validate_record(self.value,self.root,self.manifest)
+        self.assertEqual(str(caught.exception),'SECRET_MATERIAL_REJECTED')
+        self.assertNotIn(material,str(caught.exception))
     def test_failed_replace_keeps_previous_bytes(self):
         p=self.root/'out';p.write_bytes(b'last-good')
         with patch('artifact_protocol.os.replace',side_effect=OSError('injected')):
