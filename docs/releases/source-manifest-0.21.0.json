@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "4deab65e73c290fe66fb527cad69fee0d538dcb929cd52ce9be2979e7c2da61f",
+  "sha256": "95c758def36512af12b6e15472e9cd28c68a9d23df40e335dc7ab2544742e8cc",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -11638,7 +11638,7 @@
     },
     {
       "path": "skills/ui-authoring/SKILL.md",
-      "sha256": "6eabe88a8d896606b2e3c715d32bbb2b49e4d68061abee62b1712424fd754fe7"
+      "sha256": "ea2362461346822e0fdf6de29290d5f11927f804d7379f1c9d9cdbf1c17ae61f"
     },
     {
       "path": "skills/ui-authoring/VERSION",
@@ -11654,7 +11654,7 @@
     },
     {
       "path": "skills/ui-authoring/tests/test_scenario_inventory.py",
-      "sha256": "a58326a330e2aaccf040225ca7da2b570881a913ff2c21597659e1a29453dcf4"
+      "sha256": "253a5005af6603c769d0d6b3777f2afe4764eaa69ccf95d3cb7bffa60f24c107"
     },
     {
       "path": "skills/verification-oracle-auditor/CHANGELOG.md",
