@@ -41,9 +41,22 @@ class ManifestAndCatalogTests(unittest.TestCase):
         metadata = [path for path in SKILLS.glob("*/agents/openai.yaml") if path.is_file()]
         self.assertEqual(len(skill_dirs), 93)
         self.assertEqual(len(files), 2855)
-        # Preserve the 0.20.2 inventory count apart from the two #87 additions.
-        additions = {SKILLS / "security-and-governance-review" / name for name in ("VERSION", "CHANGELOG.md")}
-        self.assertEqual(len(set(files) - additions), 2844)
+        baseline = json.loads((ROOT / "docs/releases/source-manifest-0.20.2.json").read_bytes())
+        historical = {ROOT / row["path"] for row in baseline["files"] if row["path"].startswith("skills/")}
+        self.assertEqual(len(historical), 2844)
+        self.assertEqual(set(files) - historical, {SKILLS / path for path in (
+            "security-and-governance-review/VERSION",
+            "security-and-governance-review/CHANGELOG.md",
+            "local-graph-engine/tests/test_shadowing_scope.py",
+            "local-graph-engine/tests/test_shadowing_scope_extra.py",
+            "test-oracle-engineering/tests/test_causal_negative_oracle.py",
+            "ui-authoring/CHANGELOG.md",
+            "ui-authoring/SKILL.md",
+            "ui-authoring/VERSION",
+            "ui-authoring/evals/activation-scenarios.json",
+            "ui-authoring/references/ui-construction-contract.md",
+            "ui-authoring/tests/test_scenario_inventory.py",
+        )})
         self.assertEqual(len(metadata), 86)
         self.assertEqual(sum(entry[3] != "identity" for entry in projection.INVENTORY), 68)
 
