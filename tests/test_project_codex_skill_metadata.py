@@ -39,8 +39,8 @@ class ManifestAndCatalogTests(unittest.TestCase):
         skill_dirs = [path for path in SKILLS.iterdir() if path.is_dir()]
         files = [path for path in SKILLS.rglob("*") if path.is_file()]
         metadata = [path for path in SKILLS.glob("*/agents/openai.yaml") if path.is_file()]
-        self.assertEqual(len(skill_dirs), 93)
-        self.assertEqual(len(files), 2855)
+        self.assertEqual(len(skill_dirs), 94)
+        self.assertEqual(len(files), 2864)
         baseline = json.loads((ROOT / "docs/releases/source-manifest-0.20.2.json").read_bytes())
         historical = {ROOT / row["path"] for row in baseline["files"] if row["path"].startswith("skills/")}
         self.assertEqual(len(historical), 2844)
@@ -56,6 +56,15 @@ class ManifestAndCatalogTests(unittest.TestCase):
             "ui-authoring/evals/activation-scenarios.json",
             "ui-authoring/references/ui-construction-contract.md",
             "ui-authoring/tests/test_scenario_inventory.py",
+            "video-transcript/CHANGELOG.md",
+            "video-transcript/SKILL.md",
+            "video-transcript/SOURCE.md",
+            "video-transcript/VERSION",
+            "video-transcript/references/browser-fallback.md",
+            "video-transcript/references/cli.md",
+            "video-transcript/requirements.txt",
+            "video-transcript/scripts/video_transcript.py",
+            "video-transcript/tests/test_video_transcript.py",
         )})
         self.assertEqual(len(metadata), 86)
         self.assertEqual(sum(entry[3] != "identity" for entry in projection.INVENTORY), 68)
@@ -175,9 +184,9 @@ class MaterializationTests(unittest.TestCase):
             parent = Path(directory)
             output = parent / "codex-stage"
             skills, files = projection.materialize_catalog(str(ROOT), str(output))
-            self.assertEqual((skills, files), (93, 2855))
-            self.assertEqual(len([p for p in (output / "skills").iterdir() if p.is_dir()]), 93)
-            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2855)
+            self.assertEqual((skills, files), (94, 2864))
+            self.assertEqual(len([p for p in (output / "skills").iterdir() if p.is_dir()]), 94)
+            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2864)
             self.assertEqual(
                 (output / "skills/api-resource-security/agents/openai.yaml").read_bytes(),
                 projection.project_bytes((SKILLS / "api-resource-security/agents/openai.yaml").read_bytes()),

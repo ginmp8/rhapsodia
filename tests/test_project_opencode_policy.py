@@ -45,7 +45,7 @@ class ProjectOpenCodePolicyTests(unittest.TestCase):
         yaml_files = sorted((ROOT / "skills").glob("*/agents/openai.yaml"))
         skill_files = sorted((ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(len(yaml_files), 86)
-        self.assertEqual(len(skill_files), 93)
+        self.assertEqual(len(skill_files), 94)
 
         policies = {}
         for path in yaml_files:
@@ -113,7 +113,7 @@ class ProjectOpenCodePolicyTests(unittest.TestCase):
         self.assertEqual(
             set(changed), {"grill-me", "grill-with-docs", "retro"}
         )
-        self.assertEqual(len(skill_files) - len(changed), 90)
+        self.assertEqual(len(skill_files) - len(changed), 91)
 
     def test_synthetic_rejections_and_flags(self):
         base = (

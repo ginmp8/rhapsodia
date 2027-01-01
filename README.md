@@ -2,7 +2,7 @@
 
 ## 0.21.0 — local draft
 
-[Candidate scope and outstanding checks](docs/releases/0.21.0.md) cover dependency review, native skill distribution, UI authoring, causal oracle checks and Python call resolution. Host qualification remains pending.
+[Candidate scope and outstanding checks](docs/releases/0.21.0.md) cover dependency review, native skill distribution, UI authoring, local transcript import and search, causal oracle checks and Python call resolution. Host qualification remains pending.
 
 ## 0.20.2 — Codex native skill metadata
 

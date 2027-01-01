@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.21.0] - Draft
+
+- Added Video Transcript 1.0.2 (#82) for local import and search. The [candidate notes](docs/releases/0.21.0.md) cover catalog changes and outstanding qualification work.
+
 ## [0.20.2] - Unreleased
 
 - Released issue #78's Codex native skill metadata projection. Native no-model controls reported 92 canonical skills, 18 interfaces and 68 policy warnings, then 92 projected skills, 86 interfaces and zero warnings. All 68 changed files were metadata-only; canonical skill files and the existing Deep Research projection remain unchanged. See the [release notes](docs/releases/0.20.2.md).
