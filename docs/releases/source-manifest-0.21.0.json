@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "66d6566dda8f4a5fb446f066d8ed5d24c29bedaffdd3cab676c4de6f711969c4",
+  "sha256": "448bb24423e9da30af4cc5224e642e46fbcef04b800abe08d4485addfcccf01f",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -334,7 +334,7 @@
     },
     {
       "path": "scripts/project_codex_skill_metadata.py",
-      "sha256": "a13458419eea71ba0ecb4bb00750c8681b00289186840a9493d64509d1d81c47"
+      "sha256": "ba9445c75636442b8f18f5e21b72646236449e03b3c2241b60ac4a393be8ffb5"
     },
     {
       "path": "scripts/project_deep_research_native_metadata.py",
