@@ -1,12 +1,21 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
+COOPERATIVE_PROMOTION_SUPPORTED = sys.platform == "linux" and fcntl is not None
+COOPERATIVE_PROMOTION_REQUIRED = "cooperative promotion requires Linux and fcntl"
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -156,3 +165,240 @@ class DistributionTests(unittest.TestCase):
             with patch.object(dist.skill_licenses, "restore", return_value={"skill.md": b""}):
                 with self.assertRaises(ValueError):
                     versions()
+
+    @unittest.skipUnless(COOPERATIVE_PROMOTION_SUPPORTED, COOPERATIVE_PROMOTION_REQUIRED)
+    def test_promote_verified_pair_exchange_and_rollback(self):
+        import errno
+
+        probe_a = self.parent / "probe-a"
+        probe_b = self.parent / "probe-b"
+        probe_a.mkdir()
+        probe_b.mkdir()
+        try:
+            dist._exchange_directories(probe_a, probe_b)
+        except OSError as error:
+            if error.errno in (errno.ENOSYS, errno.EOPNOTSUPP):
+                self.skipTest(f"renameat2 is unavailable: {error}")
+            raise
+
+        def make_tree(name, payload):
+            root = self.parent / name
+            root.mkdir()
+            manifest = dist.encode({"version": "0.21.0",
+                                    "sha256": {"payload.txt": dist.digest(payload)}})
+            (root / "payload.txt").write_bytes(payload)
+            (root / "manifest.json").write_bytes(manifest)
+            return manifest, dist.digest(manifest)
+
+        active_manifest, active_digest = make_tree("active", b"active payload")
+        staged_manifest, staged_digest = make_tree("staged", b"staged payload")
+
+        dist._promote_verified_pair(
+            self.parent, "active", "staged", active_digest, staged_digest)
+        self.assertEqual((self.parent / "active/payload.txt").read_bytes(), b"staged payload")
+        self.assertEqual((self.parent / "active/manifest.json").read_bytes(), staged_manifest)
+        self.assertEqual((self.parent / "staged/payload.txt").read_bytes(), b"active payload")
+        self.assertEqual((self.parent / "staged/manifest.json").read_bytes(), active_manifest)
+
+        dist._promote_verified_pair(
+            self.parent, "active", "staged", staged_digest, active_digest)
+        self.assertEqual((self.parent / "active/payload.txt").read_bytes(), b"active payload")
+        self.assertEqual((self.parent / "active/manifest.json").read_bytes(), active_manifest)
+        self.assertEqual((self.parent / "staged/payload.txt").read_bytes(), b"staged payload")
+        self.assertEqual((self.parent / "staged/manifest.json").read_bytes(), staged_manifest)
+
+    @unittest.skipUnless(COOPERATIVE_PROMOTION_SUPPORTED, COOPERATIVE_PROMOTION_REQUIRED)
+    def test_promote_verified_pair_rejects_stale_digests(self):
+        def make_tree(name, payload):
+            root = self.parent / name
+            root.mkdir()
+            manifest = dist.encode({"version": "0.21.0",
+                                    "sha256": {"payload.txt": dist.digest(payload)}})
+            (root / "payload.txt").write_bytes(payload)
+            (root / "manifest.json").write_bytes(manifest)
+            return manifest, dist.digest(manifest)
+
+        active_manifest, active_digest = make_tree("active", b"active payload")
+        staged_manifest, staged_digest = make_tree("staged", b"staged payload")
+        stale = dist.digest(b"stale manifest")
+        for active_hash, staged_hash in (
+            (stale, staged_digest),
+            (active_digest, stale),
+        ):
+            with self.subTest(active=active_hash, staged=staged_hash):
+                with self.assertRaises(ValueError):
+                    dist._promote_verified_pair(
+                        self.parent, "active", "staged", active_hash, staged_hash)
+                self.assertEqual((self.parent / "active/payload.txt").read_bytes(), b"active payload")
+                self.assertEqual((self.parent / "active/manifest.json").read_bytes(), active_manifest)
+                self.assertEqual((self.parent / "staged/payload.txt").read_bytes(), b"staged payload")
+                self.assertEqual((self.parent / "staged/manifest.json").read_bytes(), staged_manifest)
+
+    @unittest.skipUnless(COOPERATIVE_PROMOTION_SUPPORTED, COOPERATIVE_PROMOTION_REQUIRED)
+    def test_promote_verified_pair_rejects_tampered_or_incomplete_trees_before_swap(self):
+        def make_tree(parent, name, payload):
+            root = parent / name
+            root.mkdir()
+            manifest = dist.encode({"version": "0.21.0",
+                                    "sha256": {"payload.txt": dist.digest(payload)}})
+            (root / "payload.txt").write_bytes(payload)
+            (root / "manifest.json").write_bytes(manifest)
+            return manifest
+
+        for tree_name in ("active", "staged"):
+            for problem in ("tampered", "extra", "missing", "symlink"):
+                with self.subTest(tree=tree_name, problem=problem):
+                    parent = self.parent / f"{tree_name}-{problem}"
+                    parent.mkdir(mode=0o700)
+                    active_manifest = make_tree(parent, "active", b"active payload")
+                    staged_manifest = make_tree(parent, "staged", b"staged payload")
+                    active_digest = dist.digest(active_manifest)
+                    staged_digest = dist.digest(staged_manifest)
+                    root = parent / tree_name
+                    other_name = "staged" if tree_name == "active" else "active"
+                    payloads = {"active": b"active payload", "staged": b"staged payload"}
+                    if problem == "tampered":
+                        (root / "payload.txt").write_bytes(b"tampered payload")
+                    elif problem == "extra":
+                        (root / "extra.txt").write_bytes(b"extra")
+                    elif problem == "missing":
+                        (root / "payload.txt").unlink()
+                    else:
+                        target = parent / "link-target"
+                        target.write_bytes(payloads[tree_name])
+                        (root / "payload.txt").unlink()
+                        (root / "payload.txt").symlink_to(target)
+
+                    with patch.object(dist, "_exchange_directories") as exchange:
+                        with self.assertRaises(ValueError):
+                            dist._promote_verified_pair(
+                                parent, "active", "staged", active_digest, staged_digest)
+                        exchange.assert_not_called()
+
+                    self.assertEqual((parent / "active/manifest.json").read_bytes(), active_manifest)
+                    self.assertEqual((parent / "staged/manifest.json").read_bytes(), staged_manifest)
+                    self.assertEqual((parent / other_name / "payload.txt").read_bytes(),
+                                     payloads[other_name])
+                    if problem == "tampered":
+                        self.assertEqual((root / "payload.txt").read_bytes(), b"tampered payload")
+                    elif problem == "extra":
+                        self.assertEqual((root / "payload.txt").read_bytes(), payloads[tree_name])
+                        self.assertEqual((root / "extra.txt").read_bytes(), b"extra")
+                    elif problem == "missing":
+                        self.assertFalse((root / "payload.txt").exists())
+                    else:
+                        self.assertTrue((root / "payload.txt").is_symlink())
+                        self.assertEqual((root / "payload.txt").read_bytes(), payloads[tree_name])
+
+    @unittest.skipUnless(COOPERATIVE_PROMOTION_SUPPORTED, COOPERATIVE_PROMOTION_REQUIRED)
+    def test_promote_verified_pair_lock_and_exchange_failure_leave_trees_unchanged(self):
+        def make_tree(name, payload):
+            root = self.parent / name
+            root.mkdir()
+            manifest = dist.encode({"version": "0.21.0",
+                                    "sha256": {"payload.txt": dist.digest(payload)}})
+            (root / "payload.txt").write_bytes(payload)
+            (root / "manifest.json").write_bytes(manifest)
+            return manifest, dist.digest(manifest)
+
+        active_manifest, active_digest = make_tree("active", b"active payload")
+        staged_manifest, staged_digest = make_tree("staged", b"staged payload")
+
+        def assert_unchanged():
+            self.assertEqual((self.parent / "active/payload.txt").read_bytes(), b"active payload")
+            self.assertEqual((self.parent / "active/manifest.json").read_bytes(), active_manifest)
+            self.assertEqual((self.parent / "staged/payload.txt").read_bytes(), b"staged payload")
+            self.assertEqual((self.parent / "staged/manifest.json").read_bytes(), staged_manifest)
+
+        with (self.parent / ".promote.lock").open("a+b") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                with self.assertRaises(OSError):
+                    dist._promote_verified_pair(
+                        self.parent, "active", "staged", active_digest, staged_digest)
+            finally:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+        assert_unchanged()
+
+        with patch.object(dist, "_exchange_directories",
+                          side_effect=OSError("injected exchange failure")) as exchange:
+            with self.assertRaises(OSError):
+                dist._promote_verified_pair(
+                    self.parent, "active", "staged", active_digest, staged_digest)
+            exchange.assert_called_once()
+        assert_unchanged()
+
+    def test_promote_verified_pair_without_fcntl_reports_enosys(self):
+        import errno
+
+        with patch.dict(sys.modules, {"fcntl": None}):
+            with self.assertRaises(OSError) as caught:
+                dist._promote_verified_pair(
+                    self.parent, "active", "staged", "0" * 64, "0" * 64)
+        self.assertEqual(caught.exception.errno, errno.ENOSYS)
+
+    def test_verify_manifest_tree_rejects_strict_malformed_manifests(self):
+        payload_hash = dist.digest(b"payload")
+        malformed = {
+            "duplicate JSON key": (
+                b'{"version":"0.21.0","version":"0.21.0","sha256":'
+                b'{"payload.txt":"' + payload_hash.encode() + b'"}}',
+                "manifest.json is not strict JSON",
+            ),
+            "leading zero version": (
+                dist.encode({
+                    "version": "01.2.3",
+                    "sha256": {"payload.txt": payload_hash},
+                }),
+                "manifest.json has invalid version",
+            ),
+            "Unicode version": (
+                dist.encode({
+                    "version": "\u0661.\u0662.\u0663",
+                    "sha256": {"payload.txt": payload_hash},
+                }),
+                "manifest.json has invalid version",
+            ),
+            "noncanonical alias": (
+                dist.encode({
+                    "version": "0.21.0",
+                    "sha256": {"./payload.txt": payload_hash},
+                }),
+                "unsafe or hidden path: ./payload.txt",
+            ),
+            "casefold collision": (
+                dist.encode({
+                    "version": "0.21.0",
+                    "sha256": {"Payload.txt": payload_hash, "payload.txt": payload_hash},
+                }),
+                "manifest.json contains casefold path collision",
+            ),
+            "file-directory conflict": (
+                dist.encode({
+                    "version": "0.21.0",
+                    "sha256": {
+                        "payload.txt": payload_hash,
+                        "payload.txt/child": payload_hash,
+                    },
+                }),
+                "manifest.json path conflicts with directory",
+            ),
+        }
+
+        def snapshot(root):
+            return {
+                path.relative_to(root).as_posix():
+                    None if path.is_dir() else path.read_bytes()
+                for path in root.rglob("*")
+            }
+
+        for index, (case, (manifest, error_message)) in enumerate(malformed.items()):
+            with self.subTest(case=case):
+                root = self.parent / f"malformed-{index}"
+                root.mkdir()
+                (root / "payload.txt").write_bytes(b"payload")
+                (root / "manifest.json").write_bytes(manifest)
+                before = snapshot(root)
+                with self.assertRaisesRegex(ValueError, f"^{re.escape(error_message)}$"):
+                    dist._verify_manifest_tree(root, dist.digest(manifest))
+                self.assertEqual(snapshot(root), before)
