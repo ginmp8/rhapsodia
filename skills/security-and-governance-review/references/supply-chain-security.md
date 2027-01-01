@@ -46,7 +46,12 @@ safety.
    dependency record actual declared intent separately from locked/transitive resolution:
    package name, ecosystem, registry, scope/namespace, version, origin (registry/git/URL/
    path/alias), and direct/transitive/build/runtime role. Do not treat a display name,
-   manifest range, or description as the resolved identity.
+   manifest range, or description as the resolved identity. For renamed or aliased
+   packages, record the raw alias and bind it to the canonical package/owner only from
+   publisher/source/revision evidence. For transitive dependencies, re-check raw name,
+   scope, registry, version, lockfile, and digest instead of inheriting legitimacy from
+   the direct/parent declaration; record resolver, mirror, and override config that can
+   redirect resolution.
 2. **Inspect raw code points and visual confusables.** Decode names, scopes, publishers, and
    source locators to raw Unicode code points before normalization. Flag `I`/`l`/`1`/`|`,
    `rn`/`m`, mixed-script/Cyrillic/Greek homoglyphs, punctuation lookalikes (`.` `-` `_`),
@@ -58,6 +63,11 @@ safety.
    retrieval date when available). Popularity signals (downloads, stars, age, ratings,
    branding) are secondary context only—never proof of legitimate identity or safety. Confirm
    legitimate official identity only with evidence bound to publisher, source, and revision.
+   Official name/publisher does not clear a deceptive registry/mirror override or
+   dependency-confusion condition: compare the actual resolved registry, lockfile, source,
+   and digest, and leave identity unresolved when resolution conflicts or can be redirected.
+   A legitimate rename/alias is confirmed only when both its alias-to-publisher/source
+   mapping and exact locked artifact identity are bound.
 4. **Keep identity confirmation separate from control risk.** Even after official identity is
    confirmed, independently inspect floating versions/ranges/tags/mutable branches, install
    URLs/git/path aliases, lifecycle hooks, build scripts, registry/mirror/override config,
@@ -75,7 +85,18 @@ safety.
    bound. Do not turn that into a blanket PASS from official identity or popularity;
    distinguish a documented example from a reachable install, a legitimate locked official
    package from an unknown or impersonator package, and keep any separate unresolved
-   lifecycle condition as HOLD/`needs-verification`. Report **conditional risk** only
+   lifecycle condition as HOLD/`needs-verification`. Adjudicate counterexamples with
+   separate fields for raw declared/transitive name (and any alias mapping), publisher/
+   namespace, authoritative source/registry plus lockfile/resolved digest, reachable
+   effect from actual source/config bytes, unresolved uncertainty, and verdict. Use
+   **not-applicable** for a specific alleged effect only when cited source/line
+   counterevidence shows that effect is unreachable or comment-only—even for a
+   high-adoption, official, executable install—and limit that finding to the alleged
+   effect while keeping other reachable or unresolved effects separate. Never infer
+   blanket safety from name, official identity, lockfile, or popularity, and never infer
+   automatic maliciousness from a renamed/confusable name, transitive/resolver mismatch,
+   or registry override alone; claim confirmed compromise only with independent evidence.
+   Report **conditional risk** only
    when tied to explicit unresolved conditions (for example deploy-time hook execution or a
    registry override), and use **HOLD** (`needs-verification`, or
    `blocked-critical-evidence` when critical) when identity, publisher, authoritative source/
