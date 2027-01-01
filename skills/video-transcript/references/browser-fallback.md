@@ -6,7 +6,7 @@ Local panel import is a fallback only when the owner can already see and access 
 python3 skills/video-transcript/scripts/video_transcript.py import panel.html --video VIDEO_ID
 ```
 
-The importer is silent and offline: it makes no live source calls, starts no background requests, and performs no browser automation or live capture. If the panel is unavailable, hidden behind sign-in, paywall, geo/captcha or any access restriction, stop immediately. Do not request credentials, reuse cookies, change proxies, or try alternate endpoints or access paths, and do not retry after a restriction.
+The importer is silent and offline: it makes no live source calls, starts no background requests, and performs no browser automation or live capture. If the panel is unavailable, hidden behind sign-in, paywall, geo/captcha or any access restriction, stop immediately. Do not request credentials, reuse cookies, change proxies, or try alternate endpoints or access paths, and do not retry after a restriction. The separate live `fetch` client applies the same stop boundary: automatic redirects are disabled, and redirects, consent markers (including normalized/escaped forms), and HTTP 401/403/407/429/451 stop immediately before any cookie synthesis, retry, or alternate access.
 
 ## Structural contract
 

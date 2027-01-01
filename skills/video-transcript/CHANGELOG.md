@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.4 - 2027-01-01
+- Added a fail-closed live-captions stop boundary in the bounded HTTP session used by `fetch`: redirects are disabled (`allow_redirects=False`) and any 3xx/`Location` redirect, HTTP 401/403/407/429/451 response, or consent/access-barrier marker is rejected before the response is returned to the pinned `youtube-transcript-api` 1.2.6 client.
+- Consent-marker detection normalizes HTML entities, JS/Unicode escapes, percent escapes, comments/tags, and whitespace, preventing the dependency's CONSENT-cookie synthesis and second GET; no cookie synthesis, retry, or alternate route is attempted after a barrier.
+- Added synthetic fake-dependency tests proving exactly one attempted request with zero cookie/subsequent requests for plain, escaped/normalized consent markers, redirects, and HTTP restrictions, while an ordinary public response still succeeds unchanged.
+
+## 1.0.3 - 2027-01-01
+- Evaluated a standard-library Windows `msvcrt` locking adapter and kept writes fail-closed: `msvcrt` alone cannot preserve `O_NOFOLLOW` opens, junction/reparse-point boundaries, portable title aliases, or verified lock semantics, and no native Windows CI gate exists.
+- Added a POSIX lock backend prerequisite adapter requiring `fcntl.flock` and `O_NOFOLLOW`, plus deterministic synthetic Windows/msvcrt tests proving no msvcrt call and no archive/lock state is created; read-only commands remain usable without `fcntl`.
+- Documented the counterproof and explicit missing native Windows CI gate in `references/cli.md`; no cross-platform dependency or fake Windows qualification was added.
+- Tightened the unsupported-platform guarantee to guarded public CLI write operations and documented that internal publication helpers (`save_captions`, `_publish_record`, `_write_metadata_locked`) require a caller-held `video_lock`; these helpers now also check the POSIX lock backend explicitly so direct internal publication cannot create archive state without `fcntl` (new regression test proves no archive creation while valid POSIX behavior is unchanged).
+
 ## 1.0.2 - 2027-01-01
 - Parser normalizes CSS `!important` whitespace in style declarations, rejecting cues such as `display:none ! important`, and checks visibility across ancestors.
 - Panels inside closed `<details>` elements (or with closed `<details>` ancestors around cues) are rejected; open `<details>` remains accepted because hidden state is not inferred without proof.
