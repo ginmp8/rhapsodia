@@ -344,7 +344,7 @@ def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
     if skills.is_symlink() or not skills.is_dir():
         raise ProjectionError
     skill_dirs = sorted(path for path in skills.iterdir() if path.is_dir() and not path.is_symlink())
-    if len(skill_dirs) != 92:
+    if len(skill_dirs) != 93:
         raise ProjectionError
 
     # Validate the complete pinned metadata surface before creating output.
@@ -366,7 +366,7 @@ def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
             if path.is_symlink() or not path.is_file():
                 raise ProjectionError
             files.append(path)
-    if len(files) != 2846:
+    if len(files) != 2855:
         raise ProjectionError
     metadata_files = {
         path.relative_to(skills).as_posix()

@@ -45,7 +45,7 @@ class ProjectOpenCodePolicyTests(unittest.TestCase):
         yaml_files = sorted((ROOT / "skills").glob("*/agents/openai.yaml"))
         skill_files = sorted((ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(len(yaml_files), 86)
-        self.assertEqual(len(skill_files), 92)
+        self.assertEqual(len(skill_files), 93)
 
         policies = {}
         for path in yaml_files:

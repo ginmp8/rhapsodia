@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
   self.assertIn(f"`{RELEASE}`",(ROOT/"docs/VERSIONING.md").read_text(encoding="utf-8"))
   self.assertIn(f"yes: {RELEASE}",(ROOT/"docs/JSON_VERSION_INVENTORY.md").read_text(encoding="utf-8"))
   skills=[path for path in (ROOT/"skills").iterdir() if (path/"SKILL.md").is_file()]
-  self.assertEqual(len(skills),92)
+  self.assertEqual(len(skills),93)
  def test_review_and_contribution_specialist_packages(self):
   for skill in SPECIALISTS:
    with self.subTest(skill=skill):
