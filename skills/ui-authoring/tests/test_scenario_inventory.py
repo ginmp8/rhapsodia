@@ -407,13 +407,22 @@ class ScenarioInventoryTest(unittest.TestCase):
             "SKILL.md must stay within the Top-100 control plane",
         )
         frontmatter = self.skill_text.split("---", 2)[1]
-        self.assertIn("description:", frontmatter)
-        description = frontmatter.split("description:", 1)[1]
-        description = " ".join(
-            line.strip() for line in description.splitlines() if line.strip()
+        expected_description = (
+            "Designs and implements focused user interfaces from product requirements or "
+            "change requests. Use for direct UI construction, layout, accessible "
+            "interaction, states, responsive behavior, and visual refinement of new or "
+            "existing surfaces. Do not use for independent review-only work, "
+            "architecture-only decisions, generic backend/API work, or pure branding "
+            "without a UI deliverable."
         )
-        description = description.removeprefix(">-").strip()
-        self.assertLessEqual(len(description), 500)
+        description_lines = [line for line in frontmatter.splitlines()
+                             if line.startswith("description:")]
+        self.assertEqual(description_lines, [f"description: {expected_description}"])
+        self.assertLessEqual(len(expected_description), 500)
+        remaining = frontmatter.splitlines()[frontmatter.splitlines().index(description_lines[0]) + 1:]
+        next_line = next((line for line in remaining if line.strip()), "")
+        self.assertFalse(next_line.startswith((" ", "\t")),
+                         "description must not have continuation lines")
         for owner in PRESERVED_OWNERS:
             self.assertIn(owner, self.skill_text)
         for text in (self.skill_text, self.reference_text):

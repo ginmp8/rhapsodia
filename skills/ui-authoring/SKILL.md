@@ -1,12 +1,6 @@
 ---
 name: ui-authoring
-description: >-
-  Designs and implements focused user interfaces from product requirements or
-  change requests. Use for direct UI construction, layout, accessible
-  interaction, states, responsive behavior, and visual refinement of new or
-  existing surfaces. Do not use for independent review-only work,
-  architecture-only decisions, generic backend/API work, or pure branding
-  without a UI deliverable.
+description: Designs and implements focused user interfaces from product requirements or change requests. Use for direct UI construction, layout, accessible interaction, states, responsive behavior, and visual refinement of new or existing surfaces. Do not use for independent review-only work, architecture-only decisions, generic backend/API work, or pure branding without a UI deliverable.
 ---
 
 # UI Authoring
