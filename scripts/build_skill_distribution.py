@@ -154,6 +154,256 @@ def publish(stage, output):
         raise OSError(error, os.strerror(error), output)
 
 
+def _exchange_directories(active, staged):
+    import ctypes
+    import errno
+    import os
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    try:
+        renameat2 = libc.renameat2
+    except AttributeError:
+        raise OSError(errno.ENOSYS, os.strerror(errno.ENOSYS))
+    renameat2.argtypes = [
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_uint,
+    ]
+    renameat2.restype = ctypes.c_int
+    result = renameat2(
+        -100,
+        os.fsencode(active),
+        -100,
+        os.fsencode(staged),
+        2,
+    )
+    if result != 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err))
+
+
+def _verify_manifest_tree(root, expected_manifest_sha256):
+    if not isinstance(expected_manifest_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256) is None:
+        raise ValueError("invalid trusted manifest digest")
+
+    try:
+        root_path = Path(root)
+    except TypeError:
+        raise ValueError("invalid tree root")
+
+    try:
+        root_stat = os.lstat(root_path)
+    except OSError:
+        raise ValueError("tree root is missing or unreadable")
+    if stat.S_ISLNK(root_stat.st_mode) or not stat.S_ISDIR(root_stat.st_mode):
+        raise ValueError("tree root must be a real directory")
+
+    def _read_regular_file(path, message):
+        try:
+            file_stat = os.lstat(path)
+        except OSError:
+            raise ValueError(message)
+        if stat.S_ISLNK(file_stat.st_mode) or not stat.S_ISREG(file_stat.st_mode):
+            raise ValueError(message)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(str(path), flags)
+        except OSError:
+            raise ValueError(message)
+        try:
+            try:
+                opened_stat = os.fstat(fd)
+            except OSError:
+                raise ValueError(message)
+            if not stat.S_ISREG(opened_stat.st_mode):
+                raise ValueError(message)
+            with os.fdopen(fd, "rb") as handle:
+                fd = -1
+                try:
+                    return handle.read()
+                except OSError:
+                    raise ValueError(message)
+        finally:
+            if fd >= 0:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+
+    manifest_path = root_path / "manifest.json"
+    manifest_bytes = _read_regular_file(manifest_path, "manifest.json is missing or not a regular file")
+    if digest(manifest_bytes) != expected_manifest_sha256:
+        raise ValueError("manifest.json digest does not match trusted digest")
+
+    def _strict_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON key")
+            result[key] = value
+        return result
+
+    def _reject_constant(value):
+        raise ValueError("invalid JSON constant")
+
+    try:
+        manifest = json.loads(
+            manifest_bytes.decode("utf-8"),
+            object_pairs_hook=_strict_object,
+            parse_constant=_reject_constant,
+        )
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError("manifest.json is not strict JSON")
+
+    if not isinstance(manifest, dict) or set(manifest.keys()) != {"version", "sha256"}:
+        raise ValueError("manifest.json must have version and sha256 keys")
+    version = manifest["version"]
+    if not isinstance(version, str) or re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version) is None:
+        raise ValueError("manifest.json has invalid version")
+    sha256_map = manifest["sha256"]
+    if not isinstance(sha256_map, dict) or not sha256_map:
+        raise ValueError("manifest.json sha256 map must be a nonempty object")
+
+    expected_digests = {}
+    expected_files = {"manifest.json"}
+    for path, expected_hash in sha256_map.items():
+        if not isinstance(path, str) or not path or "\x00" in path:
+            raise ValueError("manifest.json contains invalid path")
+        validated = validate(path)
+        if validated is False:
+            raise ValueError("manifest.json contains invalid path")
+        try:
+            relative = Path(path)
+        except (TypeError, ValueError):
+            raise ValueError("manifest.json contains invalid path")
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("manifest.json contains invalid path")
+        normalized = relative.as_posix()
+        if path != normalized:
+            raise ValueError("manifest.json contains invalid path")
+        if normalized in ("", ".") or normalized == "manifest.json":
+            raise ValueError("manifest.json contains invalid or self-referential path")
+        if normalized in expected_files:
+            raise ValueError("manifest.json contains duplicate path")
+        if not isinstance(expected_hash, str) or re.fullmatch(r"[0-9a-f]{64}", expected_hash) is None:
+            raise ValueError("manifest.json contains invalid payload digest")
+        expected_files.add(normalized)
+        expected_digests[normalized] = expected_hash
+
+    expected_dirs = set()
+    for file_name in expected_files:
+        parent = Path(file_name).parent
+        while parent != Path("."):
+            expected_dirs.add(parent.as_posix())
+            parent = parent.parent
+    if expected_files & expected_dirs:
+        raise ValueError("manifest.json path conflicts with directory")
+    folded_paths = set()
+    for path in expected_files | expected_dirs:
+        folded = path.casefold()
+        if folded in folded_paths:
+            raise ValueError("manifest.json contains casefold path collision")
+        folded_paths.add(folded)
+
+    actual_files = set()
+    actual_dirs = set()
+    stack = [("", root_path)]
+    while stack:
+        relative_dir, directory_path = stack.pop()
+        try:
+            with os.scandir(directory_path) as iterator:
+                directory_entries = list(iterator)
+        except OSError:
+            raise ValueError("tree directory is unreadable")
+        for entry in directory_entries:
+            relative_name = f"{relative_dir}/{entry.name}" if relative_dir else entry.name
+            entry_path = directory_path / entry.name
+            try:
+                entry_stat = os.lstat(entry_path)
+            except OSError:
+                raise ValueError("tree entry is unreadable")
+            if stat.S_ISLNK(entry_stat.st_mode):
+                raise ValueError("tree contains a symbolic link")
+            if stat.S_ISDIR(entry_stat.st_mode):
+                if relative_name not in expected_dirs:
+                    raise ValueError("tree contains an unexpected directory")
+                actual_dirs.add(relative_name)
+                stack.append((relative_name, entry_path))
+            elif stat.S_ISREG(entry_stat.st_mode):
+                if relative_name not in expected_files:
+                    raise ValueError("tree contains an unexpected file")
+                actual_files.add(relative_name)
+            else:
+                raise ValueError("tree contains a nonregular entry")
+
+    if actual_files != expected_files or actual_dirs != expected_dirs:
+        raise ValueError("tree entries do not match manifest.json")
+
+    for relative_name, expected_hash in expected_digests.items():
+        payload_path = root_path / Path(relative_name)
+        payload = _read_regular_file(payload_path, "manifest payload is missing or not a regular file")
+        if digest(payload) != expected_hash:
+            raise ValueError("manifest payload digest mismatch")
+
+
+def _promote_verified_pair(parent, active_name, staged_name, active_digest, staged_digest):
+    """Cooperatively exchange verified active/staged trees; reverse names with the same digests to roll back."""
+    import errno
+    try:
+        import fcntl
+    except ImportError:
+        raise OSError(errno.ENOSYS, os.strerror(errno.ENOSYS))
+
+    try:
+        parent_path = Path(parent)
+    except (TypeError, ValueError):
+        raise ValueError("invalid promotion parent")
+    if not parent_path.is_absolute():
+        raise ValueError("promotion parent must be absolute")
+    for name in (active_name, staged_name):
+        if not isinstance(name, str) or not name or name in (".", "..") or Path(name).name != name:
+            raise ValueError("invalid sibling name")
+        validate(name)
+    if active_name.casefold() == staged_name.casefold():
+        raise ValueError("sibling names must be distinct")
+    check_links(parent_path)
+    try:
+        parent_stat = os.lstat(parent_path)
+    except OSError:
+        raise ValueError("promotion parent is missing or unreadable")
+    if stat.S_ISLNK(parent_stat.st_mode) or not stat.S_ISDIR(parent_stat.st_mode):
+        raise ValueError("promotion parent must be a real directory")
+    if os.path.realpath(parent_path) != str(parent_path):
+        raise ValueError("promotion parent must be canonical")
+    if parent_stat.st_uid != os.geteuid():
+        raise ValueError("promotion parent must be owned by current user")
+    if parent_stat.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise ValueError("promotion parent must not be group or world writable")
+
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None or not hasattr(fcntl, "flock"):
+        raise OSError(errno.ENOSYS, os.strerror(errno.ENOSYS))
+    fd = os.open(parent_path / ".promote.lock", os.O_RDWR | os.O_CREAT | nofollow, 0o600)
+    try:
+        lock_stat = os.fstat(fd)
+        if (not stat.S_ISREG(lock_stat.st_mode) or lock_stat.st_uid != os.geteuid()
+                or lock_stat.st_nlink != 1):
+            raise ValueError("promotion lock must be singular, owned, and regular")
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        active_path = parent_path / active_name
+        staged_path = parent_path / staged_name
+        check_links(active_path)
+        check_links(staged_path)
+        _verify_manifest_tree(active_path, active_digest)
+        _verify_manifest_tree(staged_path, staged_digest)
+        # Cooperative locking only; external directory rename races are outside this model.
+        _exchange_directories(active_path, staged_path)
+    finally:
+        os.close(fd)
+
+
 def run(command, output):
     if ".." in output.parts:
         raise ValueError("parent traversal in destination")
