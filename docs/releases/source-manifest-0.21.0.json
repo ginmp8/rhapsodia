@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "b04037b8d14c2212b35405aceea23185cc3bb99c6d26eed9ac6f620e4dad1ae0",
+  "sha256": "66d6566dda8f4a5fb446f066d8ed5d24c29bedaffdd3cab676c4de6f711969c4",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -11790,11 +11790,11 @@
     },
     {
       "path": "skills/video-transcript/scripts/video_transcript.py",
-      "sha256": "f030469723fe791ccb6bfb18682290adb990ab4b39de24562eb9a4cd3def5984"
+      "sha256": "8a8bb4b86407a52aae2b0a293376eb4066b1b7ae87597ff7a4251da4b045ab34"
     },
     {
       "path": "skills/video-transcript/tests/test_video_transcript.py",
-      "sha256": "6e324709c3c9b1e92ba0c611b14fba9520140e7e2c24cadff18d54b9e6e65cf1"
+      "sha256": "536c406e83ef0007f84d44be4a00bbf76fd69d18257776d3a66510d0c8575291"
     },
     {
       "path": "skills/visual-code-intelligence/CHANGELOG.md",

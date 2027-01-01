@@ -1793,7 +1793,7 @@ def _validate_cached_record(record: dict, *, expected_video_id: str | None = Non
     if not isinstance(complete, bool):
         raise ValueError("Cached caption record has an invalid completeness flag.")
     completeness = record.get("completeness", "unknown")
-    if completeness not in VALID_COMPLETENESS:
+    if not isinstance(completeness, str) or completeness not in VALID_COMPLETENESS:
         raise ValueError("Cached caption record has an invalid completeness declaration.")
     if complete and completeness != "complete":
         raise ValueError("Cached caption record has contradictory completeness.")
@@ -1863,10 +1863,6 @@ def _caption_api_attempt(store: Path, video_id: str, original_language: str,
         attempts.append(_attempt("native-captions", "caption-api", _OUTCOME_BY_CODE[code], detail))
         return None, code
     language_code = getattr(transcript, "language_code", None)
-    if not isinstance(language_code, str) or language_code != original_language:
-        detail = "Requested original language was not returned by the caption API."
-        attempts.append(_attempt("native-captions", "caption-api", "no-captions", detail))
-        return None, "NO_CAPTIONS"
     generated = getattr(transcript, "is_generated", None)
     try:
         _validate_caption_transcript(video_id, transcript)
@@ -1874,6 +1870,10 @@ def _caption_api_attempt(store: Path, video_id: str, original_language: str,
         detail = "Caption API transcript was invalid or conflicted with cached content."
         attempts.append(_attempt("native-captions", "caption-api", "invalid-input", detail))
         return None, "INVALID_INPUT"
+    if language_code != original_language:
+        detail = "Requested original language was not returned by the caption API."
+        attempts.append(_attempt("native-captions", "caption-api", "no-captions", detail))
+        return None, "NO_CAPTIONS"
     try:
         provenance = _caption_provenance("caption-api", generated, language_code)
         status, directory, record = _stored_caption_transcript(

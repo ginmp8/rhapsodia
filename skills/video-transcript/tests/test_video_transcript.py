@@ -555,6 +555,28 @@ class VideoTranscriptTests(unittest.TestCase):
                     vt.import_archive(root / "store", source)
                 self.assertEqual(list((root / "store").glob("*/*/captions.json")), [])
 
+    def test_archive_import_rejects_non_string_completeness_without_archive_mutation(self):
+        for name, completeness in (("list", []), ("object", {})):
+            with self.subTest(completeness=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                store = root / "store"
+                source = root / "captions.json"
+                original = json.dumps(
+                    archive_record(completeness=completeness), ensure_ascii=False) + "\n"
+                source.write_text(original, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    vt.import_archive(store, source)
+                self.assertEqual(source.read_text(encoding="utf-8"), original)
+                self.assertFalse(store.exists())
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(vt.main(["--store", str(store), "import", str(source)]), 1)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn("ValueError", err.getvalue())
+                self.assertNotIn("TypeError", err.getvalue())
+                self.assertEqual(source.read_text(encoding="utf-8"), original)
+                self.assertFalse(store.exists())
+
     def test_same_cache_key_rejects_different_archive_and_panel_content(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1087,6 +1109,85 @@ class TieredAcquireTests(unittest.TestCase):
             self.assertEqual(result["attempts"], [{"stage": "cache", "method": "cache", "outcome": "hit"}])
             self.assertTrue(result["complete"])
             self.assertEqual(result["completeness"], "complete")
+            self.assertEqual(path.read_text(encoding="utf-8"), original)
+            self.assertFalse((root / ".locks").exists())
+            self.assertFalse(list(root.glob(".acquire-*")))
+            self.assertFalse(list(root.rglob(".pending-*")))
+
+    def test_acquire_cli_rejects_cached_non_string_completeness_as_structured_invalid_input(self):
+        for name, completeness in (("list", []), ("object", {})):
+            with self.subTest(completeness=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                target = root / VIDEO_ID / "en"
+                target.mkdir(parents=True)
+                path = target / "captions.json"
+                original = json.dumps(
+                    archive_record(completeness=completeness), ensure_ascii=False,
+                    indent=2) + "\n"
+                path.write_text(original, encoding="utf-8")
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(vt, "fetch_captions",
+                                  side_effect=AssertionError("caption fetch forbidden")), \
+                        patch.object(vt, "fetch_video_metadata",
+                                     side_effect=AssertionError("metadata forbidden")), \
+                        patch.object(vt, "_run_subprocess",
+                                     side_effect=AssertionError("subprocess forbidden")), \
+                        patch.object(vt.shutil, "which",
+                                     side_effect=AssertionError("tool lookup forbidden")):
+                    with redirect_stdout(out), redirect_stderr(err):
+                        self.assertEqual(vt.main(
+                            ["--store", tmp, "acquire", VIDEO_ID, "--language", "en"]), 1)
+                payload = json.loads(out.getvalue())
+                self.assertEqual(payload["status"], "failed")
+                self.assertEqual(payload["reason"], "INVALID_INPUT")
+                self.assertEqual(payload["error"]["code"], "INVALID_INPUT")
+                self.assertEqual(payload["error"]["stage"], "cache")
+                self.assertEqual(payload["attempts"], [{
+                    "stage": "cache", "method": "cache", "outcome": "invalid-input",
+                    "detail": "Cached caption record is invalid; refusing to overwrite.",
+                }])
+                self.assertEqual(payload["nextAction"]["kind"], "fix-input")
+                self.assertIn("INVALID_INPUT", err.getvalue())
+                self.assertNotIn("TypeError", err.getvalue())
+                self.assertEqual(path.read_text(encoding="utf-8"), original)
+                self.assertFalse((root / ".locks").exists())
+                self.assertFalse(list(root.glob(".acquire-*")))
+                self.assertFalse(list(root.rglob(".pending-*")))
+                self.assertEqual(
+                    [item.relative_to(root).as_posix() for item in root.rglob("*")
+                     if item.is_file()],
+                    [f"{VIDEO_ID}/en/captions.json"])
+
+    def test_acquire_cli_valid_cached_record_baseline_preserves_bytes_and_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / VIDEO_ID / "en"
+            target.mkdir(parents=True)
+            path = target / "captions.json"
+            original = json.dumps(
+                archive_record(complete=True, completeness="complete"),
+                ensure_ascii=False, indent=2) + "\n"
+            path.write_text(original, encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with patch.object(vt, "fetch_captions",
+                              side_effect=AssertionError("caption fetch forbidden")), \
+                    patch.object(vt, "fetch_video_metadata",
+                                 side_effect=AssertionError("metadata forbidden")), \
+                    patch.object(vt, "_run_subprocess",
+                                 side_effect=AssertionError("subprocess forbidden")), \
+                    patch.object(vt.shutil, "which",
+                                 side_effect=AssertionError("tool lookup forbidden")):
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(vt.main(
+                        ["--store", tmp, "acquire", VIDEO_ID, "--language", "en"]), 0)
+            payload = json.loads(out.getvalue())
+            self.assertEqual(payload["status"], "cached")
+            self.assertTrue(payload["complete"])
+            self.assertEqual(payload["completeness"], "complete")
+            self.assertEqual(payload["attempts"], [{
+                "stage": "cache", "method": "cache", "outcome": "hit",
+            }])
+            self.assertEqual(err.getvalue(), "")
             self.assertEqual(path.read_text(encoding="utf-8"), original)
             self.assertFalse((root / ".locks").exists())
             self.assertFalse(list(root.glob(".acquire-*")))
@@ -2450,6 +2551,13 @@ class TieredAcquireTests(unittest.TestCase):
                 setattr(transcript, key, value)
             return transcript
 
+        class MissingLanguageTranscript(list):
+            video_id = VIDEO_ID
+            language = "English"
+            is_generated = False
+
+        missing_language = MissingLanguageTranscript(
+            [SimpleNamespace(start=1.0, duration=1.0, text="x")])
         cases = {
             "missing text": transcript_with(SimpleNamespace(start=1.0, duration=1.0)),
             "none text": transcript_with(SimpleNamespace(start=1.0, duration=1.0, text=None)),
@@ -2462,6 +2570,15 @@ class TieredAcquireTests(unittest.TestCase):
                 SimpleNamespace(start=1.0, duration=1.0, text="x"), is_generated="yes"),
             "invalid language": transcript_with(
                 SimpleNamespace(start=1.0, duration=1.0, text="x"), language=None),
+            "missing language_code": missing_language,
+            "none language_code": transcript_with(
+                SimpleNamespace(start=1.0, duration=1.0, text="x"), language_code=None),
+            "list language_code": transcript_with(
+                SimpleNamespace(start=1.0, duration=1.0, text="x"), language_code=["en"]),
+            "numeric language_code": transcript_with(
+                SimpleNamespace(start=1.0, duration=1.0, text="x"), language_code=12),
+            "malformed language_code": transcript_with(
+                SimpleNamespace(start=1.0, duration=1.0, text="x"), language_code="../en"),
         }
         for name, transcript in cases.items():
             with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
