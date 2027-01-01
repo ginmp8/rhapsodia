@@ -97,11 +97,17 @@ class ProtocolTests(unittest.TestCase):
                 self.assertEqual(str(caught.exception),code)
         self.assertEqual(confined(self.root,self.value['source']['path'],must_exist=True,regular=True),self.source)
     def test_symlink_source_rejected(self):
-        self.source.unlink();self.source.symlink_to(self.manifest)
-        with self.assertRaises(ContractError):validate_record(self.value,self.root,self.manifest)
+        equivalent=self.root/'equivalent-source.md';equivalent.write_bytes(self.source.read_bytes())
+        validate_record(self.value,self.root,self.manifest)
+        self.source.unlink();self.source.symlink_to(equivalent)
+        with self.assertRaises(ContractError) as caught:validate_record(self.value,self.root,self.manifest)
+        self.assertEqual(str(caught.exception),'SYMLINK_PATH')
     def test_symlink_directory_rejected(self):
-        (self.root/'outside-link').symlink_to(self.source.parent,target_is_directory=True)
-        with self.assertRaises(ContractError):confined(self.root,'outside-link/file.md')
+        alias=self.root/'source-alias';alias.symlink_to(self.source.parent,target_is_directory=True)
+        self.assertEqual(confined(self.root,self.value['source']['path'],must_exist=True,regular=True),self.source)
+        with self.assertRaises(ContractError) as caught:
+            confined(self.root,f'{alias.name}/{self.source.name}',must_exist=True,regular=True)
+        self.assertEqual(str(caught.exception),'SYMLINK_PATH')
     def test_hardlink_rejected(self):
         os.link(self.source,self.root/'alias.md')
         with self.assertRaises(ContractError):validate_record(self.value,self.root,self.manifest)
