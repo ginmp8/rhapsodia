@@ -35,7 +35,7 @@ SUPPORTED_HOST = "codex"
 MAX_INPUT_BYTES = 64 * 1024
 MAX_CATALOG_FILE_BYTES = 2 * 1024 * 1024
 # SHA256 over sorted relative skills paths + NUL + each binary SHA256.
-CATALOG_SOURCE_SHA256 = "fa7ebf20cb6e9f154c6d4482d22dd1ca3fb2b266a8013d06a0bb43dceec0d248"
+CATALOG_SOURCE_SHA256 = "243e653488c19788cbf6455480080a371ab756155f975fd482cfe92f444c0d9d"
 
 MANIFEST_SHA256 = "c9417066f76c4769b3457a86fa15ea83fe9c50df4e520f4b53bba20e50502820"
 MANIFEST_PATH = Path(__file__).with_name("codex_metadata_manifest.json")
@@ -344,7 +344,7 @@ def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
     if skills.is_symlink() or not skills.is_dir():
         raise ProjectionError
     skill_dirs = sorted(path for path in skills.iterdir() if path.is_dir() and not path.is_symlink())
-    if len(skill_dirs) != 94:
+    if len(skill_dirs) != 96:
         raise ProjectionError
 
     # Validate the complete pinned metadata surface before creating output.
@@ -366,7 +366,7 @@ def materialize_catalog(source_root: str, output_dir: str) -> tuple[int, int]:
             if path.is_symlink() or not path.is_file():
                 raise ProjectionError
             files.append(path)
-    if len(files) != 2864:
+    if len(files) != 2884:
         raise ProjectionError
     metadata_files = {
         path.relative_to(skills).as_posix()

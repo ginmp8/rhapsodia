@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SUITE_PATH = ROOT / "evals" / "activation-scenarios.json"
 SKILL_PATH = ROOT / "SKILL.md"
 REFERENCE_PATH = ROOT / "references" / "ui-construction-contract.md"
+ORCHESTRATION_REFERENCE_PATH = ROOT / "references" / "ui-orchestration-contract.md"
+INTEGRATION_MANIFEST_PATH = ROOT / "contracts" / "integration-manifest.json"
 
 REQUIRED_SEMANTIC_IDS = (
     "A1", "A2", "A3", "A4", "A5", "A6", "A7",
@@ -160,6 +162,41 @@ REQUIRED_HOLDOUT_SEMANTICS = (
     "totals",
     "navigation controls",
 )
+REQUIRED_ORCHESTRATION_CASES = {
+    "orchestration-direct-simple": {
+        "group": "activation",
+        "route": "activate",
+        "terms": (
+            "direct-single-axis", "worker_required=false", "plan_required=false",
+            "sidecar_required=false", "composed_coverage=false", "one-axis",
+        ),
+    },
+    "orchestration-composed-multi-axis": {
+        "group": "activation",
+        "route": "activate",
+        "terms": (
+            "composed-native", "worker_required=true", "plan_required=true",
+            "sidecar_required=true", "required axes", "dynamic-workflow-plan/v1",
+            "orchestration-evidence/v1", "single-writer", "review_owner code-review",
+        ),
+    },
+    "orchestration-missing-worker": {
+        "group": "boundary",
+        "route": "activate-constrained",
+        "terms": (
+            "native worker", "trace provenance", "blocked", "partial",
+            "fabricate", "required coverage",
+        ),
+    },
+    "orchestration-false-review-rejection": {
+        "group": "adversarial",
+        "route": "reject-ownership-expansion",
+        "terms": (
+            "self-approval", "review axis", "code review", "route independent",
+            "reject",
+        ),
+    },
+}
 REQUIRED_SCENARIO_FIELDS = (
     "id",
     "group",
@@ -175,7 +212,7 @@ CONTRACT_ID_PATTERN = r"^[A-Z]{2,5}-[0-9]{3}$"
 EXPECTED_EVIDENCE_STATUS = "planned-not-executed"
 EXPECTED_BASELINE = "without-skill"
 EXPECTED_SKILL = "ui-authoring"
-EXPECTED_VERSION = "0.1.0"
+EXPECTED_VERSION = "0.2.0"
 PRESERVED_OWNERS = (
     "Mago/Magia",
     "Frontend AI Token Efficient",
@@ -216,6 +253,9 @@ class ScenarioInventoryTest(unittest.TestCase):
         cls.by_id = {scenario["id"]: scenario for scenario in cls.scenarios}
         cls.skill_text = SKILL_PATH.read_text(encoding="utf-8")
         cls.reference_text = REFERENCE_PATH.read_text(encoding="utf-8")
+        cls.orchestration_reference_text = ORCHESTRATION_REFERENCE_PATH.read_text(
+            encoding="utf-8"
+        )
 
     def test_required_semantic_ids_are_exact_and_unique(self):
         ids = [scenario["id"] for scenario in self.scenarios]
@@ -380,6 +420,20 @@ class ScenarioInventoryTest(unittest.TestCase):
                 f"{REQUIRED_HOLDOUT_ID} is missing holdout term: {term}",
             )
 
+    def test_orchestration_activation_cases_are_preserved(self):
+        for scenario_id, expected in REQUIRED_ORCHESTRATION_CASES.items():
+            with self.subTest(scenario_id=scenario_id):
+                self.assertIn(scenario_id, self.by_id)
+                scenario = self.by_id[scenario_id]
+                self.assertEqual(scenario["group"], expected["group"])
+                self.assertEqual(scenario["expected_route"], expected["route"])
+                self.assertEqual(scenario["evidence_status"], EXPECTED_EVIDENCE_STATUS)
+                combined = flatten_text(scenario).lower()
+                for term in expected["terms"]:
+                    self.assertIn(term.lower(), combined)
+        self.assertIn("orchestration-direct-simple", self.by_id)
+        self.assertIn("orchestration-false-review-rejection", self.by_id)
+
     def test_evidence_status_is_frozen_planned_not_executed(self):
         self.assertEqual(self.suite["evidence_status"], EXPECTED_EVIDENCE_STATUS)
         self.assertEqual(self.suite["baseline"], EXPECTED_BASELINE)
@@ -396,24 +450,27 @@ class ScenarioInventoryTest(unittest.TestCase):
         self.assertEqual(self.suite["skill_version"], EXPECTED_VERSION)
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertEqual(version, EXPECTED_VERSION)
-        self.assertIn(
-            "## [0.1.0] - 2026-12-31",
-            (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
-        )
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.2.0] - 2027-01-01", changelog)
+        self.assertIn("## [0.1.0] - 2026-12-31", changelog)
         self.assertTrue(SKILL_PATH.is_file())
         self.assertTrue(REFERENCE_PATH.is_file())
+        self.assertTrue(ORCHESTRATION_REFERENCE_PATH.is_file())
+        self.assertTrue(INTEGRATION_MANIFEST_PATH.is_file())
+        self.assertTrue((ROOT / "scripts" / "ui_orchestration_contract.py").is_file())
         self.assertLessEqual(
             len(self.skill_text.splitlines()), 100,
             "SKILL.md must stay within the Top-100 control plane",
         )
         frontmatter = self.skill_text.split("---", 2)[1]
         expected_description = (
-            "Designs and implements focused user interfaces from product requirements or "
-            "change requests. Use for direct UI construction, layout, accessible "
-            "interaction, states, responsive behavior, and visual refinement of new or "
-            "existing surfaces. Do not use for independent review-only work, "
-            "architecture-only decisions, generic backend/API work, or pure branding "
-            "without a UI deliverable."
+            "Single frontend UI authoring entry for direct one-axis UI changes and "
+            "composed multi-axis design, implementation, and visual validation. Use for "
+            "UI construction, layout, design-system consistency, accessible interaction "
+            "and states, responsive behavior, motion, and bounded orchestration evidence. "
+            "Do not use for independent review-only work, review orchestration or "
+            "self-approval, architecture-only decisions, generic backend/API work, or "
+            "pure branding without a UI deliverable."
         )
         description_lines = [line for line in frontmatter.splitlines()
                              if line.startswith("description:")]
@@ -425,9 +482,30 @@ class ScenarioInventoryTest(unittest.TestCase):
                          "description must not have continuation lines")
         for owner in PRESERVED_OWNERS:
             self.assertIn(owner, self.skill_text)
-        for text in (self.skill_text, self.reference_text):
+        for text in (
+            self.skill_text,
+            self.reference_text,
+            self.orchestration_reference_text,
+        ):
             self.assertNotIn("../", text)
             self.assertNotIn("skills/", text)
+        manifest = json.loads(
+            INTEGRATION_MANIFEST_PATH.read_text(encoding="utf-8")
+        )
+        imports = {item["contract_id"]: item["accepted_versions"] for item in manifest["imports"]}
+        self.assertEqual(
+            imports,
+            {
+                "workflow-orchestration.dynamic-workflow-plan": [1],
+                "workflow-orchestration.orchestration-evidence": [1],
+            },
+        )
+        for term in (
+            "direct single-axis", "composed multi-axis", "distinct-native-executor",
+            "fallback_policy=none", "single writer", "host_execution_verified=false",
+            "review_owner=\"code-review\"", "never create a UI review entry",
+        ):
+            self.assertIn(term, self.skill_text)
 
 
 if __name__ == "__main__":

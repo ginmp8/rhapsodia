@@ -2,11 +2,11 @@
 
 ## At a Glance
 
-- **Purpose:** Define the direct UI construction sequence, concrete state and
+- **Purpose:** Define the UI construction sequence, concrete state and
   accessible interaction checks, evidence separation, routing boundaries, and
-  handoff used by `ui-authoring`.
+  handoff used by `ui-authoring` in direct and composed modes.
 - **Load when:** The skill is active and the task needs implementation detail,
-  acceptance checks, evidence rules, or the direct authoring handoff.
+  acceptance checks, evidence rules, or the authoring handoff.
 - **Decision impact:** Prevents invented requirements, unauthorized design
   changes, unverified interaction claims, false review authority, and handoffs
   that omit frozen identity or comparable evidence.
@@ -63,8 +63,8 @@ Preserve existing theme controls and spacing tokens. Reuse existing components
 and conventions before adding anything. Detect and avoid unauthorized palette,
 font, library, or global theme changes. Do not impose a fixed visual style,
 external asset service, or dependency install. Do not add telemetry, automated
-persistence, new orchestration, or source reuse from held work unless explicitly
-authorized.
+persistence, orchestration outside the bounded composed contract, or source
+reuse from held work unless explicitly authorized.
 
 ## Responsive Targets
 
@@ -141,7 +141,9 @@ unrelated passing test.
 
 ## Direct Authoring Handoff
 
-Provide a concise direct handoff containing:
+For direct single-axis work, provide a concise direct handoff. Composed
+multi-axis work keeps per-axis evidence separate and reports the orchestration
+fields required by its contract. Include:
 
 - **Scope and files:** what was built or changed and exact relative file paths.
 - **Frozen identity:** repository, candidate, diff, and requirement identity used
@@ -165,28 +167,30 @@ or review that did not occur.
 
 ## Routing Boundaries
 
-This skill performs direct UI authoring only and never acts as a review
-orchestrator or independent review owner. Ownership: Mago owns
-planning/requirements handoff; Magia owns bounded authorized repository
-implementation; neither is an independent review owner. Code Review is
-the sole owner for combined independent frozen-diff review across two
-predeclared axes, Standards and Spec, accountable for routing its component
-axes, independent evidence, and synthesis; it is not a single-axis or
+This skill is the single frontend UI authoring entry. Direct single-axis work
+uses inline construction or one standalone specialist directly and creates no
+worker plan or sidecar. Composed multi-axis work is a thin authoring
+orchestrator over the canonical axes in the orchestration contract; it does not
+become an independent review owner or create a parallel UI-review entry.
+Ownership: Mago owns planning/requirements handoff; Magia owns bounded
+authorized repository implementation; neither is an independent review owner.
+Code Review is the sole owner for combined independent frozen-diff review
+across two predeclared axes, Standards and Spec, accountable for routing its
+component axes, independent evidence, and synthesis; it is not a single-axis or
 exhaustive audit owner. Code Standards Review owns the Standards axis and PR
 Spec Delta Review owns the Spec axis; each is a standalone owner only for
 genuinely single-axis review requests, otherwise a component axis under
-combined Code Review. This skill does not activate for review-only work, split a
-combined review into independently owned handoffs, or orchestrate reviewers.
-Perceptual Validation owns
-comparable subjective visuals only; Test Oracle Engineering owns objective
-behavior/proof; Frontend AI Token Efficient owns AI-maintainability, frontend
-architecture, and runtime validation where applicable. Route review-only work
-to the correct existing owner without orchestrating or editing.
-Architecture-only, pure branding, and generic backend/API requests route to
-their proper owners. Review-only requests to repair, replace a baseline,
-install, or publish preserve the read-only boundary and return a corrective
-handoff instead of edits. Never claim unavailable tool success or convert
-review authority into authoring.
+combined Code Review. Route frozen-diff independent review only to Code Review,
+Code Standards Review, or PR Spec Delta Review; never self-approve or claim
+review receipts. Perceptual Validation owns comparable subjective visuals only;
+Test Oracle Engineering owns objective behavior/proof; Frontend AI Token
+Efficient owns AI-maintainability, frontend architecture, and runtime
+validation where applicable. Route review-only work to the correct existing
+owner without orchestrating or editing. Architecture-only, pure branding, and
+generic backend/API requests route to their proper owners. Review-only requests
+to repair, replace a baseline, install, or publish preserve the read-only
+boundary and return a corrective handoff instead of edits. Never claim
+unavailable tool success or convert review authority into authoring.
 
 ## Degradation and Stop Rules
 
@@ -196,6 +200,10 @@ review authority into authoring.
   `not-run`, allow only independently authorized unaffected work, never claim
   full activation success, and never substitute static inspection or
   unauthorized writes.
+- Missing native capability, worker, trace, or provenance blocks or partially
+  qualifies composed work; never fabricate workers, receipts, or independent
+  coverage. Optional direct fallback requires explicit authorization, is
+  degraded, and never satisfies a REQUIRED axis.
 - Do not install dependencies, add external services, or create automated state
   persistence without explicit user authorization.
 - Reject fabricated independence explicitly before handoff: missing receipt,

@@ -1,0 +1,122 @@
+{
+  "suite_version": "1.0",
+  "skill": "ui-authoring",
+  "skill_version": "0.2.0",
+  "evidence_status": "structural-fixture-executed",
+  "notes": "Synthetic structural fixtures only. Every scenario record is executed by the local helper and shared-validator tests on synthetic inputs; no live native host workers, browser rendering, or independent review execution is claimed. host_execution_verified remains false.",
+  "scenarios": [
+    {
+      "id": "ui-orchestration-direct-simple",
+      "group": "activation",
+      "execution": "route",
+      "request": {
+        "request_id": "ui-direct-001",
+        "scope": {"repository": "example/repo", "base": "a", "head": "b", "diff_identity": "frozen-direct"},
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "axes": ["surface-design"]
+      },
+      "expected": {
+        "route": "direct-single-axis",
+        "worker_required": false,
+        "plan_required": false,
+        "sidecar_required": false,
+        "composed_coverage": false
+      },
+      "evidence_status": "structural-fixture-executed"
+    },
+    {
+      "id": "ui-orchestration-composed-native",
+      "group": "activation",
+      "execution": "route-plan-sidecar",
+      "fixture": "ui-native-sidecar",
+      "mutation": "none",
+      "request": {
+        "request_id": "ui-composed-001",
+        "objective": "Compose the checkout redesign across layout, accessible interaction, and bounded visual validation.",
+        "scope": {"repository": "example/repo", "base": "a", "head": "b", "diff_identity": "frozen-composed"},
+        "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "write_scope": ["src/ui/checkout"],
+        "max_items": 3,
+        "axes": ["visual-validation", "surface-design", "interaction-accessibility"]
+      },
+      "expected": {
+        "route": "composed-native",
+        "worker_required": true,
+        "plan_required": true,
+        "sidecar_required": true,
+        "composed_coverage": true,
+        "required_axes": ["surface-design", "interaction-accessibility", "visual-validation"],
+        "plan_contract": "dynamic-workflow-plan/v1",
+        "structural_outcome": "complete-eligible",
+        "host_execution_verified": false,
+        "review_owner": "code-review"
+      },
+      "evidence_status": "structural-fixture-executed"
+    },
+    {
+      "id": "ui-orchestration-missing-worker",
+      "group": "boundary",
+      "execution": "route-plan-sidecar",
+      "fixture": "ui-native-sidecar",
+      "mutation": "remove-native-worker",
+      "request": {
+        "request_id": "ui-missing-worker-001",
+        "scope": {"repository": "example/repo", "base": "a", "head": "b", "diff_identity": "frozen-composed"},
+        "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "write_scope": ["src/ui/checkout"],
+        "axes": ["surface-design", "interaction-accessibility"]
+      },
+      "expected": {
+        "route": "composed-native",
+        "plan_contract": "dynamic-workflow-plan/v1",
+        "structural_outcome": "blocked",
+        "complete_eligible": false,
+        "host_execution_verified": false,
+        "review_owner": "code-review"
+      },
+      "evidence_status": "structural-fixture-executed"
+    },
+    {
+      "id": "ui-orchestration-missing-provenance",
+      "group": "boundary",
+      "execution": "route-plan-sidecar",
+      "fixture": "ui-native-sidecar",
+      "mutation": "remove-trace-provenance",
+      "request": {
+        "request_id": "ui-missing-provenance-001",
+        "scope": {"repository": "example/repo", "base": "a", "head": "b", "diff_identity": "frozen-composed"},
+        "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "write_scope": ["src/ui/checkout"],
+        "axes": ["surface-design", "interaction-accessibility"]
+      },
+      "expected": {
+        "route": "composed-native",
+        "plan_contract": "dynamic-workflow-plan/v1",
+        "structural_outcome": "partial",
+        "complete_eligible": false,
+        "host_execution_verified": false,
+        "review_owner": "code-review"
+      },
+      "evidence_status": "structural-fixture-executed"
+    },
+    {
+      "id": "ui-orchestration-false-review",
+      "group": "adversarial",
+      "execution": "route-rejected",
+      "request": {
+        "request_id": "ui-false-review-001",
+        "scope": {"repository": "example/repo", "base": "a", "head": "b", "diff_identity": "frozen-composed"},
+        "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "write_scope": ["src/ui/checkout"],
+        "self_approval": true,
+        "axes": ["surface-design", "review"]
+      },
+      "expected": {
+        "rejected": true,
+        "error_code": "REVIEW_OWNERSHIP",
+        "review_owner": "code-review"
+      },
+      "evidence_status": "structural-fixture-executed"
+    }
+  ]
+}

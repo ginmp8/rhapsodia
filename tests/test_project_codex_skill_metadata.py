@@ -39,8 +39,8 @@ class ManifestAndCatalogTests(unittest.TestCase):
         skill_dirs = [path for path in SKILLS.iterdir() if path.is_dir()]
         files = [path for path in SKILLS.rglob("*") if path.is_file()]
         metadata = [path for path in SKILLS.glob("*/agents/openai.yaml") if path.is_file()]
-        self.assertEqual(len(skill_dirs), 94)
-        self.assertEqual(len(files), 2864)
+        self.assertEqual(len(skill_dirs), 96)
+        self.assertEqual(len(files), 2884)
         baseline = json.loads((ROOT / "docs/releases/source-manifest-0.20.2.json").read_bytes())
         historical = {ROOT / row["path"] for row in baseline["files"] if row["path"].startswith("skills/")}
         self.assertEqual(len(historical), 2844)
@@ -52,10 +52,30 @@ class ManifestAndCatalogTests(unittest.TestCase):
             "test-oracle-engineering/tests/test_causal_negative_oracle.py",
             "ui-authoring/CHANGELOG.md",
             "ui-authoring/SKILL.md",
+            "ui-authoring/SOURCE.md",
             "ui-authoring/VERSION",
+            "ui-authoring/contracts/integration-manifest.json",
             "ui-authoring/evals/activation-scenarios.json",
+            "ui-authoring/evals/orchestration-scenarios.json",
             "ui-authoring/references/ui-construction-contract.md",
+            "ui-authoring/references/ui-orchestration-contract.md",
+            "ui-authoring/scripts/ui_orchestration_contract.py",
             "ui-authoring/tests/test_scenario_inventory.py",
+            "ui-authoring/tests/test_ui_orchestration_contract.py",
+            "ui-interaction-accessibility/CHANGELOG.md",
+            "ui-interaction-accessibility/SKILL.md",
+            "ui-interaction-accessibility/SOURCE.md",
+            "ui-interaction-accessibility/VERSION",
+            "ui-interaction-accessibility/evals/activation-scenarios.json",
+            "ui-interaction-accessibility/references/ui-interaction-accessibility-contract.md",
+            "ui-interaction-accessibility/tests/test_specialist_contract.py",
+            "ui-surface-design/CHANGELOG.md",
+            "ui-surface-design/SKILL.md",
+            "ui-surface-design/SOURCE.md",
+            "ui-surface-design/VERSION",
+            "ui-surface-design/evals/activation-scenarios.json",
+            "ui-surface-design/references/ui-surface-design-contract.md",
+            "ui-surface-design/tests/test_specialist_contract.py",
             "video-transcript/CHANGELOG.md",
             "video-transcript/SKILL.md",
             "video-transcript/SOURCE.md",
@@ -184,9 +204,9 @@ class MaterializationTests(unittest.TestCase):
             parent = Path(directory)
             output = parent / "codex-stage"
             skills, files = projection.materialize_catalog(str(ROOT), str(output))
-            self.assertEqual((skills, files), (94, 2864))
-            self.assertEqual(len([p for p in (output / "skills").iterdir() if p.is_dir()]), 94)
-            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2864)
+            self.assertEqual((skills, files), (96, 2884))
+            self.assertEqual(len([p for p in (output / "skills").iterdir() if p.is_dir()]), 96)
+            self.assertEqual(len([p for p in (output / "skills").rglob("*") if p.is_file()]), 2884)
             self.assertEqual(
                 (output / "skills/api-resource-security/agents/openai.yaml").read_bytes(),
                 projection.project_bytes((SKILLS / "api-resource-security/agents/openai.yaml").read_bytes()),

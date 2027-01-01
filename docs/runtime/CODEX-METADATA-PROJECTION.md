@@ -22,8 +22,8 @@ python3 -I -S -B scripts/project_codex_skill_metadata.py \
 The result contains the full `skills/` catalog so the host can discover every
 skill. The 0.20.2 catalog contained 92 skills and 2,844 files. The 0.21.0
 candidate adds `VERSION` and `CHANGELOG.md` for `security-and-governance-review`,
-six UI Authoring files, nine Video Transcript files, one new oracle test and two new graph tests.
-The catalog now contains 2,864 files across 94 skills. The 86 pinned `openai.yaml`
+twelve UI Authoring files (six direct-authoring files from #89 and six orchestration contract, helper, eval, test, and source files from #83), seven files each for `ui-surface-design` and `ui-interaction-accessibility`, nine Video Transcript files, one new oracle test and two new graph tests.
+The catalog now contains 2,884 files across 96 skills. The 86 pinned `openai.yaml`
 metadata files are projected and all other files are copied byte-for-byte.
 The helper rejects an existing output directory, source or output symlinks,
 catalog count drift, any source metadata digest outside the fixed

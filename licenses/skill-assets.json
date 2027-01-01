@@ -1,6 +1,6 @@
 {
   "schema": "rhapsodia-skill-legal-assets/v1",
-  "scope": "All 94 canonical skills in the source tree",
+  "scope": "All 96 canonical skills in the source tree",
   "root_default_license": "LICENSE",
   "skills": [
     {
@@ -549,6 +549,14 @@
     },
     {
       "name": "ui-authoring",
+      "notices": []
+    },
+    {
+      "name": "ui-interaction-accessibility",
+      "notices": []
+    },
+    {
+      "name": "ui-surface-design",
       "notices": []
     },
     {

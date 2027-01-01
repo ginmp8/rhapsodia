@@ -2,7 +2,7 @@
 
 ## 0.21.0 — local draft
 
-[Candidate scope and outstanding checks](docs/releases/0.21.0.md) cover dependency review, native skill distribution, UI authoring, local transcript import and search, causal oracle checks and Python call resolution. Host qualification remains pending.
+[Candidate scope and outstanding checks](docs/releases/0.21.0.md) cover dependency review, native skill distribution, frontend UI orchestration (UI Authoring 0.2.0 plus standalone `ui-surface-design` and `ui-interaction-accessibility` 0.1.0), local transcript import and search, causal oracle checks and Python call resolution. The catalog carries 96 skills; composed UI evidence is structural-only with no live host or independent-review execution claim. Host qualification remains pending.
 
 ## 0.20.2 — Codex native skill metadata
 
