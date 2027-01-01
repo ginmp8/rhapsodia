@@ -146,6 +146,26 @@
       "contract_ids": [
         "ORA-003"
       ]
+    },
+    {
+      "id": "toe-ordered-guard-negative",
+      "group": "activation",
+      "prompt": "Design a negative oracle for a missing-manifest guard whose broad ValueError check passes because a wrong digest rejects first. Require valid preconditions, exact stable structured failure identity, a positive control, and a mutant without the intended guard.",
+      "expected_route": "activate",
+      "contract_ids": [
+        "ORA-002",
+        "EVD-001"
+      ]
+    },
+    {
+      "id": "toe-occurrence-binding",
+      "group": "activation",
+      "prompt": "Several observations share one source line or have unordered counts; design an oracle that binds occurrence identity and polarity, and show why an unbound multiset accepts a swapped pair while a positional oracle rejects it.",
+      "expected_route": "activate",
+      "contract_ids": [
+        "ORA-002",
+        "EVD-001"
+      ]
     }
   ]
 }
