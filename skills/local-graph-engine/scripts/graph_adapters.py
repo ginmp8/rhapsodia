@@ -73,14 +73,100 @@ def parse_python(text,patch,fid,relative,namespace):
             patch['edges'].append(edge(fid,nid,'imports',f'L{line}'))
     Declarations().visit(tree)
     class Calls(ast.NodeVisitor):
-        def visit_ClassDef(self,n):self.enter(n)
-        def visit_FunctionDef(self,n):self.enter(n)
-        def visit_AsyncFunctionDef(self,n):self.enter(n)
-        def enter(self,n):scope.append(n.name);self.generic_visit(n);scope.pop()
+        def __init__(self):self.kinds=[];self.locals=[];self.nonlocals=[];self.globals=[];self.comp_shadow=set();self.owner=None;self.method_default=False
+        def visit_ClassDef(self,n):self.enter(n,'class')
+        def visit_FunctionDef(self,n):self.function(n)
+        def visit_AsyncFunctionDef(self,n):self.function(n)
+        def function(self,n):
+            previous_owner=self.owner
+            self.owner=definitions.get('.'.join(scope+[n.name]),fid)
+            for dec in n.decorator_list:self.visit(dec)
+            args=n.args
+            previous_default=self.method_default
+            self.method_default=bool(self.kinds and self.kinds[-1]=='class')
+            for default in list(args.defaults)+[d for d in args.kw_defaults if d is not None]:self.visit(default)
+            self.method_default=previous_default
+            arg_nodes=list(args.posonlyargs)+list(args.args)+list(args.kwonlyargs)
+            if args.vararg:arg_nodes.append(args.vararg)
+            if args.kwarg:arg_nodes.append(args.kwarg)
+            for a in arg_nodes:
+                if a.annotation:self.visit(a.annotation)
+            if n.returns:self.visit(n.returns)
+            for tp in getattr(n,'type_params',()):self.visit(tp)
+            self.owner=previous_owner
+            self.enter(n,'function')
+        def enter(self,n,kind):
+            scope.append(n.name);self.kinds.append(kind)
+            if kind=='function':
+                bound=set();declared=set();nonlocal_names=set();global_names=set();args=n.args
+                bound.update(a.arg for a in args.posonlyargs+args.args+args.kwonlyargs)
+                if args.vararg:bound.add(args.vararg.arg)
+                if args.kwarg:bound.add(args.kwarg.arg)
+                class Bindings(ast.NodeVisitor):
+                    def visit_FunctionDef(self,n):pass
+                    def visit_AsyncFunctionDef(self,n):pass
+                    def visit_ClassDef(self,n):pass
+                    def visit_Lambda(self,n):pass
+                    def visit_ListComp(self,n):pass
+                    def visit_SetComp(self,n):pass
+                    def visit_DictComp(self,n):pass
+                    def visit_GeneratorExp(self,n):pass
+                    def visit_Import(self,n):
+                        for item in n.names:bound.add(item.asname or item.name.split('.')[0])
+                    def visit_ImportFrom(self,n):
+                        for item in n.names:
+                            if item.name!='*':bound.add(item.asname or item.name)
+                    def visit_ExceptHandler(self,n):
+                        if n.name:bound.add(n.name)
+                        self.generic_visit(n)
+                    def visit_Global(self,n):declared.update(n.names);global_names.update(n.names)
+                    def visit_Nonlocal(self,n):declared.update(n.names);nonlocal_names.update(n.names)
+                    def visit_Name(self,n):
+                        if isinstance(n.ctx,ast.Store):bound.add(n.id)
+                collector=Bindings()
+                for stmt in n.body:collector.visit(stmt)
+                self.locals.append(bound-declared);self.nonlocals.append(nonlocal_names);self.globals.append(global_names)
+                for stmt in n.body:self.visit(stmt)
+            else:self.generic_visit(n)
+            scope.pop();self.kinds.pop()
+            if kind=='function':self.locals.pop();self.nonlocals.pop();self.globals.pop()
+        def visit_ListComp(self,n):self.visit_comprehension([n.elt],n.generators)
+        def visit_SetComp(self,n):self.visit_comprehension([n.elt],n.generators)
+        def visit_GeneratorExp(self,n):self.visit_comprehension([n.elt],n.generators)
+        def visit_DictComp(self,n):self.visit_comprehension([n.key,n.value],n.generators)
+        def visit_comprehension(self,results,generators):
+            added=[]
+            def bind(target):
+                if isinstance(target,ast.Name):
+                    if isinstance(target.ctx,ast.Store) and target.id not in self.comp_shadow:
+                        self.comp_shadow.add(target.id);added.append(target.id)
+                elif isinstance(target,(ast.Tuple,ast.List)):
+                    for element in target.elts:bind(element)
+                elif isinstance(target,ast.Starred):
+                    bind(target.value)
+            for gen in generators:
+                self.visit(gen.iter)
+                self.visit(gen.target)
+                bind(gen.target)
+                for cond in gen.ifs:self.visit(cond)
+            for result in results:self.visit(result)
+            for name in added:self.comp_shadow.discard(name)
         def visit_Call(self,n):
             if isinstance(n.func,ast.Name):
-                name=n.func.id;owner=definitions.get('.'.join(scope),fid)
-                candidate=definitions.get('.'.join(scope[:-1]+[name])) or definitions.get(name)
+                name=n.func.id;owner=self.owner if self.owner is not None else definitions.get('.'.join(scope),fid)
+                if self.method_default and self.kinds and self.kinds[-1]=='class':candidate=definitions.get('.'.join(scope+[name]))
+                elif self.owner is not None and self.kinds and self.kinds[-1]=='function':candidate=definitions.get('.'.join(scope+[name]))
+                elif self.kinds[-2:-1]==['class']:candidate=None
+                else:candidate=definitions.get('.'.join(scope[:-1]+[name]))
+                if self.globals and name in self.globals[-1]:
+                    candidate=definitions.get(name)
+                elif self.locals and name in self.locals[-1]:
+                    candidate=None
+                elif self.nonlocals and name in self.nonlocals[-1]:
+                    pass
+                elif not candidate:
+                    candidate=None if any(name in local for local in self.locals[:-1]) else definitions.get(name)
+                if name in self.comp_shadow:candidate=None
                 # Dynamic rebinding is possible even for lexical matches. Keep
                 # the call-site syntax distinct from an inferred target binding.
                 ref='reference:'+digest([namespace,relative,n.lineno,n.col_offset,name])[:32]
@@ -88,7 +174,7 @@ def parse_python(text,patch,fid,relative,namespace):
                 patch['edges'].append(edge(owner,ref,'calls_reference',f'L{n.lineno}'))
                 if candidate:patch['edges'].append(edge(ref,candidate,'may_resolve_to',f'L{n.lineno}','INFERRED'))
             elif isinstance(n.func,ast.Attribute):
-                name=n.func.attr;owner=definitions.get('.'.join(scope),fid)
+                name=n.func.attr;owner=self.owner if self.owner is not None else definitions.get('.'.join(scope),fid)
                 # Record attribute-call syntax only. The receiver may be dynamic
                 # or imported, so no target binding is inferred here.
                 ref='attribute_reference:'+digest([namespace,relative,n.lineno,n.col_offset,n.end_lineno,n.end_col_offset,name])[:32]
@@ -96,6 +182,7 @@ def parse_python(text,patch,fid,relative,namespace):
                 patch['edges'].append(edge(owner,ref,'calls_reference',f'L{n.lineno}'))
             self.generic_visit(n)
     Calls().visit(tree)
+
 
 def parse_tree_sitter(text,patch,fid,relative,namespace,language):
     try:from tree_sitter_language_pack import get_parser
