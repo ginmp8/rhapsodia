@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "c29b33f85dbb2d6276e9efb0f04ef3fba882193338d39e55211ee9a0a65b08f3",
+  "sha256": "ea45fca35a24622e7240eda90d501ba7d53364f3d72ce49b388099907f2b2e4c",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -78,7 +78,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0373e367846d5d47faf2275a1093e14acf29e7d391aaf8162bdde360be60ccd5"
+      "sha256": "4b3cbb7d029406c8d0d998466fa2076bbb3c303c986a2d43a12dc947fcda29f0"
     },
     {
       "path": "agents/magia.agent.md",
@@ -150,7 +150,7 @@
     },
     {
       "path": "docs/runtime/CODEX-METADATA-PROJECTION.md",
-      "sha256": "ffd1dfc25eb92044188f620182ce58b98da89ecb40a0b8dd8416ef435561c021"
+      "sha256": "37029317e0b512060ce6780f4a89b7c7f0d883e5dbee4eacdcb251f7417a7d69"
     },
     {
       "path": "docs/runtime/DEEP-RESEARCH-NATIVE-METADATA.md",
@@ -326,7 +326,7 @@
     },
     {
       "path": "scripts/project_codex_skill_metadata.py",
-      "sha256": "97aaef362d88d76b1a5ef53a2f5cb566b554d20f7655f28daf3e42b7e4adcea9"
+      "sha256": "9c459b2ef34766b8b6ad140c3b469fd741f3462ab94305e7193140f3503f544a"
     },
     {
       "path": "scripts/project_deep_research_native_metadata.py",
@@ -2614,7 +2614,7 @@
     },
     {
       "path": "skills/deep-research-suite/tests/test_suite.py",
-      "sha256": "57469a5c55179c498948f272c81dc689e5ec674b0f1423846107e07ebf7db20d"
+      "sha256": "2ae1c5a2d48a82cb45fa23fc74662d99687516a5845ff776b264cce8668f0039"
     },
     {
       "path": "skills/dependency-supply-chain-security/CHANGELOG.md",
@@ -8102,7 +8102,7 @@
     },
     {
       "path": "skills/rhapsodia-workspace/tests/test_protocol.py",
-      "sha256": "29a76a306198060bf3b0caffcbd766371375a5b214de413f4b166733321bb542"
+      "sha256": "7b74936a009eae3defee4ea14ecebae5d47872773f3417a0b813ee1920d66bec"
     },
     {
       "path": "skills/rhapsodia-workspace/tests/test_workspace.py",
