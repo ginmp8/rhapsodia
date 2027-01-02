@@ -2,7 +2,7 @@
   "schema": "release-source-manifest/v1",
   "algorithm": "sha256(canonical sorted-key compact UTF-8 JSON files array)",
   "scope": "Release-eligible source files from scripts/package_policy.py, excluding MANIFEST.json, docs/releases/ and docs/research/; .zip and caches are excluded by release policy.",
-  "sha256": "448bb24423e9da30af4cc5224e642e46fbcef04b800abe08d4485addfcccf01f",
+  "sha256": "bd39cbe99efa89b6246334cef2406805f6b63664906fe3d501c7185808d58825",
   "files": [
     {
       "path": ".agents/plugins/marketplace.json",
@@ -334,7 +334,7 @@
     },
     {
       "path": "scripts/project_codex_skill_metadata.py",
-      "sha256": "ba9445c75636442b8f18f5e21b72646236449e03b3c2241b60ac4a393be8ffb5"
+      "sha256": "cdb7289af2d6c5e42753b9f0af45334eb6d3227720034509d6678cafc75509a0"
     },
     {
       "path": "scripts/project_deep_research_native_metadata.py",
@@ -2626,7 +2626,7 @@
     },
     {
       "path": "skills/deep-research-suite/tests/test_suite.py",
-      "sha256": "57469a5c55179c498948f272c81dc689e5ec674b0f1423846107e07ebf7db20d"
+      "sha256": "2ae1c5a2d48a82cb45fa23fc74662d99687516a5845ff776b264cce8668f0039"
     },
     {
       "path": "skills/dependency-supply-chain-security/CHANGELOG.md",
@@ -8122,7 +8122,7 @@
     },
     {
       "path": "skills/rhapsodia-workspace/tests/test_protocol.py",
-      "sha256": "29a76a306198060bf3b0caffcbd766371375a5b214de413f4b166733321bb542"
+      "sha256": "7b74936a009eae3defee4ea14ecebae5d47872773f3417a0b813ee1920d66bec"
     },
     {
       "path": "skills/rhapsodia-workspace/tests/test_workspace.py",
