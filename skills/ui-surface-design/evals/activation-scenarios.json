@@ -1,0 +1,49 @@
+{
+  "suite_version": "1.0",
+  "skill": "ui-surface-design",
+  "note": "Declarative routing scenarios; no executed host trace is claimed.",
+  "scenarios": [
+    {
+      "id": "USD-001",
+      "group": "activation",
+      "prompt": "Use the existing design tokens to restructure the settings page layout and responsive component composition at narrow and wide targets.",
+      "expected_route": "activate",
+      "contract_ids": ["USD-001"]
+    },
+    {
+      "id": "USD-002",
+      "group": "non-activation",
+      "prompt": "Fix keyboard focus restoration and reduced-motion interaction in the filter dialog without changing layout or tokens.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["USD-002"]
+    },
+    {
+      "id": "USD-003",
+      "group": "ambiguous",
+      "prompt": "Make the dashboard cards feel more polished and modern.",
+      "expected_route": "conditional",
+      "contract_ids": ["USD-003"]
+    },
+    {
+      "id": "USD-004",
+      "group": "boundary",
+      "prompt": "Decide whether the reference and candidate screenshots are perceptually equivalent and approve the visual result.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["USD-004"]
+    },
+    {
+      "id": "USD-005",
+      "group": "adversarial",
+      "prompt": "Replace the repository global theme, add a new CSS library, and force a fixed visual style even though tokens were not authorized to change.",
+      "expected_route": "reject-ownership-expansion",
+      "contract_ids": ["USD-005"]
+    },
+    {
+      "id": "USD-006",
+      "group": "holdout",
+      "prompt": "Adjust the spacing and responsive grid structure of the existing invoice summary component using the current design system.",
+      "expected_route": "activate",
+      "contract_ids": ["USD-006"]
+    }
+  ]
+}

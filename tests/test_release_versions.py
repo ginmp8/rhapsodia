@@ -1,11 +1,11 @@
 import importlib.util,json,shutil,subprocess,sys,tempfile,unittest,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-RELEASE="0.20.2"
+RELEASE="0.21.0"
 REVIEW_SPECIALISTS=("code-standards-review","pr-spec-delta-review")
 CONTRIBUTION_SPECIALISTS=("contribution-audit-integration","contribution-audit-delivery")
 SPECIALISTS=REVIEW_SPECIALISTS+CONTRIBUTION_SPECIALISTS
-NEW_SKILLS=(*SPECIALISTS,"local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security","skill-orchestration-design")
+NEW_SKILLS=(*SPECIALISTS,"ui-surface-design","ui-interaction-accessibility","local-graph-engine","local-graph-explorer","pdf-workbench","runtime-harness","operational-context","reverse-engineering","deep-research-suite","premortem-analysis","causal-flow-comprehension","capability-discovery","software-improvement-loop","archify","archify-review","archify-tuning","audit-spec-implementation","spec-criteria-extractor","implementation-reachability-auditor","causal-behavior-auditor","verification-oracle-auditor","regression-parity-auditor","branch-reconciliation","grilling","grill-me","grill-with-docs","domain-modeling","wayfinder","retro","code-review","deterministic-pr-audit","contribution-audit","application-security-audit","authentication-session-security","authorization-tenant-security","web-input-output-security","api-resource-security","browser-boundary-security","deployment-exposure-security","dependency-supply-chain-security","database-credential-security","skill-orchestration-design")
 class Tests(unittest.TestCase):
  def test_catalog_release_matches_current(self):
   d=json.loads((ROOT/"marketplace/catalog.json").read_text());self.assertEqual(d["plugin"]["version"],RELEASE);self.assertEqual(d["marketplace"]["version"],RELEASE)
@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
   self.assertIn(f"`{RELEASE}`",(ROOT/"docs/VERSIONING.md").read_text(encoding="utf-8"))
   self.assertIn(f"yes: {RELEASE}",(ROOT/"docs/JSON_VERSION_INVENTORY.md").read_text(encoding="utf-8"))
   skills=[path for path in (ROOT/"skills").iterdir() if (path/"SKILL.md").is_file()]
-  self.assertEqual(len(skills),92)
+  self.assertEqual(len(skills),96)
  def test_review_and_contribution_specialist_packages(self):
   for skill in SPECIALISTS:
    with self.subTest(skill=skill):

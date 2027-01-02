@@ -27,7 +27,7 @@
     },
     {
       "path": "tests/test_required_session_guards.py",
-      "sha256": "f8f409fe8d9e4010b9d351a3b124382d3347c72b5566037fc1c5d74c8b576289",
+      "sha256": "cfd84373a1069fbd3e3318a169fe03b3b1d37f61efecea3b7733461c6c1d5004",
       "size": 7681
     },
     {
@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "0373e367846d5d47faf2275a1093e14acf29e7d391aaf8162bdde360be60ccd5",
-      "size": 63751
+      "sha256": "85c94f924a2b414bc3f5b6fabcb797638a00b0866a61b2047527ebd5f069941a",
+      "size": 64271
     },
     {
       "path": "agents/magia.agent.md",
@@ -168,5 +168,5 @@
   ],
   "manifest_version": 1,
   "package": "rhapsodia-agents-vscode",
-  "package_version": "0.20.2"
+  "package_version": "0.21.0"
 }

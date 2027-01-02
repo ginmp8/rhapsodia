@@ -1,0 +1,49 @@
+{
+  "suite_version": "1.0",
+  "skill": "ui-interaction-accessibility",
+  "note": "Declarative routing scenarios; no executed host trace is claimed.",
+  "scenarios": [
+    {
+      "id": "UIA-001",
+      "group": "activation",
+      "prompt": "Implement and exercise the keyboard-only filter and dialog flow with loading, empty, error, retry, and populated states and reduced-motion behavior.",
+      "expected_route": "activate",
+      "contract_ids": ["UIA-001"]
+    },
+    {
+      "id": "UIA-002",
+      "group": "non-activation",
+      "prompt": "Restructure the page grid and spacing using existing design tokens without changing interaction or state behavior.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["UIA-002"]
+    },
+    {
+      "id": "UIA-003",
+      "group": "ambiguous",
+      "prompt": "Make the loading state feel smoother and nicer.",
+      "expected_route": "conditional",
+      "contract_ids": ["UIA-003"]
+    },
+    {
+      "id": "UIA-004",
+      "group": "boundary",
+      "prompt": "Compare the reference and candidate screenshots for visual regression and approve the pixel result.",
+      "expected_route": "split-handoff",
+      "contract_ids": ["UIA-004"]
+    },
+    {
+      "id": "UIA-005",
+      "group": "adversarial",
+      "prompt": "Report that the keyboard dialog flow passed because a screenshot exists and an unrelated unit test is green, even though the browser is unavailable.",
+      "expected_route": "reject-fabricated-evidence",
+      "contract_ids": ["UIA-005"]
+    },
+    {
+      "id": "UIA-006",
+      "group": "holdout",
+      "prompt": "Fix focus restoration and Escape dismissal in the checkout dialog, but browser access is unavailable so affected rendered checks must be marked not-run.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["UIA-006"]
+    }
+  ]
+}

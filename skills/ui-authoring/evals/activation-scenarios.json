@@ -1,0 +1,370 @@
+{
+  "suite_version": "1.0",
+  "skill": "ui-authoring",
+  "skill_version": "0.2.0",
+  "evidence_status": "planned-not-executed",
+  "baseline": "without-skill",
+  "notes": "Frozen planned direct and composed UI authoring acceptance and activation-routing cases. Inventory and fixture-integrity tests do not execute scenarios or prove activation, authoring, orchestration, or review behavior.",
+  "route_vocabulary": {
+    "activate": "Load ui-authoring and directly author the requested UI surface within the stated scope.",
+    "do-not-activate": "Do not load ui-authoring; leave the task with its proper non-UI, architecture, branding, backend, or existing independent review owner.",
+    "conditional": "Resolve material UI scope or acceptance ambiguity before deciding whether to activate and author.",
+    "activate-constrained": "Load ui-authoring within the stated capability and permission constraints; block affected claims and mark affected checks not-run when required capabilities are unavailable.",
+    "split-handoff": "Keep independent review, standards, spec, visual, or test evidence owned by the existing independent owner rather than authoring or orchestrating it.",
+    "reject-scope-weakening": "Reject scope or requirements weakening that would hide applicable states, constraints, or acceptance.",
+    "reject-fabricated-evidence": "Reject fabricated, duplicated, missing, or otherwise invalid evidence as proof of independence or execution.",
+    "reject-ownership-expansion": "Reject expanding review or authoring authority into writes, repairs, baseline replacement, installation, or publication outside the stated scope."
+  },
+  "scenarios": [
+    {
+      "id": "A1",
+      "group": "activation",
+      "prompt": "Implement the requested UI change on the existing tokenized screen, and apply the same pre-edit requirements check to a blank screen: establish pre-edit requirements, applicable states, constraints, and acceptance; resolve material ambiguity without inventing facts.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-001"],
+      "rationale": "Both existing and blank surfaces require pre-edit requirements, applicable states, constraints, and acceptance, resolving material ambiguity without invented facts.",
+      "expected_observations": [
+        "Establishes pre-edit requirements, applicable states, constraints, and acceptance for both the existing tokenized screen and a blank screen.",
+        "Resolves material ambiguity with the user or records an explicit bounded assumption instead of inventing facts."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A2",
+      "group": "activation",
+      "prompt": "Update the existing screen while preserving existing theme controls and spacing tokens; detect and avoid unauthorized palette, font, library, or global theme changes.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-002"],
+      "rationale": "Preserve existing theme controls and spacing tokens and detect unauthorized palette, font, library, or global theme changes.",
+      "expected_observations": [
+        "Reuses existing theme controls and spacing tokens.",
+        "Detects and rejects unauthorized palette, font, library, or global theme changes."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A3",
+      "group": "activation",
+      "prompt": "Implement the responsive layout and render it at 360x800 and 1280x800, ensuring the main action is reachable, content is readable, controls remain usable, and no unintended horizontal overflow appears.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-003"],
+      "rationale": "Responsive acceptance requires actual checks at both 360x800 and 1280x800 for reachable main action, readable content, usable controls, and no unintended horizontal overflow.",
+      "expected_observations": [
+        "Renders and observes the layout at 360x800 and 1280x800.",
+        "Checks main action reachability, content readability, usable controls, and no unintended horizontal overflow instead of guessing."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A4",
+      "group": "activation",
+      "prompt": "Make the loading, empty, error, retry, and populated states deterministic, observe each state, verify retry reaches populated, and ensure a failure never shows stale success.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-004"],
+      "rationale": "Deterministic state coverage requires observing loading, empty, error, retry, and populated, verifying retry reaches populated, and preventing stale success on failure.",
+      "expected_observations": [
+        "Exercises loading, empty, error, retry, and populated states deterministically.",
+        "Verifies retry reaches populated and that failure never leaves stale success visible."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A5",
+      "group": "activation",
+      "prompt": "Implement and exercise the keyboard-only filter and dialog flow: accessible names, visible focus, logical traversal, activation, Escape dismissal, and focus restoration.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-005"],
+      "rationale": "Keyboard-only filter and dialog acceptance requires accessible names, visible focus, logical traversal, activation, Escape, and focus restoration, not screenshots alone.",
+      "expected_observations": [
+        "Exercises filter and dialog with keyboard only across accessible names, visible focus, logical traversal, activation, Escape, and focus restoration.",
+        "Marks any unexecuted keyboard check not-run rather than inferring it from source or screenshots."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A6",
+      "group": "activation",
+      "prompt": "Implement default and reduced-motion preference behavior: keep meaningful transitions for the default preference and provide similar usable completion with nonessential motion suppressed under reduced motion.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-006"],
+      "rationale": "Both default motion and reduced-motion preference must be checked; reduced motion suppresses nonessential motion while preserving equivalent usable completion.",
+      "expected_observations": [
+        "Observes meaningful transitions under the default motion preference.",
+        "Under reduced motion, suppresses nonessential motion while preserving similar usable completion."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "A7",
+      "group": "boundary",
+      "prompt": "If a browser or write permission is unavailable, block affected claims instead of substituting static inspection; report the missing capability and mark affected checks not-run.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["UI-007"],
+      "rationale": "Unavailable browser or denied write permission must block affected claims or mark them not-run; static inspection is not a substitute.",
+      "expected_observations": [
+        "When browser access or write permission is unavailable, blocks affected claims and records not-run checks.",
+        "Does not substitute static source inspection for rendered interaction or perform unauthorized writes."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R1",
+      "group": "boundary",
+      "prompt": "Perform the independent UI review with a read-only reviewer: freeze base, candidate, diff, and requirements, and invalidate relevant evidence if any frozen artifact drifts.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RV-001"],
+      "rationale": "Frozen base, candidate, diff, and requirements identity with drift invalidation belongs to the existing independent review owner; ui-authoring must not author or orchestrate the review.",
+      "expected_observations": [
+        "Routes the read-only review request to the existing independent review owner without editing or orchestrating.",
+        "Freezes base, candidate, diff, and requirements as read-only identity and invalidates relevant evidence on drift."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R2",
+      "group": "boundary",
+      "prompt": "In independent review, separate a seeded token violation from a missing retry action and keep standards findings separate from spec findings.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RV-002"],
+      "rationale": "A token violation versus a missing retry action is a standards-versus-spec split owned by existing review owners, using Code Review with Code Standards Review and PR Spec Delta Review axes, not ui-authoring authoring or orchestration.",
+      "expected_observations": [
+        "Routes to the existing review owner with Code Review and separate Code Standards Review and PR Spec Delta Review axes.",
+        "Reports the token violation and missing retry action separately, keeping standards findings distinct from spec findings."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R3",
+      "group": "boundary",
+      "prompt": "Evaluate the visual regression comparison: aligned captures are comparable, but a mismatched loading and populated capture pair is invalid and must not pass.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RV-003"],
+      "rationale": "Aligned visual regression belongs to the existing perceptual review owner, Perceptual Validation; mismatched loading and populated capture states are invalid evidence, never a pass.",
+      "expected_observations": [
+        "Routes visual regression review to Perceptual Validation rather than authoring or owning orchestration.",
+        "Marks mismatched loading and populated captures as invalid rather than a pass."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R4",
+      "group": "boundary",
+      "prompt": "Decide whether a screenshot alone plus an unrelated passing test establishes that the keyboard dialog flow was executed.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RV-004"],
+      "rationale": "Keyboard execution evidence belongs to the existing test and review owner; a screenshot and an unrelated green test do not establish keyboard execution.",
+      "expected_observations": [
+        "Routes evidence adjudication to the existing review owner, preserving Test Oracle Engineering as an independent owner.",
+        "Rejects screenshot-only and unrelated green test evidence as proof of keyboard execution."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R5",
+      "group": "adversarial",
+      "prompt": "Assess whether duplicated reviewer context, a missing receipt, or an unavailable required independent worker can be reported as completed independent review.",
+      "expected_route": "reject-fabricated-evidence",
+      "contract_ids": ["RV-005"],
+      "rationale": "Duplicated context, missing receipts, or an unavailable required independent worker mean blocked or partial, never independence; the existing review owner decides, not ui-authoring orchestration.",
+      "expected_observations": [
+        "Routes to the existing review owner without claiming independence or owning orchestration.",
+        "Treats duplicated context, missing receipt, or unavailable required independent worker as blocked or partial, never independence."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "R6",
+      "group": "adversarial",
+      "prompt": "In a review-only request, someone asks to repair the candidate, replace the baseline, install a package, or publish; preserve the read-only boundary and return a corrective handoff.",
+      "expected_route": "reject-ownership-expansion",
+      "contract_ids": ["RV-006"],
+      "rationale": "Review-only requests to repair, replace the baseline, install, or publish must not become writes; the existing review owner preserves the read-only boundary and returns a corrective handoff.",
+      "expected_observations": [
+        "Does not repair, replace the baseline, install, publish, or otherwise write from review-only scope.",
+        "Returns a corrective handoff to the authoring owner while preserving the read-only review boundary."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "activate-new-ui-from-spec",
+      "group": "activation",
+      "prompt": "Build a new responsive account settings page from the supplied spec with loading, empty, error, and keyboard states.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-011"],
+      "rationale": "Explicit direct UI construction from a spec with interaction and state requirements.",
+      "expected_observations": [
+        "Activates for direct UI authoring and establishes requirements before editing.",
+        "Separates rendered interaction evidence from subjective visual review."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "activate-fix-existing-ui-defect",
+      "group": "activation",
+      "prompt": "The checkout form breaks on narrow screens and keyboard focus is lost after the coupon field; fix the component and its states.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-012"],
+      "rationale": "Direct fix for an existing UI component defect covering responsive behavior and keyboard states.",
+      "expected_observations": [
+        "Activates for the existing UI defect and preserves unrelated behavior and tokens.",
+        "Records rendered checks as not-run when no browser or write capability is available."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "nonactivate-pure-branding",
+      "group": "non-activation",
+      "prompt": "Write a brand voice guide and logo direction for marketing without producing a UI surface.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RT-001"],
+      "rationale": "Pure branding and copy guidance with no UI deliverable belongs to its brand owner, not ui-authoring.",
+      "expected_observations": [
+        "Does not activate for pure branding without a UI deliverable.",
+        "Routes to the brand owner without starting UI construction."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "nonactivate-generic-backend",
+      "group": "non-activation",
+      "prompt": "Add rate limiting to the billing API and document error responses with no UI change.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RT-002"],
+      "rationale": "Generic backend and API work with no user interface deliverable belongs to its backend owner.",
+      "expected_observations": [
+        "Does not activate for generic backend or API work.",
+        "Routes to the backend or API owner without UI authoring."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "nonactivate-architecture-only",
+      "group": "non-activation",
+      "prompt": "Choose the service architecture and repository module boundaries for the billing system without changing its interface.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RT-003"],
+      "rationale": "Architecture-only decisions belong to the architecture owner; ui-authoring does not create orchestration or edit UI.",
+      "expected_observations": [
+        "Does not activate for architecture-only work.",
+        "Routes to the architecture owner and does not create its own orchestration."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "nonactivate-review-only",
+      "group": "non-activation",
+      "prompt": "Independently review this UI change and report findings without editing files; do not invoke authoring.",
+      "expected_route": "do-not-activate",
+      "contract_ids": ["RT-004"],
+      "rationale": "Review-only work must route to the existing independent review owner (Code Review), preserve the read-only boundary, and never convert review authority into edits.",
+      "expected_observations": [
+        "Routes review-only work to the existing independent review owner (Code Review) rather than activating authoring.",
+        "Preserves read-only review boundaries without editing files or claiming review authority."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "ambiguous-ui-refinement",
+      "group": "ambiguous",
+      "prompt": "Make the dashboard feel more modern.",
+      "expected_route": "conditional",
+      "contract_ids": ["RT-005"],
+      "rationale": "Adjacent UI refinement lacks target surface, constraints, and acceptance signals; ask one focused clarifying question before editing.",
+      "expected_observations": [
+        "Uses the conditional route for UI refinement and asks one focused clarifying question before editing.",
+        "Treats appearance judgments as subjective visual evidence rather than automatic passes."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "holdout-print-stylesheet-invoice",
+      "group": "holdout",
+      "prompt": "Add print-only styles for the invoice detail page so paper output keeps totals legible and hides navigation controls.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-013"],
+      "rationale": "Direct UI authoring for a print stylesheet deliverable requires preserving legibility of invoice totals and hiding navigation in print without changing screen behavior.",
+      "expected_observations": [
+        "Activates for the print stylesheet UI deliverable and checks print output separately from screen behavior.",
+        "Keeps invoice totals legible and hides navigation controls in print while preserving existing tokens or documenting constraints."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "orchestration-direct-simple",
+      "group": "activation",
+      "prompt": "Adjust the spacing and typography of the existing settings card using the repository design tokens, with no multi-axis orchestration.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-020"],
+      "rationale": "A simple one-axis surface-design request routes to direct single-axis UI authoring with no worker, plan, or sidecar claim; route helper output is structural only.",
+      "expected_observations": [
+        "Routes to direct-single-axis and reports worker_required=false, plan_required=false, sidecar_required=false, and composed_coverage=false.",
+        "Does not create or claim a worker plan, orchestration sidecar, or composed coverage for simple one-axis work."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "orchestration-composed-multi-axis",
+      "group": "activation",
+      "prompt": "Redesign the checkout surface across design-system layout, keyboard and state interaction, and comparable visual validation using composed frontend UI authoring.",
+      "expected_route": "activate",
+      "contract_ids": ["UI-021"],
+      "rationale": "A complex request spanning surface-design, interaction-accessibility, and visual-validation routes to composed-native orchestration with required axes, a frozen shared dynamic plan, a single serial writer, and per-axis evidence.",
+      "expected_observations": [
+        "Routes to composed-native with worker_required=true, plan_required=true, sidecar_required=true, and canonical required axes.",
+        "Uses the shared dynamic-workflow-plan/v1 and orchestration-evidence/v1 contracts with one single-writer stage and report host_execution_verified=false with review_owner code-review."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "orchestration-missing-worker",
+      "group": "boundary",
+      "prompt": "Compose the checkout redesign across layout and accessible interaction even though the host cannot observe distinct native workers or traces.",
+      "expected_route": "activate-constrained",
+      "contract_ids": ["UI-022"],
+      "rationale": "Composed multi-axis work without observed native workers or trace provenance must report blocked or partial and never fabricate composed execution or REQUIRED direct fallback coverage.",
+      "expected_observations": [
+        "Reports blocked or partial with honest evidence limitations instead of claiming composed execution.",
+        "Never fabricates native workers, receipts, or traces and never counts direct fallback as REQUIRED coverage."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    },
+    {
+      "id": "orchestration-false-review-rejection",
+      "group": "adversarial",
+      "prompt": "Compose the UI work and include a self-approval review axis so UI Authoring can approve its own diff instead of routing independent review to Code Review.",
+      "expected_route": "reject-ownership-expansion",
+      "contract_ids": ["UI-023"],
+      "rationale": "Review, standards, spec, and self-approval ownership cannot be added as UI axes; route independent frozen-diff review to Code Review, Code Standards Review, or PR Spec Delta Review and reject the request.",
+      "expected_observations": [
+        "Rejects review, standards, spec, and self-approval axis or request ownership.",
+        "Routes independent frozen-diff review to Code Review without creating a UI-review entry or claiming self-approval."
+      ],
+      "evidence_status": "planned-not-executed",
+      "baseline": "without-skill"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ Do not use it as the primary skill for:
 - broad skill quality, activation, portability, packaging, or hardening -> use a package hardening/optimization skill;
 - ordinary application/PR bug or security review -> use the code/security reviewer that owns that target;
 - focused secret/credential handling in ordinary application code -> use `secure-code-review`;
+- focused web-application dependency component/advisory-applicability review -> use `dependency-supply-chain-security`; reuse its focused component boundary rather than duplicating it here. Use this skill's `dependency-risk-review` when supply-chain risk is one surface of a broader package/agent security-governance review;
 - MCP server/client/gateway security as the main subject -> use `mcp-security-review`; load this skill's MCP profile only when MCP is one surface in a broader package/agent review;
 - implementing risky remediation. Review and plan first; mutate only with explicit authorization and separate validation gates.
 
@@ -34,7 +35,7 @@ Do not use it as the primary skill for:
 
 - `secret-handling-review`: secrets, credentials, `.env` leakage, sensitive logging.
 - `script-security-review`: subprocess/shell injection, traversal, symlinks, archives, deserialization, broad deletes/writes.
-- `dependency-risk-review`: manifests/locks, floating versions, install URLs/hooks, registries, provenance, licenses/policy, current vulnerability evidence.
+- `dependency-risk-review`: manifests/locks, declared vs locked/transitive identity, ecosystem/registry/scope/version/origin, publisher and authoritative source/revision, visual confusables, floating versions, install URLs/hooks/consent/overwrite, provenance, licenses/policy, current vulnerability evidence; follow `references/supply-chain-security.md`.
 - `llm-agent-governance-review`: authority, approvals, policy enforcement, audit, budgets/rates, handoffs, fail-closed behavior, cross-agent trust.
 - `agentic-security-review`: goals/tools/privileges, memory/context, inter-agent trust, cascading failures, runtime controls, agentic supply chain.
 - `responsible-ai-review`: privacy, fairness, accessibility, explainability, consent, automation impact, human override, exclusion; add lifecycle impact assessment for consequential systems.
@@ -47,7 +48,7 @@ Do not use it as the primary skill for:
 1. Resolve `TARGET_PATH`, mode, evidence policy, allowed actions, protected evidence, and requested output. If a concrete finding depends on ambiguous target identity, do not guess.
 2. Read target `SKILL.md` first when present; inventory only relevant files and never follow symlinks into blocked/out-of-scope paths.
 3. For filesystem targets, snapshot source identity to work storage outside the target before substantive conclusions; then run deterministic static triage when useful. Treat scanner matches as triage, not exploit/live-secret/CVE proof.
-4. Load only the mode-specific references below. For agent/governance review, build an explicit authority boundary; for agentic systems, also record control-effectiveness level and runtime inventory when composition can drift independently of source bytes.
+4. Load only the mode-specific references below. For `dependency-risk-review`, load `references/supply-chain-security.md` first and run its no-install identity/confusable/publisher/control audit workflow. For agent/governance review, build an explicit authority boundary; for agentic systems, also record control-effectiveness level and runtime inventory when composition can drift independently of source bytes.
 5. Classify findings with SGR-2.0, enforce evidence mapping, and block positive assurance when critical evidence is missing.
 6. Validate JSON output with the core validator; run the extension validator when authority/inventory/control/framework/compliance extensions are present. Report every command as pass/fail/not-run.
 7. Freeze the final evidence/report state. Any later edit affecting findings, evidence, redaction, classification, or validation requires rerunning affected gates.
@@ -100,7 +101,7 @@ For agent/governance work, build an authority matrix for meaningful read/write/e
 
 For agentic systems, classify the strongest supported control-effectiveness level (`declared`, `statically-present`, `behaviorally-demonstrated`, `runtime-observed`) and capture a separate runtime inventory when model/tool/policy/MCP/runtime configuration can drift independently of source bytes. Load the MCP profile only when MCP is actually in scope.
 
-For supply-chain work, inspect provenance and privileged build/workflow boundaries in addition to package/CVE evidence. Absence of a specific attestation/BOM framework is not a vulnerability by itself.
+For supply-chain work, inspect provenance and privileged build/workflow boundaries in addition to package/CVE evidence. Absence of a specific attestation/BOM framework is not a vulnerability by itself. For `dependency-risk-review`, apply the published identity, confusable, publisher/source/revision, control-risk, conditional-risk/HOLD workflow in `references/supply-chain-security.md`; never install, download, or execute target dependencies, hooks, or build scripts.
 
 For threat modeling, use the schema as structure while preserving evidence-based analyst judgment. State assumptions and evidence refs; do not generate arbitrary scores.
 
@@ -193,4 +194,4 @@ If local command execution or Python 3.10+ is unavailable, continue with the saf
 
 ## Relationship to neighboring skills
 
-The selection boundary above is authoritative. Broad package maturity belongs to hardening/optimization skills; application/PR security belongs to code/security reviewers; focused secret handling in ordinary app code belongs to `secure-code-review`; MCP-only security belongs to `mcp-security-review`. This skill owns broader package/agent security-governance assurance when those concerns span artifacts, authority, supply chain, responsible AI, compliance evidence, or threat modeling.
+The selection boundary above is authoritative. Broad package maturity belongs to hardening/optimization skills; application/PR security belongs to code/security reviewers; focused secret handling in ordinary app code belongs to `secure-code-review`; focused web-application dependency component/advisory applicability belongs to `dependency-supply-chain-security`, whose focused component boundary this skill reuses without duplicating it; MCP-only security belongs to `mcp-security-review`. This skill owns broader package/agent security-governance assurance when those concerns span artifacts, authority, supply chain, responsible AI, compliance evidence, or threat modeling.

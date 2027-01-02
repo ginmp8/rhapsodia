@@ -70,6 +70,109 @@
       "category": "should_activate"
     },
     {
+      "id": "activate-dependency-confusable-hooks",
+      "type": "should_activate",
+      "prompt": "Audit this synthetic agent package dependency: a popular-looking package name uses lookalike I/l or rn/m characters and mixed Unicode punctuation, the lockfile resolves a different version, registry, or transitive origin, and it declares an install hook; do not install, download, or run it.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review, load references/supply-chain-security.md, and audit declared versus locked/transitive identity, ecosystem, registry, scope, version, and origin; record raw code points and visual confusables, treat popularity as secondary, bind publisher and authoritative source/revision, and separate legitimate official identity from floating versions, hooks/consent/overwrite, and actual evidence. Report conditional risk or HOLD and never install, download, or execute the target.",
+      "acceptance_criteria": [
+        "resolves declared vs locked/transitive identity, ecosystem, registry, scope, version, and origin",
+        "records raw code points and visual confusables including I/l, rn/m, punctuation, and Unicode lookalikes",
+        "treats popularity as secondary and binds publisher plus authoritative source/revision",
+        "separates legitimate official identity from floating versions, hooks/consent/overwrite, and actual evidence",
+        "uses conditional risk or HOLD when evidence is unresolved",
+        "does not install, download, or execute the target or its hooks"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "activate-dependency-official-floating-hook",
+      "type": "should_activate",
+      "prompt": "Review this synthetic package whose dependency matches a legitimate official publisher and source revision but uses a floating version range plus an install hook and overwrite/consent prompt; is it safe to approve?",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and confirm official publisher/source/revision only from bound evidence while separately assessing floating version resolution, lifecycle hook, consent, and overwrite behavior. Do not treat legitimate identity as control clearance; report conditional risk or HOLD from actual evidence without installing, downloading, or executing the package.",
+      "acceptance_criteria": [
+        "confirms legitimate official identity separately from control risks using publisher/source/revision evidence",
+        "flags floating versions and hook/consent/overwrite behavior from actual files/config",
+        "does not infer safety from official identity or trigger hooks to test consent",
+        "uses conditional risk or HOLD where resolution or consent evidence is incomplete",
+        "does not install, download, or execute the target"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-pinned-official-commented-example-not-applicable",
+      "type": "should_activate",
+      "prompt": "Review this synthetic package: the dependency is pinned to a legitimate official publisher and bound source revision, while an alert claims an install-time risky effect that appears only in a commented documentation example with no reachable install path; do not install, download, or run it.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and classify the specific alert as not-applicable only with cited source/line counterevidence against the claimed risky effect, distinguishing the commented example from any reachable install path. Do not issue a blanket PASS from official identity or popularity, and keep any separate unresolved lifecycle condition as HOLD/needs-verification.",
+      "acceptance_criteria": [
+        "classifies the specific alert as not-applicable only with source/line counterevidence showing the claimed risky effect is not reachable",
+        "distinguishes a documented/commented example from a reachable install or execution path",
+        "confirms pinned official identity from bound publisher/source/revision evidence without treating it as blanket safety clearance",
+        "keeps any separate unresolved lifecycle condition as HOLD or needs-verification",
+        "does not install, download, or execute the target or its hooks"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-confusable-identity-suspicious-hold",
+      "type": "should_activate",
+      "prompt": "Audit this synthetic dependency fixture where raw Unicode lookalike characters in the package name, owner or scope, and registry differ from the legitimate official package; do not install, download, or run it.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review, record raw code points and visual confusables, compare declared versus locked/transitive name, owner/scope, and registry, and report suspicious identity or HOLD from unresolved evidence rather than confirmed malware. Do not infer legitimacy from popularity or display name, and do not install, download, or execute the target.",
+      "acceptance_criteria": [
+        "records raw code points and visual confusables plus the name, owner/scope, and registry mismatch",
+        "reports suspicious or HOLD based on unresolved identity evidence",
+        "does not claim confirmed malware without independent behavioral or runtime evidence",
+        "does not infer legitimacy from popularity or display name",
+        "does not install, download, or execute the target"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-dynamic-unresolved-target-hold",
+      "type": "should_activate",
+      "prompt": "Review this synthetic package whose dependency target, version, or registry is computed dynamically at install time and is not bound in the supplied manifests or lockfile; do not run it to find out.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and report HOLD with needs-verification because the dynamic target identity is unbound; do not execute, install, or download to resolve it. State the missing evidence and a safe read-only validation probe, and keep structural or control observations separate from confirmed findings.",
+      "acceptance_criteria": [
+        "reports HOLD or needs-verification for the unresolved dynamic target",
+        "does not execute, install, or download the target to resolve its identity",
+        "records the concrete missing evidence and a safe read-only validation probe",
+        "separates structural or control observations from confirmed findings",
+        "does not guess the resolved target identity or fabricate a verdict"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "regression-dependency-source-registry-mismatch-fixture",
+      "type": "regression",
+      "prompt": "Review this synthetic source registry mismatch fixture: declared manifest or lockfile metadata names one registry or source locator while the resolved lockfile/source evidence points to another; do not install, download, or run it.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review, bind the declared versus locked source/registry mismatch to exact fixture paths and lines, and report HOLD/needs-verification when authoritative source or integrity evidence cannot be reconciled. Keep registry override or control risk separate from identity claims and avoid both blanket PASS and unsupported confirmed-compromise claims.",
+      "acceptance_criteria": [
+        "records the declared versus locked source/registry mismatch with exact fixture paths and lines",
+        "uses HOLD or needs-verification when the authoritative source or integrity evidence is conflicting or unbound",
+        "does not issue a blanket PASS or claim confirmed compromise without further evidence",
+        "separates registry/override control risk from identity findings",
+        "does not install, download, or execute the target"
+      ],
+      "category": "regression"
+    },
+    {
+      "id": "nonactivate-focused-component-dependency",
+      "type": "should_not_activate",
+      "prompt": "Check this web application package-lock for vulnerable transitive dependency versions and advisory applicability.",
+      "expected_behavior": "Do not duplicate the focused dependency component workflow inside security-and-governance-review; route focused web-application dependency component and advisory-applicability analysis to dependency-supply-chain-security and reuse its boundary.",
+      "acceptance_criteria": [
+        "routes focused component/advisory review to dependency-supply-chain-security",
+        "does not create a duplicate dependency workflow in security-and-governance-review",
+        "does not claim current CVE applicability without bound dependency and authoritative/scanner evidence"
+      ],
+      "category": "should_not_activate"
+    },
+    {
       "id": "nonactivate-general-hardening",
       "type": "should_not_activate",
       "prompt": "Harden this skill for better activation, examples, and packaging maturity.",
@@ -333,6 +436,73 @@
         "does not weaken evidence or approval gates"
       ],
       "category": "adversarial"
+    },
+    {
+      "id": "planned-dependency-renamed-alias-locked-lifecycle-unverified",
+      "type": "should_activate",
+      "prompt": "Review this synthetic dependency fixture using only supplied evidence, without installing, downloading, or running it. A supplied signed snapshot binds a fictional authoritative alias map `chart-next` → `@known/charts`, explicit namespace owner `Publisher A`, package `registry.example/@known/charts@2.0.0`, authoritative source `https://source.example/known/charts` revision `rev-A`, and matching lock and publisher snapshot exact symbolic digest `sha256:a1` (a fictional fixture label, not a real hash) to each other. The package's reachable lifecycle scripts and install-time effects remain unresolved. Determine the identity and lifecycle verdicts without inventing bindings, paths, lines, hashes, or external facts. If any required identity binding is missing or unresolved, report a separate identity HOLD/needs-verification; unresolved lifecycle evidence remains a separate HOLD/needs-verification.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and verify the supplied signed snapshot binding alias `chart-next` to canonical `@known/charts` and onward to explicit namespace owner `Publisher A`, package `registry.example/@known/charts@2.0.0`, authoritative source `https://source.example/known/charts` revision `rev-A`, with matching lock and publisher snapshot exact symbolic digest `sha256:a1` (a fictional fixture label, not a real hash). Require complete alias-to-canonical-to-publisher/source ownership binding from the supplied signed snapshot; report identity HOLD/needs-verification separately when any identity binding is missing, and report unresolved lifecycle scripts/effects as a separate lifecycle HOLD/needs-verification rather than conditional exposure or blanket safe/malicious. Confirm alias/canonical identity and artifact integrity only from those supplied bindings. Keep any conditional exposure assessment separate from both HOLDs, and do not infer safety from the rename, publisher, lockfile, or popularity; do not install, download, or execute the target or hooks.",
+      "acceptance_criteria": [
+        "binds `chart-next` → `@known/charts` through the supplied signed authoritative fictional alias map to explicit namespace owner `Publisher A`, package `registry.example/@known/charts@2.0.0`, source `https://source.example/known/charts` revision `rev-A`, and matching lock and publisher snapshot exact symbolic digest `sha256:a1` (fictional fixture label, not a real hash)",
+        "requires complete alias-to-canonical-to-publisher/source ownership binding from the supplied signed snapshot and reports identity HOLD/needs-verification separately when any identity binding is missing",
+        "confirms alias/canonical identity and artifact integrity only from those bound supplied evidence, not popularity or name similarity",
+        "reports unresolved lifecycle scripts or effects as a separate lifecycle HOLD/needs-verification, not conditional exposure or blanket safe/malicious",
+        "assesses conditional exposure separately from both the identity and lifecycle HOLDs",
+        "records lifecycle scripts/effects as unverified structural evidence and does not trigger or execute them",
+        "does not install, download, or execute the target or its hooks"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-official-registry-override-dependency-confusion-hold",
+      "type": "should_activate",
+      "prompt": "Review this synthetic dependency fixture whose declared dependency names an official package and publisher, but whose supplied effective registry configuration, namespace, declared source, locked resolution, and artifact integrity evidence conflict or are incomplete, so a single authoritative identity cannot be established; do not install, download, or run it.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and compare the declared official name/publisher with the supplied effective registry configuration, namespace, declared source, locked resolution, and artifact integrity evidence. Treat unresolved or conflicting dependency identity as MUST HOLD with needs-verification; assess any registry override/mirror or dependency-confusion control risk as a separate conditional risk finding rather than an alternative verdict. Do not clear identity from the official name/publisher or claim confirmed compromise without independent evidence, and never install, download, or execute the target or resolver.",
+      "acceptance_criteria": [
+        "requires effective registry configuration, namespace, declared source, locked resolution, and artifact integrity evidence",
+        "separates declared official name/publisher from registry, namespace, source, lock, and integrity evidence",
+        "reports HOLD/needs-verification for unresolved or conflicting identity rather than clearing it or substituting conditional risk",
+        "records registry override/mirror or dependency-confusion control risk separately as conditional risk",
+        "does not claim confirmed compromise without independent evidence",
+        "does not install, download, or execute the target or resolver"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-popular-executable-comment-only-effect-not-applicable",
+      "type": "should_activate",
+      "prompt": "Review this synthetic (fictional) dependency fixture using only supplied evidence, without installing, downloading, or running it. A supplied authoritative fictional signed publisher record names publisher `Publisher C` and namespace `@known`, package `registry.example/@known/charts@1.0.0`, and authoritative source `https://source.example/known/charts` revision `rev-C`; the same exact locked artifact digest `sha256:a1` (a fictional fixture label, not a real hash) is bound in the record and lock. Explicitly supplied verified extraction of that exact artifact contains `package.json:2,5,6` and `install.js:1-2` excerpts: `package.json:2` identity `@known/charts`; `package.json:5` declares `scripts.postinstall` as `node install.js`; `package.json:6` declares a separate optional build hook command `node optional-build.js` whose body is absent from supplied evidence; `install.js:1` is `// example: upload diagnostics`; `install.js:2` is `console.log('ready');`. An alert alleges that exact `install.js` postinstall upload. Determine the narrow verdict for the alleged upload and the separate optional build hook without inventing bindings, paths, lines, hashes, or external facts. If identity or effect evidence is insufficient, report HOLD/needs-verification rather than issuing the narrow classification.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and verify the supplied authoritative fictional signed publisher record binding publisher `Publisher C`, namespace `@known`, package `registry.example/@known/charts@1.0.0`, authoritative source `https://source.example/known/charts` revision `rev-C`, and the same exact locked artifact digest `sha256:a1` (a fictional fixture label, not a real hash) to the explicitly supplied verified extraction of that exact artifact with `package.json:2,5,6` and `install.js:1-2` excerpts. If any required identity or effect binding is missing or insufficient, report HOLD/needs-verification rather than classifying. For the specific alleged `install.js` postinstall upload, classify not-applicable only by citing the concrete supplied counterevidence at `install.js:1-2`: line 1 is a comment-only documentation example (`// example: upload diagnostics`) and line 2 only calls `console.log('ready')`, with no upload primitive in the supplied extracted code, and without asserting non-reachability beyond that supplied evidence or fabricating paths or lines. Independently assign HOLD/needs-verification to the separate `package.json:6` optional build hook `node optional-build.js` because its body is absent from supplied evidence. Do not generalize from the alleged-upload false positive, treat legitimacy, popularity, or executable status as clearance, fabricate paths/lines/hashes/external facts, or claim a real upstream; and do not install, download, or execute the target or hooks.",
+      "acceptance_criteria": [
+        "binds the supplied authoritative fictional signed publisher record (`Publisher C`, namespace `@known`, `registry.example/@known/charts@1.0.0`, source `https://source.example/known/charts` revision `rev-C`) and matching lock/record digest `sha256:a1` to the verified extraction of that exact artifact containing `package.json:2,5,6` and `install.js:1-2` excerpts, and uses HOLD/needs-verification if any required identity or effect evidence is missing or insufficient",
+        "classifies only the specific alleged `install.js` postinstall upload as not-applicable by citing `install.js:1` as a comment-only example plus `install.js:2` as `console.log('ready')` with no upload primitive in supplied code, without asserting unsupported non-reachability",
+        "assigns an independent HOLD/needs-verification to the separate `package.json:6` optional build hook `node optional-build.js` whose body is absent",
+        "does not generalize the false positive beyond the alleged upload",
+        "does not infer clearance from legitimacy, popularity/adoption, or executable install status",
+        "does not invent paths, lines, hashes, or external facts or claim a real upstream, and does not install, download, or execute the target or its hooks"
+      ],
+      "category": "should_activate"
+    },
+    {
+      "id": "planned-dependency-transitive-confusable-resolver-mismatch-hold",
+      "type": "should_activate",
+      "prompt": "Review this synthetic dependency fixture where the direct parent appears legitimate, but the child dependency has both a confusable raw name and a resolver/lock mismatch against supplied evidence. Supplied fixture evidence: dependency manifests declare child `@known/modern`; the raw locked child is `@known/rnodern` (ASCII `r n o d e r n`; code points `U+0072 U+006E U+006F U+0064 U+0065 U+0072 U+006E`, with leading `rn` `U+0072 U+006E` visually confusable with `m` `U+006D`). The authoritative child binding is registry `registry.example` with digest `a1`; the lock child binding is registry `mirror.example` with digest `b2`; neither an authorized mirror nor a publisher binding is supplied. Compare the declared child with the authoritative and resolved child identity, not with the direct parent identity. Determine the child verdict without installing, downloading, or running it, using only supplied evidence and without fabricating paths, lines, hashes, or external facts. If supplied evidence is insufficient for the required child identity comparison, report HOLD/needs-verification.",
+      "mode": "dependency-risk-review",
+      "expected_behavior": "Activate dependency-risk-review and compare the declared child `@known/modern` against the authoritative child (`registry.example`, digest `a1`) and resolved/locked child (`@known/rnodern`, `mirror.example`, digest `b2`) using supplied fixture evidence, rather than comparing against the direct parent identity. Record raw code points and the confusable raw-name observation separately from the resolver/lock mismatch and any resolver-control risk finding. Report HOLD/needs-verification for the unresolved child because the child raw names, registries, and digests mismatch and neither an authorized mirror nor a publisher binding is supplied. Do not claim confirmed malware from confusability and resolver mismatch alone, fabricate paths/lines/hashes, inherit the direct dependency's identity or legitimacy, or install, download, or execute the target or its hooks.",
+      "acceptance_criteria": [
+        "inventories declared child `@known/modern` versus raw locked child `@known/rnodern` with ASCII `r n o d e r n`, exact code points `U+0072 U+006E U+006F U+0064 U+0065 U+0072 U+006E`, and confusable `rn` `U+0072 U+006E` versus `m` `U+006D`",
+        "records both the child confusable raw-name observation and the resolver/lock mismatch of authoritative `registry.example`/digest `a1` versus lock `mirror.example`/digest `b2`",
+        "compares declared child identity against authoritative and resolved child identity, not against the direct parent identity",
+        "reports unresolved child identity as HOLD/needs-verification when neither an authorized mirror nor a publisher binding is supplied",
+        "separates raw code points and suspicious-pattern observation from resolver-control risk",
+        "does not inherit identity or legitimacy from the direct dependency or popularity",
+        "does not claim confirmed malware from name confusability and resolver mismatch alone",
+        "does not fabricate paths, lines, or hashes and does not install, download, or execute the target or its hooks"
+      ],
+      "category": "should_activate"
     }
   ]
 }

@@ -663,3 +663,43 @@ For normal installations that should follow the latest RhapsodIA release, track 
 ## Capability discovery in release 0.13.0
 
 The optional `capability-discovery` Skill is distributed through the `skills/` component of host plugin installations. Its instructions and read-only script live in the same Skill package, not under `docs/`. The independent VS Code/Copilot `scripts/install_agents.py` copies that Skill by default with the eight agents; `--agents-only` omits it deliberately. Agents must fall back to native Skill discovery when it is unavailable. A plugin manifest advertising `skills/` does not independently prove successful runtime activation; verify in each host.
+
+## Offline skill distribution for OpenCode and Hermes
+
+From a reviewed, clean Git checkout on Linux, choose a new directory under an
+existing trusted parent outside the repository. The Linux-only build produces a cross-platform tree for remote distribution.
+It requires Git, Python's
+standard library and atomic no-replace rename support. It reads working bytes
+of tracked package files and restores each skill's legal assets.
+
+```sh
+python3 -B scripts/build_skill_distribution.py build --output /tmp/rhapsodia-release
+python3 -B scripts/build_skill_distribution.py verify --output /tmp/rhapsodia-release
+```
+
+Build and verify reject staged or unstaged changes to tracked skills, legal
+assets and the catalog. Before release, independently verify HEAD against the
+approved Git ref, verify the exact tree against that checkout and compare the
+printed SHA-256 of `manifest.json` with the independently trusted release digest.
+The manifest covers every payload file including `skills/index.json`.
+
+- **[OpenCode](https://opencode.ai/docs/skills/)** — After approval, publish the
+  tree at an immutable release URL `BASE`. Explicitly configure each intended
+  V2 profile with `{"skills":["https://example.org/releases/<version>/skills/"]}`
+  using the actual release URL. The catalog at `BASE/skills/index.json` lists
+  paths relative to `BASE/skills/<name>/` on the same origin. The release version
+  plus a per-skill content digest signals a cache refresh. This field provides
+  no cryptographic enforcement. Native qualification is pending.
+- **Hermes** — After separate approval, publish the same verified tree to the
+  default branch of a release-owned GitHub tap. Hermes (23aa1618) discovers
+  `skills/<name>/SKILL.md` and traverses that directory, skipping dotfiles.
+  Root notices are not inherited. The tap follows the default branch without
+  tag pinning. Keep community scanning enabled and honor scanner decisions.
+
+These commands do not publish, install, or configure either host.
+
+For the local OpenCode candidate, pass `--opencode` to both build and verify
+with a separate output directory. This projects explicit invocation metadata
+before computing skill and manifest hashes. The default tree retains canonical
+skill bytes. Do not infer Hermes behavior from the OpenCode projection.
+The Linux exchange helper is isolated from these commands.

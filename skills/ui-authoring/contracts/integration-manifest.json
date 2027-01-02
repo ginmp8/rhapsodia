@@ -1,0 +1,17 @@
+{
+  "manifest_version": 1,
+  "skill": "ui-authoring",
+  "exports": [],
+  "imports": [
+    {
+      "contract_id": "workflow-orchestration.dynamic-workflow-plan",
+      "accepted_versions": [1],
+      "required_for": ["composed-ui-authoring"]
+    },
+    {
+      "contract_id": "workflow-orchestration.orchestration-evidence",
+      "accepted_versions": [1],
+      "required_for": ["composed-ui-authoring"]
+    }
+  ]
+}

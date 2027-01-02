@@ -116,10 +116,21 @@ class ResearchSuiteTests(unittest.TestCase):
         self.save()
         self.assertTrue(self.check(self.result(), 1)['errors'])
 
+    def test_http_url_is_accepted(self):
+        self.data['_sources'][0]['url'] = 'https://example.com/allowed'
+        self.save()
+        result = self.check(self.result())
+        self.assertEqual(result['errors'], [])
+        self.assertTrue(result['research_ready'])
+
     def test_non_http_url_is_rejected(self):
         self.data['_sources'][0]['url'] = 'file:///etc/passwd'
         self.save()
-        self.assertTrue(self.check(self.result(), 1)['errors'])
+        result = self.check(self.result(), 1)
+        self.assertIn(
+            '_sources[0] must have a valid HTTP(S) URL without credentials',
+            result['errors'],
+        )
 
     def test_invalid_source_access_date_is_rejected(self):
         self.data['_sources'][0]['accessed'] = 'yesterday'
