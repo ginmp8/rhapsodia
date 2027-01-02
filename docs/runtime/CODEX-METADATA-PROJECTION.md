@@ -1,7 +1,8 @@
 # Offline Codex skill metadata projection
 
 Issue #78 ships as a Codex-only projection in RhapsodIA 0.20.2, using the
-unchanged skill catalog pinned from RhapsodIA 0.20.1.
+92-skill catalog pinned from RhapsodIA 0.20.1 with the two test-only #71
+fixture refinements described in [the release notes](../releases/0.20.2.md).
 Canonical `skills/*/agents/openai.yaml` files remain the source of truth. The
 projector preserves API intent in those files, maps the pinned `CHAT` entries
 to `CHATGPT` for Codex, and omits the pinned unsupported `api` product items.
@@ -27,6 +28,12 @@ catalog count drift, any source metadata digest outside the fixed
 source-owned manifest, and any nonmetadata byte drift against the pinned full
 catalog digest. API-only product lists are refused rather than becoming empty. It never writes to the canonical source tree and does
 not install globally or inspect user/authentication files.
+
+The pinned full-catalog digest and the 0.20.2 source manifest include the two
+test-only #71 fixture refinements under
+`skills/deep-research-suite/tests/test_suite.py` and
+`skills/rhapsodia-workspace/tests/test_protocol.py`; no production skill
+behavior or metadata changed.
 
 For one metadata file, the existing stdout-only interface remains available:
 

@@ -86,15 +86,28 @@ class ProtocolTests(unittest.TestCase):
         p=self.root/'bad.json';p.write_text('{"a":NaN}')
         with self.assertRaises(ContractError):load_json(p)
     def test_portable_path_rejections(self):
-        for path in ['../escape','/etc/passwd','docs/../escape','docs//a','docs/./a','C:\\temp\\a','docs/.env','docs/key.pem','docs/CON','docs/a.']:
+        cases=[('../escape','INVALID_RELATIVE_PATH'),('/etc/passwd','INVALID_RELATIVE_PATH'),
+               ('docs/../escape','INVALID_RELATIVE_PATH'),('docs//a','INVALID_RELATIVE_PATH'),
+               ('docs/./a','INVALID_RELATIVE_PATH'),('C:\\temp\\a','INVALID_RELATIVE_PATH'),
+               ('docs/.env','PROTECTED_PATH'),('docs/key.pem','PROTECTED_PATH'),
+               ('docs/CON','NONPORTABLE_PATH'),('docs/a.','INVALID_RELATIVE_PATH')]
+        for path,code in cases:
             with self.subTest(path=path):
-                with self.assertRaises(ContractError):confined(self.root,path)
+                with self.assertRaises(ContractError) as caught:confined(self.root,path)
+                self.assertEqual(str(caught.exception),code)
+        self.assertEqual(confined(self.root,self.value['source']['path'],must_exist=True,regular=True),self.source)
     def test_symlink_source_rejected(self):
-        self.source.unlink();self.source.symlink_to(self.manifest)
-        with self.assertRaises(ContractError):validate_record(self.value,self.root,self.manifest)
+        equivalent=self.root/'equivalent-source.md';equivalent.write_bytes(self.source.read_bytes())
+        validate_record(self.value,self.root,self.manifest)
+        self.source.unlink();self.source.symlink_to(equivalent)
+        with self.assertRaises(ContractError) as caught:validate_record(self.value,self.root,self.manifest)
+        self.assertEqual(str(caught.exception),'SYMLINK_PATH')
     def test_symlink_directory_rejected(self):
-        (self.root/'outside-link').symlink_to(self.source.parent,target_is_directory=True)
-        with self.assertRaises(ContractError):confined(self.root,'outside-link/file.md')
+        alias=self.root/'source-alias';alias.symlink_to(self.source.parent,target_is_directory=True)
+        self.assertEqual(confined(self.root,self.value['source']['path'],must_exist=True,regular=True),self.source)
+        with self.assertRaises(ContractError) as caught:
+            confined(self.root,f'{alias.name}/{self.source.name}',must_exist=True,regular=True)
+        self.assertEqual(str(caught.exception),'SYMLINK_PATH')
     def test_hardlink_rejected(self):
         os.link(self.source,self.root/'alias.md')
         with self.assertRaises(ContractError):validate_record(self.value,self.root,self.manifest)
@@ -103,11 +116,15 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(discover(self.root,['docs','docs/specs']),[self.manifest])
     def test_discovery_missing_optional_root(self):self.assertEqual(discover(self.root,['not-present']),[])
     def test_secret_content_is_not_echoed(self):
+        validate_record(self.value,self.root,self.manifest)
         material='-----BEGIN '+'PRIVATE KEY-----'
-        self.source.write_text(material)
-        try:validate_record(self.value,self.root,self.manifest)
-        except ContractError as exc:self.assertNotIn(material,str(exc))
-        else:self.fail('secret source accepted')
+        content=material.encode()
+        self.source.write_bytes(content)
+        self.value['source']['sha256']=digest(content)
+        with self.assertRaises(ContractError) as caught:
+            validate_record(self.value,self.root,self.manifest)
+        self.assertEqual(str(caught.exception),'SECRET_MATERIAL_REJECTED')
+        self.assertNotIn(material,str(caught.exception))
     def test_failed_replace_keeps_previous_bytes(self):
         p=self.root/'out';p.write_bytes(b'last-good')
         with patch('artifact_protocol.os.replace',side_effect=OSError('injected')):
